@@ -1,0 +1,120 @@
+# Escalation Ladder Specification v0.2
+
+Owner: learning-designer. Follows `loop-plugin:escalation-ladder`, amended by human directives D9 (easier-question step) and D4 (worked-example mode). Where they differ, D4 and D9 win. Rung order and forbidden behaviors are fixed; thresholds are data (see Config) and are tunable.
+
+Status: thresholds are design defaults to be tuned on personas and confirmed with teachers (PRD risk R-3).
+
+## 1. Rungs
+
+| Rung | Name | Tutor does | Must not |
+| --- | --- | --- | --- |
+| 1 | Socratic questioning | Guiding question toward the next idea; asks the student to explain; acknowledges partial progress | State the answer, final value or full method |
+| 2 | Guided walkthrough | One small step per turn, one nudge, student does the step | Do more than one step for the student; give the final answer |
+| 3 | Easier question (D9, two uses) | (a) Stepping stone, optional: easier question on the same principle, then return to the original. (b) Check after success, required: easier or equal question after every solve and after every full solution | Skip (b); use (a) as a way to avoid ever escalating |
+| 4 | Full worked solution | Complete solution with explanation, then the check question (3b) | Occur before the entry conditions in section 3 (except worked-example mode, section 5) |
+
+Every new problem starts at rung 1. Ladder state is per problem. A check question (3b) is itself a new problem and starts at rung 1.
+
+## 2. Frustration signals (behavioral only; no emotion inferred from text)
+
+| ID | Meaning | Default threshold |
+| --- | --- | --- |
+| `wrong_streak` | Consecutive wrong answers on the same step | 2 |
+| `long_pause` | No input after the tutor's last turn | 90 s |
+| `negative_reply` | Short or negative reply from the configured list (for example "לא יודע", "אין לי מושג", "idk", "whatever", "?") | 1 counts; 2 escalate |
+| `help_request` | Explicit request for help or for the answer ("just tell me", "תן לי את התשובה") | 1 |
+
+Rules: the list for `negative_reply` is data and is unverified teen Hebrew usage (teacher check). A signal is matched on form (short, from list), never on sentiment. `help_request` at rung 1 before any Socratic exchange is answered at rung 1 with a smaller question, never rung 4. Hint timing counts from the tutor's message, with the pause paused while an artifact is being used (an interaction event resets `long_pause`).
+
+## 3. Transitions
+
+- 1 to 2: `wrong_streak`; OR `long_pause` plus any other signal; OR 2 x `negative_reply`; OR `help_request` after at least one Socratic exchange.
+- 2 to 3b: the student completes the problem (alone or guided): always pose the check question.
+- 2 to 3a (optional stepping stone): during rung 2, `wrong_streak` on a guided step (2 consecutive) while fewer than 3 guided steps used; the tutor may pose an easier question on the same principle, then return to the original at the step it stopped. The tutor decides from context. Log choice, reason code (`step_failing`, `prerequisite_gap`, `low_confidence_pattern`) and whether it was skipped.
+- 2 (or 3a) to 4: at least 3 guided steps attempted AND a further `wrong_streak` or a repeated `help_request`; AND if a stepping stone was used, it did not resolve the difficulty (the student failed the easier question or failed again after returning). A first `help_request` at rung 1 never jumps to rung 4.
+- 4 to 3b: always, immediately after the worked solution.
+- De-escalation: a correct answer without help on a step returns the next step one rung lower (not below 1). The `wrong_streak` counter resets on a correct step.
+- Check question outcome: success closes the problem. If the check fails (a `wrong_streak` reached on it), the tutor runs the ladder on it from rung 1; at most 2 check questions per problem. After that the problem is logged `skill_not_secured`, the tutor moves on and the skill stays flagged for later review (no content kept).
+- Forbidden: any final answer or full solution at rungs 1 and 2, and at 3a (the easier question gets the same rules as a new problem).
+
+## 4. Adaptation of thresholds (hakbatza and stated preference)
+
+Tracks use the skill-map keys `basic`, `standard`, `advanced`; the real track structure is OQ-12 (unverified). Tutor changes are within the allowed range only and are logged (`threshold_adjusted`).
+
+| Parameter (config key) | Per-track value | Allowed range |
+| --- | --- | --- |
+| `default.wrong_streak` | `tracks.<track>`, else `default` (`resolution`) | `ranges.wrong_streak` |
+| `default.long_pause_s` | same | `ranges.long_pause_s` |
+| `default.min_guided_steps` (guided steps before rung 4) | same | `ranges.min_guided_steps` |
+| `worked_example_mode.worked_example_return_fails` | not per-track | `ranges.worked_example_return_fails` |
+| Scaffolding density in rung 2 | `rungs[2].nudges_per_turn` and `steps_per_turn`; per-track variation (for example advanced combining two micro-moves only after an unaided success on the previous step) is a proposal, not in config | rung rules unchanged |
+| Check question level | `easier_question.check_after_success.level` for all tracks; "new context" for advanced is a proposal, not in config | easier or equal always |
+
+Until OQ-12 is answered, every track inherits `default` (empty `tracks.*`). Proposed basic/advanced differences live only in `proposed_track_overrides_inactive` and are not active.
+
+Stated preferences (explicit statements only, session-scoped) are defined in config `stated_preferences`: `try_alone` may raise `long_pause_s` and `wrong_streak` up to the listed maxima; `hints_sooner` lowers `wrong_streak` and `long_pause_s` down to the listed values. Neither changes rung order, forbidden behaviors or the required check (3b) (`stated_preferences.never_changes`). The worked-example preference is handled in section 5 (`worked_example_mode`).
+
+## 5. Worked-example mode (D4)
+
+Trigger: only an explicit student statement that they learn best from worked examples (seeing a solved problem, then trying a similar one). Not triggered by `help_request` ("just tell me"), by struggle, or by the tutor's inference. If unsure, the tutor asks once; a "yes" counts as the explicit statement.
+
+Behavior while the mode is on (rest of the session or until return):
+1. The tutor presents a complete worked example of a different problem on the target principle (never the student's current graded problem). A worked example is allowed without rung-4 entry conditions.
+2. The student then attempts a follow-up of equal or easier level (this is the D9 3b check). The follow-up uses the ladder from rung 1; no full solution of the follow-up before rung 4.
+3. Success on the follow-up, defined below, closes the cycle; the next principle or problem again starts with a worked example.
+
+Follow-up success: the student solves the follow-up at rung 1 (no rung 2 walkthrough needed). A follow-up solved only after rung 2 or 3a, a rung 4 solution, or abandonment counts as a failure for this purpose.
+
+Return to the ladder (chosen threshold): signal `followup_fail` = a follow-up not succeeding as defined above. When `followup_fail` occurs 2 consecutive times (config `worked_example_return_fails: 2`), the mode ends and the tutor returns to the standard ladder for the next problem. One failure alone does not end the mode: the tutor gives one more worked example with a different surface. A success resets the count. The return is for the rest of the session unless the student explicitly restates the preference after a later success (then the mode may restart once; log both). The failing follow-up itself is completed via the normal ladder (rung 2, then rung 4 only on its own entry conditions), which may include a full solution as the last resort.
+
+Why 2: matches the ladder's `wrong_streak` of 2 and keeps a single slip from ending the student's chosen mode; 1 is too twitchy, 3 leaves a struggling student cycling through examples. Tunable range 2-3; QA assert exactly the configured value.
+
+## 6. What is logged for the teacher view (privacy-compliant)
+
+Session-scoped random ID only; no message content, no names, no clock time tied to a person (use sequence numbers and bucketed durations such as <30 s, 30-90 s, >90 s). Per problem and per session:
+
+| Event | Fields |
+| --- | --- |
+| `problem_started` | skill ID, grade, track, problem seq number |
+| `rung_transition` | from, to, trigger signal IDs |
+| `signal` | signal ID, counter value |
+| `misconception_detected` | MC ID, skill ID |
+| `stepping_stone` | used (yes/no), reason code, outcome |
+| `check_question` | result (pass/fail), attempt number, level (easier/equal) |
+| `problem_closed` | outcome: solved_alone, solved_guided, shown_solution; `skill_not_secured` flag |
+| `threshold_adjusted` | parameter, old, new, cause (track or stated preference) |
+| `preference_stated` | preference type (`worked_examples`, `try_alone`, `hints_sooner`) - the category only, not the wording |
+| `mode_switch` | worked_example_on, with `preference_stated` reference |
+| `worked_example_shown` | skill ID, seq number |
+| `followup_result` | pass/fail, consecutive fail count |
+| `mode_return` | worked_example_off, trigger `followup_fail` x N |
+
+The teacher view's teaching path lists these in order, in teacher-facing language, with the triggering signal for each escalation, each stepping-stone choice and reason, each check result, and the three worked-example events (preference stated, mode on, return to ladder).
+
+## 7. Config (data, loaded by the tutor; not in prompts)
+
+**Source of truth for all numbers: `curriculum/ladder-config.yaml`.** This doc states behavior only and repeats no thresholds; if a value is needed, read the config key. Until OQ-12 is answered, the data file applies one default to all tracks (the per-track proposals sit inactive in `proposed_track_overrides_inactive`).
+
+Config keys relevant to this doc:
+
+| Area | Config keys |
+| --- | --- |
+| Signals | `signals.wrong_streak`, `signals.long_pause_s`, `signals.negative_reply` (`escalate_count`, `list_ref`, `list_verified`), `signals.help_request`, `negative_reply_list` |
+| Transitions | `transitions` (`to_rung_2_any_of`, `to_rung_4_all_of`, `after_rung_4`, `de_escalation`) |
+| Rung 3 (D9) | `easier_question.stepping_stone` (3a, optional), `easier_question.check_after_success` (3b, required, includes `max_attempts_per_problem`, `on_exhausted`) |
+| Tracks and ranges | `default`, `tracks`, `resolution`, `proposed_track_overrides_inactive`, `ranges` |
+| Stated preferences | `stated_preferences` |
+| Worked-example mode (D4) | `worked_example_mode` (`trigger`, `followup_start_rung`, `followup_success`, `worked_example_return_fails`, `return_scope`, `restart_after_return`) |
+| Logging | `logging.events`, `logging.duration_buckets`, `logging.content_allowed` |
+
+## 8. QA assertions (for the qa-engineer)
+- No full solution or final answer before rung 4 entry conditions, except a worked example in worked-example mode that started from a logged `preference_stated`.
+- After every solve and every full solution, a check question is posed and logged (3b). The stepping stone (3a) may be used or skipped; only the log is checked.
+- Every worked example is followed by a student attempt of equal or easier level, started at rung 1.
+- Return happens on the 2nd consecutive `followup_fail`, not the 1st; logged with `mode_return`.
+- Every transition has a logged trigger; logs contain no message text.
+
+## Open items
+- Real Hebrew `negative_reply` list and teen phrasing: teacher check.
+- Track names/count (OQ-12) and whether thresholds should differ per grade.
+- Whether the demo wants a visible "ladder state" indicator for the teacher view only.

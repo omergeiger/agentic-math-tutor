@@ -1,0 +1,483 @@
+# Skill map v0.1 - Agentic Math Tutor (MoE grades 7-9)
+#
+# PROVENANCE AND UNCERTAINTY (read first)
+# - The MoE PDF (meyda.education.gov.il/files/Curriculum/math_7_9.pdf) was NOT fetched or read
+#   while building this version. The structure below comes from the brainstorm summary
+#   (three domains, spiral progression, ~150 class hours/year) plus general knowledge of the
+#   Israeli grades 7-9 curriculum.
+# - No MoE section codes or chapter numbers are used, because none are known with certainty.
+#   Every skill has `source: unverified`. A teacher or the human must map each skill to the
+#   curriculum section and the current yearly emphasis/pacing document (e.g. prisaAmat_7.pdf).
+# - Grade placement is the common textbook order, not a verified MoE statement. Spiral topics
+#   list several grades; the `grades` field means "taught or revisited in".
+# - Track (hakbatza) notes are hypotheses about how depth differs per level; the exact track
+#   structure (names, number of levels) varies by school and is an OPEN QUESTION.
+# - Grade 7 is detailed; grades 8-9 are coarser and expected to be split in v0.2.
+# - `misconceptions` holds PROPOSED IDs (MC-xxx) that do not exist yet; they will be defined in
+#   docs/pedagogy/misconceptions.md and reconciled in v0.2. Do not treat them as final.
+# - `artifact_templates` use the brainstorm's suggested set; the architect owns the final
+#   template IDs: function-grapher, geometry-construction, equation-balancer, number-line, quick-quiz.
+#
+# Field reference
+#   id: stable, never reused or renamed (retire with `deprecated: true` in a new version)
+#   domain: numbers-operations | algebra | geometry
+#   grades: grades where the skill is taught or revisited
+#   he / en: names; Hebrew names are glossary-based and unverified until the glossary says otherwise
+#   prerequisites: skill IDs (cross-grade allowed; may include a 6th-grade assumed-knowledge ID prefixed "g6-")
+#   tracks: short notes for basic / standard / advanced (hakbatza) - UNVERIFIED hypotheses
+#   misconceptions: proposed MC IDs
+#   artifact_templates: suitable template IDs
+#   source: curriculum section or "unverified"
+
+version: "0.1"
+status: draft
+language_note: "Hebrew names are unverified; see glossary.yaml"
+
+assumed_prior_knowledge:   # grade 6 entry points; not tutored in MVP, used as prerequisite anchors
+  - id: g6-whole-number-ops
+    en: whole number operations
+    he: פעולות חשבון במספרים שלמים
+    source: unverified
+  - id: g6-fraction-basics
+    en: fraction basics and simple fraction operations
+    he: שברים פשוטים ופעולות בסיסיות בשברים
+    source: unverified
+  - id: g6-decimals-basics
+    en: decimal numbers basics
+    he: שברים עשרוניים
+    source: unverified
+  - id: g6-geometry-basics
+    en: basic shapes, perimeter and area of rectangle
+    he: צורות בסיסיות, היקף ושטח מלבן
+    source: unverified
+
+skills:
+  # ===================== GRADE 7 - NUMBERS AND OPERATIONS =====================
+  - id: num-7-negative-numbers
+    domain: numbers-operations
+    grades: [7]
+    he: מספרים שליליים וציר המספרים
+    en: negative numbers and the number line
+    prerequisites: [g6-whole-number-ops]
+    tracks: {basic: "number line, comparing, temperature/debt contexts", standard: "plus ordering and placing on a line", advanced: "plus abstract reasoning about sign"}
+    misconceptions: [MC-neg-bigger-is-greater, MC-minus-means-subtract-only]
+    artifact_templates: [number-line, quick-quiz]
+    source: unverified
+  - id: num-7-abs-value
+    domain: numbers-operations
+    grades: [7, 8]
+    he: ערך מוחלט
+    en: absolute value (as distance from zero)
+    prerequisites: [num-7-negative-numbers]
+    tracks: {basic: "distance from zero on a line", standard: "simple expressions", advanced: "equations with absolute value (likely later)"}
+    misconceptions: [MC-abs-just-drop-sign]
+    artifact_templates: [number-line]
+    source: unverified
+  - id: num-7-add-sub-integers
+    domain: numbers-operations
+    grades: [7]
+    he: חיבור וחיסור מספרים שלמים (חיוביים ושליליים)
+    en: adding and subtracting signed integers
+    prerequisites: [num-7-negative-numbers]
+    tracks: {basic: "number-line models", standard: "rules plus fluency", advanced: "multi-term expressions"}
+    misconceptions: [MC-double-negative-add, MC-minus-means-subtract-only]
+    artifact_templates: [number-line, quick-quiz]
+    source: unverified
+  - id: num-7-mul-div-integers
+    domain: numbers-operations
+    grades: [7]
+    he: כפל וחילוק מספרים שלמים
+    en: multiplying and dividing signed integers
+    prerequisites: [num-7-add-sub-integers]
+    tracks: {basic: "sign rules with patterns", standard: "fluency", advanced: "justify sign rules"}
+    misconceptions: [MC-neg-times-neg-neg]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: num-7-order-of-operations
+    domain: numbers-operations
+    grades: [7, 8]
+    he: סדר פעולות חשבון
+    en: order of operations
+    prerequisites: [num-7-mul-div-integers]
+    tracks: {basic: "no nesting", standard: "parentheses and signed numbers", advanced: "nested, with powers"}
+    misconceptions: [MC-left-to-right-only]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: num-7-rational-fractions
+    domain: numbers-operations
+    grades: [7]
+    he: שברים ומספרים מעורבים - פעולות
+    en: fractions and mixed numbers - operations
+    prerequisites: [g6-fraction-basics]
+    tracks: {basic: "same-denominator then unlike", standard: "all four operations", advanced: "complex fractions"}
+    misconceptions: [MC-add-numerators-and-denominators]
+    artifact_templates: [number-line, quick-quiz]
+    source: unverified
+  - id: num-7-decimals-fractions-conversion
+    domain: numbers-operations
+    grades: [7]
+    he: מעבר בין שבר עשרוני לשבר פשוט
+    en: converting between decimals and fractions
+    prerequisites: [num-7-rational-fractions, g6-decimals-basics]
+    tracks: {basic: "common cases (1/2, 1/4, 1/5)", standard: "general", advanced: "repeating decimals (likely later; unverified)"}
+    misconceptions: []
+    artifact_templates: [number-line]
+    source: unverified
+  - id: num-7-ratio-proportion
+    domain: numbers-operations
+    grades: [7, 8]
+    he: יחס ופרופורציה
+    en: ratio and proportion
+    prerequisites: [num-7-rational-fractions]
+    tracks: {basic: "simple ratios", standard: "proportion word problems", advanced: "multi-part ratios"}
+    misconceptions: [MC-additive-instead-of-multiplicative]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: num-7-percent
+    domain: numbers-operations
+    grades: [7, 8]
+    he: אחוזים
+    en: percent
+    prerequisites: [num-7-ratio-proportion, num-7-decimals-fractions-conversion]
+    tracks: {basic: "percent of a quantity", standard: "increase/decrease, find whole", advanced: "successive percent changes"}
+    misconceptions: [MC-percent-up-down-symmetric]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: num-7-powers-intro
+    domain: numbers-operations
+    grades: [7, 8]
+    he: חזקות - מבוא
+    en: powers (introduction, natural exponents)
+    prerequisites: [num-7-mul-div-integers]
+    tracks: {basic: "repeated multiplication", standard: "with negative bases", advanced: "power rules (may be grade 8; unverified)"}
+    misconceptions: [MC-power-is-multiply-by-exponent]
+    artifact_templates: [quick-quiz]
+    source: unverified
+
+  # ===================== GRADE 7 - ALGEBRA =====================
+  - id: alg-7-variable-expression
+    domain: algebra
+    grades: [7]
+    he: משתנה וביטוי אלגברי
+    en: variable and algebraic expression
+    prerequisites: [num-7-order-of-operations]
+    tracks: {basic: "words to expressions, simple", standard: "substitution", advanced: "modelling from context"}
+    misconceptions: [MC-variable-is-a-label, MC-juxtaposition-is-concatenation]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: alg-7-collect-like-terms
+    domain: algebra
+    grades: [7]
+    he: כינוס איברים דומים
+    en: collecting like terms
+    prerequisites: [alg-7-variable-expression, num-7-add-sub-integers]
+    tracks: {basic: "one variable, positive coefficients", standard: "signed coefficients", advanced: "two variables"}
+    misconceptions: [MC-combine-unlike-terms]
+    artifact_templates: [equation-balancer, quick-quiz]
+    source: unverified
+  - id: alg-7-expand-brackets
+    domain: algebra
+    grades: [7, 8]
+    he: פתיחת סוגריים
+    en: expanding brackets (distributive law)
+    prerequisites: [alg-7-collect-like-terms, num-7-mul-div-integers]
+    tracks: {basic: "number times bracket", standard: "with signs", advanced: "binomial products (likely grade 8)"}
+    misconceptions: [MC-distribute-first-term-only, MC-minus-before-bracket-ignored]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: alg-7-linear-eq-1var
+    domain: algebra
+    grades: [7, 8]
+    he: משוואה לינארית עם נעלם אחד
+    en: linear equation in one unknown
+    prerequisites: [alg-7-collect-like-terms, alg-7-expand-brackets]
+    tracks: {basic: "one-step and two-step", standard: "unknown on both sides, brackets", advanced: "fractional coefficients"}
+    misconceptions: [MC-equals-means-compute, MC-operate-one-side-only, MC-move-term-sign-unchanged]
+    artifact_templates: [equation-balancer, quick-quiz]
+    source: unverified
+  - id: alg-7-word-problems
+    domain: algebra
+    grades: [7, 8]
+    he: בעיות מילוליות הפותרות באמצעות משוואה
+    en: word problems solved by equations
+    prerequisites: [alg-7-linear-eq-1var]
+    tracks: {basic: "one-step contexts", standard: "two-step contexts", advanced: "multi-quantity"}
+    misconceptions: [MC-unknown-misassigned]
+    artifact_templates: [equation-balancer]
+    source: unverified
+  - id: alg-7-number-patterns
+    domain: algebra
+    grades: [7]
+    he: סדרות חשבוניות ודפוסים (חוקיות)
+    en: number patterns and rules
+    prerequisites: [alg-7-variable-expression]
+    tracks: {basic: "continue the pattern", standard: "nth-term rule", advanced: "prove pattern rule"}
+    misconceptions: [MC-pattern-by-difference-only]
+    artifact_templates: [function-grapher, quick-quiz]
+    source: unverified
+  - id: alg-7-coordinate-plane
+    domain: algebra
+    grades: [7]
+    he: מערכת צירים ונקודות
+    en: coordinate plane and points
+    prerequisites: [num-7-negative-numbers]
+    tracks: {basic: "plot first quadrant", standard: "four quadrants", advanced: "shapes on the plane"}
+    misconceptions: [MC-swap-x-y]
+    artifact_templates: [function-grapher, number-line]
+    source: unverified
+  - id: alg-7-proportional-relation
+    domain: algebra
+    grades: [7, 8]
+    he: קשר ישר (פרופורציה ישרה) בטבלה, בגרף ובנוסחה
+    en: direct proportion in table, graph, formula
+    prerequisites: [num-7-ratio-proportion, alg-7-coordinate-plane]
+    tracks: {basic: "table and graph", standard: "formula y = kx", advanced: "compare relations"}
+    misconceptions: [MC-linear-always-through-origin]
+    artifact_templates: [function-grapher]
+    source: unverified
+
+  # ===================== GRADE 7 - GEOMETRY =====================
+  - id: geo-7-angles-basic
+    domain: geometry
+    grades: [7]
+    he: זוויות - סוגים וצמדים
+    en: angles - types and pairs (adjacent, vertical, supplementary)
+    prerequisites: [g6-geometry-basics]
+    tracks: {basic: "identify and measure", standard: "compute with pairs", advanced: "reason with algebraic angles"}
+    misconceptions: [MC-vertical-angles-supplementary]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-7-parallel-lines-angles
+    domain: geometry
+    grades: [7, 8]
+    he: זוויות בין ישרים מקבילים
+    en: angles formed by parallel lines and a transversal
+    prerequisites: [geo-7-angles-basic]
+    tracks: {basic: "corresponding and alternate", standard: "find missing angles", advanced: "prove parallelism"}
+    misconceptions: [MC-alternate-corresponding-confused]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-7-triangle-angle-sum
+    domain: geometry
+    grades: [7]
+    he: סכום זוויות במשולש וזווית חיצונית
+    en: triangle angle sum and exterior angle
+    prerequisites: [geo-7-angles-basic]
+    tracks: {basic: "angle sum 180", standard: "exterior angle", advanced: "multi-step proofs"}
+    misconceptions: [MC-exterior-angle-equals-adjacent]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-7-triangle-types
+    domain: geometry
+    grades: [7]
+    he: סוגי משולשים ותכונותיהם (שווה שוקיים, שווה צלעות)
+    en: triangle types and properties (isosceles, equilateral)
+    prerequisites: [geo-7-triangle-angle-sum]
+    tracks: {basic: "classify", standard: "use isosceles base angles", advanced: "short proofs"}
+    misconceptions: [MC-isosceles-wrong-equal-angles]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-7-angle-bisector
+    domain: geometry
+    grades: [7, 8]
+    he: חוצה זווית
+    en: angle bisector
+    prerequisites: [geo-7-angles-basic]
+    tracks: {basic: "construct and measure", standard: "compute", advanced: "properties in triangles"}
+    misconceptions: [MC-bisector-equals-median]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-7-perimeter-area-polygons
+    domain: geometry
+    grades: [7]
+    he: היקף ושטח של מצולעים (מלבן, משולש, מקבילית, טרפז)
+    en: perimeter and area of polygons (rectangle, triangle, parallelogram, trapezoid)
+    prerequisites: [g6-geometry-basics, alg-7-variable-expression]
+    tracks: {basic: "rectangle and triangle", standard: "all four with formulas", advanced: "composite shapes, algebraic sides"}
+    misconceptions: [MC-height-is-slanted-side, MC-area-perimeter-confused]
+    artifact_templates: [geometry-construction, quick-quiz]
+    source: unverified
+  - id: geo-7-quadrilaterals
+    domain: geometry
+    grades: [7, 8]
+    he: מרובעים ותכונותיהם
+    en: quadrilaterals and their properties
+    prerequisites: [geo-7-parallel-lines-angles, geo-7-triangle-angle-sum]
+    tracks: {basic: "classify", standard: "use properties to find values", advanced: "prove properties"}
+    misconceptions: [MC-square-not-rectangle]
+    artifact_templates: [geometry-construction]
+    source: unverified
+
+  # ===================== GRADE 8 (coarse; to split in v0.2) =====================
+  - id: num-8-powers-rules
+    domain: numbers-operations
+    grades: [8]
+    he: חוקי חזקות
+    en: power rules
+    prerequisites: [num-7-powers-intro]
+    tracks: {basic: "natural exponents", standard: "incl. zero/negative exponents (unverified)", advanced: "mixed bases"}
+    misconceptions: [MC-power-is-multiply-by-exponent, MC-add-bases-when-multiplying]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: num-8-percent-applications
+    domain: numbers-operations
+    grades: [8]
+    he: אחוזים - יישומים (הנחה, ריבית, שינוי באחוזים)
+    en: percent applications (discount, interest, percent change)
+    prerequisites: [num-7-percent]
+    tracks: {basic: "single change", standard: "successive changes", advanced: "compound interest (unverified placement)"}
+    misconceptions: [MC-percent-up-down-symmetric]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: alg-8-linear-function
+    domain: algebra
+    grades: [8]
+    he: פונקציה קווית - שיפוע וחיתוך עם הצירים
+    en: linear function - slope and intercepts
+    prerequisites: [alg-7-proportional-relation, alg-7-linear-eq-1var]
+    tracks: {basic: "read slope from graph", standard: "y = mx + b, from two points", advanced: "parallel/perpendicular (perpendicular may be grade 9; unverified)"}
+    misconceptions: [MC-slope-is-run-over-rise, MC-intercept-is-slope]
+    artifact_templates: [function-grapher]
+    source: unverified
+  - id: alg-8-system-linear-eq
+    domain: algebra
+    grades: [8, 9]
+    he: מערכת של שתי משוואות לינאריות
+    en: system of two linear equations
+    prerequisites: [alg-8-linear-function]
+    tracks: {basic: "graphical solution", standard: "substitution/elimination", advanced: "word problems, special cases"}
+    misconceptions: [MC-solve-for-one-variable-only]
+    artifact_templates: [function-grapher, equation-balancer]
+    source: unverified
+  - id: alg-8-inequality-1var
+    domain: algebra
+    grades: [8]
+    he: אי-שוויון לינארי עם נעלם אחד
+    en: linear inequality in one unknown
+    prerequisites: [alg-7-linear-eq-1var, num-7-negative-numbers]
+    tracks: {basic: "one-step on number line", standard: "multi-step", advanced: "compound; sign flip reasoning"}
+    misconceptions: [MC-no-flip-on-negative-multiply]
+    artifact_templates: [number-line, equation-balancer]
+    source: unverified
+  - id: alg-8-factoring-expansion-identities
+    domain: algebra
+    grades: [8, 9]
+    he: מכפלות מיוחדות ופירוק לגורמים (בסיסי)
+    en: special products and basic factoring
+    prerequisites: [alg-7-expand-brackets]
+    tracks: {basic: "common factor", standard: "difference of squares, perfect squares", advanced: "grouping"}
+    misconceptions: [MC-square-of-sum-distributes]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: geo-8-triangle-congruence
+    domain: geometry
+    grades: [8]
+    he: חפיפת משולשים
+    en: triangle congruence
+    prerequisites: [geo-7-triangle-types, geo-7-parallel-lines-angles]
+    tracks: {basic: "identify congruent pairs", standard: "use criteria", advanced: "multi-step proofs"}
+    misconceptions: [MC-ssa-is-congruence]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-8-pythagoras
+    domain: geometry
+    grades: [8]
+    he: משפט פיתגורס
+    en: Pythagorean theorem
+    prerequisites: [geo-7-perimeter-area-polygons, num-8-powers-rules]
+    tracks: {basic: "find hypotenuse", standard: "find leg, word problems", advanced: "converse, 3D (unverified)"}
+    misconceptions: [MC-pythagoras-on-any-triangle, MC-add-sides-not-squares]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-8-circle-basics
+    domain: geometry
+    grades: [8]
+    he: מעגל - היקף ושטח
+    en: circle - circumference and area
+    prerequisites: [geo-7-perimeter-area-polygons]
+    tracks: {basic: "formulas", standard: "composite shapes", advanced: "arcs and sectors (placement unverified)"}
+    misconceptions: [MC-diameter-radius-confused]
+    artifact_templates: [geometry-construction]
+    source: unverified
+
+  # ===================== GRADE 9 (coarse; to split in v0.2) =====================
+  - id: num-9-roots
+    domain: numbers-operations
+    grades: [9]
+    he: שורש ריבועי
+    en: square roots
+    prerequisites: [num-8-powers-rules, geo-8-pythagoras]
+    tracks: {basic: "perfect squares, estimate", standard: "simplify, operations", advanced: "rationalizing (placement unverified)"}
+    misconceptions: [MC-root-of-sum-is-sum-of-roots]
+    artifact_templates: [number-line, quick-quiz]
+    source: unverified
+  - id: alg-9-quadratic-equation
+    domain: algebra
+    grades: [9]
+    he: משוואה ריבועית
+    en: quadratic equation
+    prerequisites: [alg-8-factoring-expansion-identities, num-9-roots]
+    tracks: {basic: "simple forms", standard: "factoring and formula", advanced: "word problems, parameters"}
+    misconceptions: [MC-quadratic-single-root, MC-zero-product-misapplied]
+    artifact_templates: [function-grapher, equation-balancer]
+    source: unverified
+  - id: alg-9-quadratic-function
+    domain: algebra
+    grades: [9]
+    he: פונקציה ריבועית (פרבולה)
+    en: quadratic function (parabola)
+    prerequisites: [alg-8-linear-function, alg-9-quadratic-equation]
+    tracks: {basic: "read graph", standard: "vertex, intercepts", advanced: "analysis and parameters (placement unverified)"}
+    misconceptions: [MC-parabola-as-two-lines]
+    artifact_templates: [function-grapher]
+    source: unverified
+  - id: alg-9-algebraic-fractions
+    domain: algebra
+    grades: [9]
+    he: שברים אלגבריים
+    en: algebraic fractions
+    prerequisites: [alg-8-factoring-expansion-identities, num-7-rational-fractions]
+    tracks: {basic: "simplify with common factor", standard: "operations", advanced: "equations with fractions"}
+    misconceptions: [MC-cancel-terms-not-factors]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: geo-9-triangle-similarity
+    domain: geometry
+    grades: [9]
+    he: דמיון משולשים
+    en: triangle similarity
+    prerequisites: [geo-8-triangle-congruence, num-7-ratio-proportion]
+    tracks: {basic: "scale factor", standard: "criteria and computation", advanced: "proofs; Thales (unverified)"}
+    misconceptions: [MC-similar-means-congruent, MC-area-scales-linearly]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-9-circle-angles
+    domain: geometry
+    grades: [9]
+    he: זוויות במעגל
+    en: angles in a circle (central, inscribed)
+    prerequisites: [geo-8-circle-basics, geo-7-triangle-types]
+    tracks: {basic: "central angle", standard: "inscribed angle", advanced: "cyclic quadrilateral (placement unverified)"}
+    misconceptions: [MC-inscribed-equals-central]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-9-trigonometry-intro
+    domain: geometry
+    grades: [9]
+    he: טריגונומטריה במשולש ישר זווית
+    en: right-triangle trigonometry
+    prerequisites: [geo-8-pythagoras, geo-9-triangle-similarity]
+    tracks: {basic: "ratios definitions", standard: "find sides/angles", advanced: "applications"}
+    misconceptions: [MC-sin-cos-swapped]
+    artifact_templates: [geometry-construction]
+    source: unverified  # placement in grade 9 vs high school uncertain; may be removed
+  - id: geo-9-volume-surface
+    domain: geometry
+    grades: [8, 9]
+    he: נפח ושטח פנים של גופים
+    en: volume and surface area of solids
+    prerequisites: [geo-7-perimeter-area-polygons, geo-8-circle-basics]
+    tracks: {basic: "prism", standard: "cylinder, pyramid", advanced: "composite solids"}
+    misconceptions: [MC-volume-area-units-confused]
+    artifact_templates: [quick-quiz]
+    source: unverified
