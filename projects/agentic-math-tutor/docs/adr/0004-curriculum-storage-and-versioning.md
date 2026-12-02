@@ -1,6 +1,6 @@
 # ADR-0004: Curriculum storage, validation and version selection (versioned YAML, loaded at runtime)
 
-Status: Proposed
+Status: Accepted (cycle 16, architect proposal: free, data-only, no open human dependency; the Amendments 1-2 were edited in place while Proposed, any further change needs a superseding ADR)
 Date: 2026-12-01 (Amendment 2: 2026-12-02)
 Deciders: architect (proposal), learning-designer (data owner)
 Related: Amendment 1 (2026-12-01, ladder config path); PRD US-11 (AC-11.1 to AC-11.8), US-12, AC-06.1, AC-06.4, AC-10.2, AC-10.9, AC-18.1, D-9, D-12, D-14, OQ-12, OQ-18, human directive D3; `curriculum/v0.3/*`, `curriculum/ladder-config.yaml`; ADR-0002, ADR-0003

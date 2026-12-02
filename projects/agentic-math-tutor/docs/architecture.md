@@ -1,8 +1,8 @@
 # Agentic Math Tutor - Architecture
 
-Version: 0.4 (draft for review) · Date: 2026-12-02 · Phase: Architecture, cycles 11-14 (v0.4 adds ADR-0008 hosting and deployment, the five template specs in `docs/artifacts/` and wireframes W12-W15 with the three template frames; v0.2 added ADR-0005 rendering, ADR-0006 voice and the ASR spike harness; v0.3 adds ADR-0007 artifact library, the ADR-0004 amendment (versioned ladder config) and the wireframes start `docs/ui/wireframes.md`)
+Version: 0.5 (draft for review) · Date: 2026-12-02 · Phase: Architecture, cycles 11-16 (v0.5 adds ADR-0010 and ADR-0011, aligns the 30-day provider retention wording in ADR-0002 and ADR-0008 and moves ADR-0001 and ADR-0004 to Accepted; v0.4 adds ADR-0008 hosting and deployment, the five template specs in `docs/artifacts/` and wireframes W12-W15 with the three template frames; v0.2 added ADR-0005 rendering, ADR-0006 voice and the ASR spike harness; v0.3 adds ADR-0007 artifact library, the ADR-0004 amendment (versioned ladder config) and the wireframes start `docs/ui/wireframes.md`)
 Inputs: `docs/PRD.md` v0.5, `docs/architecture-outline.md` (non-binding, superseded by this file where they differ), `docs/feasibility-notes.md`, `curriculum/v0.3/*`, `curriculum/v0.3/ladder-config.yaml` v0.3 (path per ADR-0004 Amendment 1; the root copy v0.2 is historical), skills `minors-privacy`, `hebrew-math-rtl`, `adr-template`.
-Binding decisions live in `docs/adr/` (index `docs/adr/README.md`). All ADRs written so far (0001 to 0008) are Proposed. Index: 0001 stack, 0002 agent topology and provider, 0003 student model and privacy, 0004 curriculum storage (Amendment 1: ladder config versioned per curriculum), 0005 RTL and math rendering, 0006 voice pipeline, 0007 artifact template library, 0008 hosting and deployment (local run, offline mock fallback, live model only for the free try).
+Binding decisions live in `docs/adr/` (index `docs/adr/README.md`). ADRs 0001 and 0004 are Accepted (cycle 16); 0002, 0003 and 0005 to 0011 are Proposed (reasons in `docs/adr/README.md`). Index: 0001 stack, 0002 agent topology and provider, 0003 student model and privacy, 0004 curriculum storage (Amendment 1: ladder config versioned per curriculum), 0005 RTL and math rendering, 0006 voice pipeline, 0007 artifact template library, 0008 hosting and deployment (local run, offline mock fallback, live model only for the free try), 0009 engineering toolset, 0010 LLM provider data handling (up to 30 days provider-side retention stated truthfully; gate before any real call), 0011 teacher view data source and guardrails.
 
 Convention: "assumed, human may override" marks a recommendation adopted so work can continue. Anything that needs a paid service, real student data or a legal judgment is an Open Question for the human (D6), with a mock or local stand-in.
 
@@ -155,15 +155,17 @@ State and events: UI state only in component memory, nothing in browser storage.
 
 Reads only the session's content-free event record, the curriculum (names, source labels, version) and string tables. Regions: summary, detected misconceptions (names from `misconceptions.yaml`), teaching path rows (escalation, de-escalation, stepping stone, check, worked-example) with text labels, in Hebrew by default with English toggle. Non-identifying by construction: no message text field exists in any event; persona codes (P01...) and synthetic labels only. Not reachable after end (410). Real-class design is out of scope (OQ-07, OQ-06).
 
+Data source and guardrails (ADR-0011): the view is a pure function of the event record, the curriculum, ladder config and string tables, and receives no transcript, problem text or answer key. Rules: aggregates and codes only; no message content (`forbidden_fields` enforced in the validator and a view-model test); session-scoped and non-identifying (persona code and "synthetic" notice; a free try shows only grade, track, language); in progress shows events so far, completed the full view, ended gives 410 (W8c). D4 events (`preference_stated`, `mode_switch`, `worked_example_shown`, `followup_result`, `mode_return`) become worked-example rows and a teacher-only badge; D9 `stepping_stone` is logged also when not used (`used=false`, `not_used`) but shows a row only when used; `check_question` rows show result, attempt and level. Any cross-session view reads only aggregator cells with minimum group size 10 (with complementary suppression), is off in the demo build and aborts startup if enabled. Provider retention is described truthfully as up to 30 days (ADR-0010, `docs/privacy-design-summary.md`); no document claims "no retention" for the live path.
+
 ## 12. Deliverables status
 
 | Item | Status |
 | --- | --- |
 | `docs/architecture.md` | This file (v0.3) |
-| ADR-0001 stack | Proposed |
+| ADR-0001 stack | Accepted (cycle 16) |
 | ADR-0002 agent topology and provider abstraction | Proposed |
 | ADR-0003 student model and privacy | Proposed |
-| ADR-0004 curriculum storage | Proposed (Amendment 1, cycle 13: versioned ladder config; Amendment 2, cycle 15: v0.4 blocks, event names, reason codes, new validator checks) |
+| ADR-0004 curriculum storage | Accepted (cycle 16; Amendment 1, cycle 13: versioned ladder config; Amendment 2, cycle 15: v0.4 blocks, event names, reason codes, new validator checks) |
 | ADR-0005 RTL/LTR and math rendering | Proposed (fixture spike R-1 pending, runs in Build before the chat UI) |
 | ADR-0006 voice pipeline, ASR spike gate, live voice scope | Proposed (real-speaker spike pending OQ-16; live voice out per OQ-05) |
 | ADR-0007 artifact template library | Proposed (cycle 13); five specs and shared definitions in `docs/artifacts/` (cycle 14); Amendment 1 (cycle 15): event names follow the logging allow-list (no `opened`), six confirmed reason codes, `reveals_method` flag and `min_rung`, Q-E recommendation (b) |
@@ -171,8 +173,9 @@ Reads only the session's content-free event record, the curriculum (names, sourc
 | ADR-0009 engineering toolset (devops) | Proposed |
 | ADR-0010 LLM provider data handling (Anthropic API terms, gate before the first real call, $30 cap with $8 reserve) | Proposed (cycle 15); terms to be verified by the human |
 | `docs/privacy-design-summary.md` | Written (cycle 15, for the OQ-06 legal reviewer; linked from ADR-0003) |
-| ADR teacher view data source details, safety guardrails (D-11) | Pending (may fold into the above) |
-| `docs/ui/wireframes.md` (US-22) | v0.3 (cycle 15): W1-W16 complete, learning-designer review landed and resolved or listed in the file; QA recheck of W-B1 pending |
+| ADR-0011 teacher view data source and guardrails | Proposed (cycle 16); the D-11 probe-event proposal (item 9) awaits the learning-designer |
+| ADR status review (cycle 16) | 0001 and 0004 Accepted; others stay Proposed with the dependency listed in the ADR index |
+| `docs/ui/wireframes.md` (US-22) | v0.3 plus cycle 16: W8 reread against ADR-0011 and fixed; QA recheck of W-B1 pending |
 | ASR spike harness (`tests/spike/asr/`) | Built; TTS dry run done (not decisive); real-speaker report pending OQ-16 |
 
 ## 13. Requirement to component map
@@ -188,7 +191,7 @@ Reads only the session's content-free event record, the curriculum (names, sourc
 | US-07 preferences, AC-07.x | Orchestrator preference flags within `ranges`; events `preference_stated`, `mode_switch`, `threshold_adjusted` |
 | US-08 artifacts, AC-08.x | ArtifactGateway, registry, manifest and schemas (ADR-0007); quiz distractor validation in curriculum validator |
 | US-09 voice | Voice module (section 8, ADR-0006), spike harness `tests/spike/asr/`, gated by `voice.enabled` |
-| US-10, US-19 teacher view | TeacherViewModel, `UI-5` (section 11) |
+| US-10, US-19 teacher view | TeacherViewModel, `UI-5` (section 11, ADR-0011); W7 and W8 reread against it in cycle 16 |
 | US-11 curriculum data, US-12 glossary | Curriculum loader and validator (ADR-0004); terminology gate (QA) |
 | US-13 privacy, PR-1 to PR-8 | SessionStore, event schema, logging filter, startup checks (ADR-0003) |
 | US-14 demo readiness, NFR-4, US-20 | Local single-process run; MockProvider fallback and scripted badge; error string table; ADR-0008 |
@@ -196,7 +199,7 @@ Reads only the session's content-free event record, the curriculum (names, sourc
 | US-16 to US-22 UI | SPA screens; `docs/ui/wireframes.md` (started) |
 | NFR-1 browsers | React/Vite build, tested in Chrome and Safari at minimum |
 | NFR-3 accessibility | Keyboard-operable components; thresholds D-10 with QA |
-| NFR-5 safety, D-11 | Guardrail layer in Orchestrator pre-filter; rules pending with learning-designer |
+| NFR-5 safety, D-11 | Teacher-view guardrails in ADR-0011 (no content, no identity, k = 10); Orchestrator pre-filter rules for off-topic and unsafe input pending with the learning-designer (coded probe event proposed, ADR-0011 item 9) |
 | NFR-6 cost | Free stack; mock provider default; no paid call |
 | R-8 math correctness | Answer checker (sympy), deterministic leak guard |
 

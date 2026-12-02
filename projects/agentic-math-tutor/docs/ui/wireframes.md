@@ -328,7 +328,7 @@ Row types in P (`teacher_view_row_types` in the v0.4 ladder config): problem sta
 
 ## W8 - Teacher view, in-progress and ended states
 
-Serves: UI-5, UI-8, US-19 (AC-19.5, AC-19.6), US-13 (AC-13.1, AC-13.6), US-20 (AC-20.6), US-16 (AC-16.6).
+Serves: UI-5, UI-8, US-19 (AC-19.5, AC-19.6), US-13 (AC-13.1, AC-13.6), US-20 (AC-20.6), US-16 (AC-16.6). Data rules: ADR-0011 (reread cycle 16).
 
 ```
 8a. in progress, no problem closed yet (AC-19.5)
@@ -340,6 +340,8 @@ Serves: UI-5, UI-8, US-19 (AC-19.5, AC-19.6), US-13 (AC-13.1, AC-13.6), US-20 (A
 +--------------------------------------------------------------------------------------------+
 
 8b. in progress, some problems closed: regions S, M, P as in W7 with the label "בתהליך - אירועים עד כה"
+    (same header as W7: persona sessions carry the "synthetic data" notice; a free try shows instead the chosen grade, track and
+    language and the notice "סשן ניסיון, ללא שמירה" (string key), never typed text; no session ID, no clock time, no counts across sessions)
 
 8c. ended session, requested by its former route (AC-19.6)
 +--------------------------------------------------------------------------------------------+
@@ -350,7 +352,7 @@ Serves: UI-5, UI-8, US-19 (AC-19.5, AC-19.6), US-13 (AC-13.1, AC-13.6), US-20 (A
 +--------------------------------------------------------------------------------------------+
 ```
 
-Legend: no formulas, no ladder path and no misconception list on these states by design; the message strings are string-table keys in both languages. The "back" action leads to chat (8a, 8b) or to UI-1 (8c, AC-20.6).
+Legend: 8b shows only rows derived from events logged so far, in `seq` order, including worked-example rows and the teacher-only mode badge (W15); a stepping stone logged as not used is not a row (ADR-0011 guardrail 5); no group or cross-session figure appears in any state (ADR-0011 guardrail 6, k = 10, off). No formulas, no ladder path and no misconception list on 8a and 8c by design; the message strings are string-table keys in both languages. The "back" action leads to chat (8a, 8b) or to UI-1 (8c, AC-20.6).
 
 ---
 
@@ -718,4 +720,4 @@ Data produced for this review: `curriculum/v0.4/ladder-config.yaml` (blocks `art
 | C-11 (artifacts on the ladder, `reveals_method`) | Decided in ADR-0007 Amendment 1 and `docs/artifacts/README.md` S1a; reason-code list confirmed (six codes) |
 | D (observations) | The W2 rung 1 question is a leading-question placeholder, not a model prompt (QA and persona authors take note); W5 note on cancelled transcripts added |
 | Voice control position (W2 vs W5 mismatch) | Resolved: voice is a nice-to-have (AC-09.5); the control sits at the end of the input row after send in W2, W3 (mirrored) and W5, so the typing path is the same with or without voice |
-| Still open (not wireframe work) | PM: AC-19.2 and AC-10.5 text; QA: recheck W-B1 against this file; human: confirm the Hebrew labels; W8 not reread this cycle |
+| Still open (not wireframe work) | PM: AC-19.2 and AC-10.5 text; QA: recheck W-B1 against this file; human: confirm the Hebrew labels; W8 reread in cycle 16 against ADR-0011 (fixed: free-try header notice, data-rule reference, cross-session and not-used rows stated); human: confirm the new free-try string |

@@ -1,6 +1,6 @@
 # ADR-0001: Technology stack (S1: Python FastAPI + TypeScript React/Vite)
 
-Status: Proposed (assumed, human may override; PRD OQ-17 recommends S1 and nothing in the PRD fixes it as Accepted)
+Status: Accepted (cycle 16, architect proposal: free tooling, no paid service, real data or legal judgment, no open dependency; OQ-17 remains "assumed, human may override", so a human override would be a superseding ADR)
 Date: 2026-12-01
 Deciders: architect (proposal); human may override
 Related: PRD OQ-17, OQ-02, NFR-1, NFR-2, NFR-6, US-03, US-11, US-14; `docs/architecture-outline.md` section 1; ADR-0002, ADR-0003, ADR-0004

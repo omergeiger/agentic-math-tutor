@@ -1,7 +1,7 @@
 # Privacy design summary (for a future legal reviewer)
 
 Version: 0.1 · Date: 2026-12-02 · Owner: architect · Status: draft for the OQ-06 legal review
-Technical sources: `docs/adr/0003-student-model-and-privacy.md`, `docs/adr/0009-llm-provider-data-handling.md`, `docs/adr/0006-voice-pipeline-and-asr-spike.md`, `docs/adr/0008-hosting-and-deployment.md`.
+Technical sources: `docs/adr/0003-student-model-and-privacy.md`, `docs/adr/0010-llm-provider-data-handling.md`, `docs/adr/0006-voice-pipeline-and-asr-spike.md`, `docs/adr/0008-hosting-and-deployment.md`, `docs/adr/0011-teacher-view-data-source-and-guardrails.md`.
 
 This note describes how the product is built, in plain language. It draws no legal conclusions. The team has not assessed Israeli privacy law or any other law (human decision OQ-06: the demo stays demo-only with synthetic personas, and a legal review is a gate before any real student uses it).
 
