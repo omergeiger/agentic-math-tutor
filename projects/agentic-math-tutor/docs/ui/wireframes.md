@@ -1,6 +1,6 @@
 # Agentic Math Tutor - Low-fidelity wireframes
 
-Version: 0.1 (cycle 13, started) · Date: 2026-12-01 · Owner: architect · Reviewer: learning-designer (teacher view and ladder flow, AC-22.5)
+Version: 0.2 (cycle 14, W12-W16 added; started cycle 13) · Date: 2026-12-01 · Owner: architect · Reviewer: learning-designer (teacher view and ladder flow, AC-22.5)
 Directive: D11. Stories: US-16 to US-22 (`docs/PRD.md` section 5, "UI requirements"). Rules: `loop-plugin:hebrew-math-rtl`. Artifacts: `docs/adr/0007-artifact-template-library.md`. Rendering: `docs/adr/0005-rtl-and-math-rendering.md`. Voice: `docs/adr/0006-voice-pipeline-and-asr-spike.md`.
 
 ## How to read these wireframes
@@ -30,10 +30,11 @@ Directive: D11. Stories: US-16 to US-22 (`docs/PRD.md` section 5, "UI requiremen
 | W9 | Error and fallback states: provider error banner, scripted-mode indicator | UI-6 | Done v0.1 |
 | W10 | End session confirmation and return to the picker | UI-8 | Done v0.1 |
 | W11 | Projector legibility: layout grid and size proposals at 1280x720 | UI-7 | Done v0.1 (numbers are proposals for QA, D-10) |
-| W12 | Mobile width (phone) for chat | NFR-1 | Pending (nice-to-have; not an AC-22.1 item) |
-| W13 | Teacher view, English toggle variant | UI-5 | Pending (AC-19.4 toggle; Hebrew is the required wireframe) |
-| W14 | Persona picker, free-try selectors expanded; English variant | UI-1 | Pending |
-| W15 | Worked-example mode indicator in chat (teacher-facing only; student chat shows nothing) | US-07 | Pending, needs learning-designer input |
+| W12 | Mobile width (360 px) for chat | NFR-1 | Done v0.2 (nice-to-have; not an AC-22.1 item) |
+| W13 | Teacher view, English toggle variant | UI-5 | Done v0.2 |
+| W14 | Persona picker, free-try selectors expanded; English variant | UI-1 | Done v0.2 |
+| W15 | Worked-example mode: student chat shows nothing, teacher-view rows | US-07 | Done v0.2, open points for learning-designer |
+| W16 | Template frames: quick-quiz, equation-balancer, geometry-construction | UI-2 | Done v0.2 (with W6 covers all five templates) |
 | Review | Learning-designer review note (AC-22.5) | - | Pending (see "Review note" at the end) |
 
 AC-22.1 coverage: UI-1 W1; UI-2 W2, W3, W6; UI-3 W5; UI-4 W4; UI-5 W7, W8; UI-6 W6, W9; UI-7 W11; UI-8 W10. Key states: chat with an artifact W2 and W6; voice recording and transcript confirm W5; ladder escalation in the teacher view W7; provider error W9; scripted-mode indicator W9 (and visible in W2 and W3 when on the mock provider).
@@ -263,7 +264,7 @@ Serves: UI-2, UI-6, US-08 (AC-08.1, AC-08.2, AC-08.4), US-16 (AC-16.2), US-20 (A
 ```
 
 Legend: formulas in the caption and the text fallback are isolated LTR units; the artifact (6a) fits the chat column at 1280x720 with no internal clipping and no page-level horizontal scroll (AC-21.3); the fallback text is the same text description the artifact exposes for accessibility (ADR-0007 section 7). Ladder path and misconception list: not visible here.
-Other four templates share container E from W2 and have no separate frames at this stage: equation-balancer (a column of equation lines, one operation applied per step, Hebrew captions and LTR equations), geometry-construction (LTR canvas with Latin vertex labels, side and angle measures), quick-quiz (stem, 3 or 4 options with radio semantics, check). Frames for them are Pending until the template specs in `docs/artifacts/` exist (next cycle).
+Other four templates share container E from W2 and have no separate frames at this stage: equation-balancer (a column of equation lines, one operation applied per step, Hebrew captions and LTR equations), geometry-construction (LTR canvas with Latin vertex labels, side and angle measures), quick-quiz (stem, 3 or 4 options with radio semantics, check). Frames for them are in W16, from the specs in `docs/artifacts/`.
 
 ---
 
@@ -424,6 +425,190 @@ Proposals (not decisions; QA confirms under D-10, AC-21.2): chat body text 18 CS
 
 ---
 
+## W12 - Mobile width (360 x 640) chat, Hebrew RTL
+
+Serves: NFR-1 (mobile width), US-16 (AC-16.1, AC-16.2), US-08 (AC-08.1), US-21 (AC-21.3). Not an AC-22.1 item; nice-to-have, the demo runs at 1280x720.
+
+```
+12a. chat with a number-line artifact (single column, 360 px wide)     12b. input row with voice (only if the spike passes)
++---------------------------------+                                  +---------------------------------+
+| [סיום] [מדומה]  כיתה ח  [EN|עב] |  top bar wraps to 2 rows if      | [ מיק ] +-------------+ [ >> ] |
++---------------------------------+  needed; all controls in view    |  hold    | כתבו...     |  send   |
+|            tutor bubble (rtl)   |                                  +---------------------------------+
+|    +-------------------------+  |                                  |  {{ x > -3 }}  formula preview  |
+|    | פתרו את האי-שוויון       |  |                                  +---------------------------------+
+|    |  {{ -2x > 6 }}           |  |
+|    +-------------------------+  |
+|  +---------------------------+  |
+|  | ציר המספרים (caption, rtl) |  |  artifact: full column width, canvas scales by viewBox,
+|  | [LTR canvas, scaled]       |  |  ticks thinned (every 2nd label) so labels do not overlap;
+|  | <--+--+--+--+--+--+--+-->  |  |  never mirrored
+|  |  -6   -4   -2    0    2    |  |
+|  | [ בדיקה ]  [ איפוס ]       |  |  controls wrap below the canvas, 40 px targets
+|  +---------------------------+  |
++---------------------------------+
+```
+
+Legend: same regions as W2 (A end-session, B scripted badge, C grade and track, D message list, E artifact, F thumbs, H voice, I preview), stacked in one column; message bubbles use up to 90 percent of the width; the artifact never scrolls horizontally inside the page (it scales); the preview sits above the input row. Ladder path, misconception list and error banner: as in W2 and W9 (banner full width under the top bar). Teacher view on mobile is not wireframed (the presenter uses the laptop).
+
+---
+
+## W13 - Teacher view, English toggle variant (LTR)
+
+Serves: UI-5, US-19 (AC-19.4), US-10 (AC-10.9), US-17 (AC-17.1, AC-17.2), US-21 (AC-21.1). Hebrew is the required wireframe (W7); this frame shows the mirrored layout and the strings that stay LTR.
+
+```
++--------------------------------------------------------------------------------------------+
+| <A> Teacher view - demo (synthetic data)           [EN | עב]      Status: completed  [Back to chat] |
++--------------------------------------------------------------------------------------------+
+| <S> Session summary                                                                        |
+|   Curriculum version: <bdi>0.3</bdi>  |  Ladder config version: <bdi>0.3</bdi>                 |
+|   +------------------------------------------------------------------------------------+   |
+|   | Skill                  | Alone | With guidance | Solution shown | Not secured | Source |   |
+|   | One-variable inequality|   1   |      1        |       0        |    no       | MoE    |   |
+|   | (grade 8)              |       |               |                |             | program (teacher to confirm) |
+|   +------------------------------------------------------------------------------------+   |
++--------------------------------------------------------------------------------------------+
+| <M> Misconceptions detected                                                                |
+|   - Does not flip the inequality when multiplying or dividing by a negative number         |
+|     <bdi dir="ltr">MC-no-flip-on-negative-multiply</bdi>   (skill: One-variable inequality)  |
+|   (empty state: "No misconceptions were detected in this session")                         |
++--------------------------------------------------------------------------------------------+
+| <P> Teaching path (in event order)                                                         |
+|   1  [Problem start]        Problem 1, skill: One-variable inequality                      |
+|   2  [Misconception]        Detected: does not flip the inequality...                      |
+|   3  [Escalation 1 -> 2]    Reason: two wrong answers in a row on the same step            |
+|   4  [Tool interaction]     Number line: incorrect answer, attempt 1 (no values)  (proposal) |
+|   ...                                                                                      |
++--------------------------------------------------------------------------------------------+
+```
+
+Legend: the layout is the W7 layout in LTR: back action and language switch swap sides, tables align left, the misconception ID stays in an LTR isolate in both languages, Hebrew names from `name_he` are replaced by `name_en` (AC-19.3). Strings come from the same keys as W7. No formulas, no message content; regions S, M, P visible without scrolling at 1280x720 (AC-19.1).
+
+---
+
+## W14 - Persona picker: free-try selectors expanded, and the English variant
+
+Serves: UI-1, US-18 (AC-18.1, AC-18.2, AC-18.3), US-01 (AC-01.3), US-06 (AC-06.1), US-14 (AC-14.4), US-17 (AC-17.1).
+
+```
+14a. Hebrew: free try card expanded (selectors, no text input)
++--------------------------------------------------------------------------------------------+
+|  <F> ניסיון חופשי                                                      (card expanded)     |
+|      כיתה:   ( ז )  ( ח )  ( ט )         <- radio group, grade 7 to 9                      |
+|      רמה:    ( בסיסית )  ( רגילה )  ( מתקדמת )   <- track keys from the loaded data         |
+|      שפה:    ( עברית )  ( English )                                                          |
+|      +-- shown when the provider is mock (AC-14.4) -----------------------------------+      |
+|      | (i) במצב הדגמה אין מודל חי: אפשר לבחור בעיה מהרשימה, ללא קלט חופשי מלא.         |      |
+|      +-----------------------------------------------------------------------------------+     |
+|      +-- shown when the provider is live (ADR-0008) ----------------------------------+      |
+|      | (i) הקלט נשלח לשירות מודל חיצוני. אין להקליד שמות או פרטים אישיים.             |      |
+|      +-----------------------------------------------------------------------------------+     |
+|      [ התחל ]                                                                               |
+|  (!) no name, id, e-mail or any other text field anywhere on the picker (AC-18.3)           |
++--------------------------------------------------------------------------------------------+
+
+14b. English variant (LTR): cards flow left to right; the selectors keep the same order
++--------------------------------------------------------------------------------------------+
+| <A> Virtual math tutor        [EN | עב]                                                    |
+|  Choose an example student (all students are simulated)                    "Simulated" mark |
+|  +-----------------------+ +-----------------------+ +-----------------------+            |
+|  | P05 Omar [Simulated]  | | P03 Lior [Simulated]  | | P01 Maya [Simulated]  |            |
+|  | Grade 8 | Standard | EN | | Grade 8 | Standard | HE | | Grade 7 | Standard | HE |            |
+|  | [ Start ]             | | [ Start ]             | | [ Start ]             |            |
+|  +-----------------------+ +-----------------------+ +-----------------------+            |
+|  +--------------------------------------------------------+                                |
+|  | Free try:  Grade ( 7 ) ( 8 ) ( 9 )   Track ( basic ) ( standard ) ( advanced )          |
+|  |            Language ( English ) ( Hebrew )                          [ Start ]          |
+|  +--------------------------------------------------------+                                |
++--------------------------------------------------------------------------------------------+
+```
+
+Legend: only radio groups and buttons (keyboard reachable, AC-18.5); the grade and track options come from the loaded curriculum and the track keys, not hard-coded; the two notices are mutually exclusive and come from the string table (the mock notice is the same as in W9b; the live notice exists only when `AMT_PROVIDER=live`, ADR-0008); personas and cards come from `curriculum/v0.3/personas.yaml` (AC-18.1). No formulas, ladder path or misconception list on this screen.
+
+---
+
+## W15 - Worked-example mode: what the student sees and what the teacher sees
+
+Serves: US-07 (AC-07.3, AC-07.4, AC-07.5, AC-07.7), US-19 (AC-19.2), US-16 (AC-16.5). Decision D4 (worked-example mode entered only on an explicit student statement). Personas P07 (enters) and P08 (enters and returns). Needs learning-designer input on the open points below.
+
+```
+15a. student chat: no indicator, no mode label (AC-16.5)
++--------------------------------------------------------------------------------------------+
+|   student bubble:  אני לומד/ת הכי טוב כשרואים פתרון לדוגמה                                  |
+|   tutor bubble:    בסדר. הנה דוגמה מלאה לבעיה דומה:                                          |
+|                      {{ 3x + 2 = 11 }}  ... steps ... {{ x = 3 }}                            |
+|                    עכשיו נסו בעיה דומה בעצמכם:  {{ 4x + 1 = 13 }}                            |
+|   (!) no "worked-example mode", rung, or event name in the student chat                    |
++--------------------------------------------------------------------------------------------+
+
+15b. teacher view, teaching-path excerpt (region P of W7)
++--------------------------------------------------------------------------------------------+
+| <P> מסלול ההוראה                       <Q> chip in the region header (proposal): "מצב: דוגמה פתורה" |
+|   5  [העדפה]                 התלמיד/ה ציין/ה העדפה: דוגמאות פתורות   (category only, no wording) |
+|   6  [מעבר למצב]             כניסה למצב דוגמה פתורה                                          |
+|   7  [דוגמה הוצגה]           דוגמה פתורה לבעיה אחרת באותו עיקרון                              |
+|   8  [בדיקת המשך]            תוצאה: הצליח, ניסיון 1                                          |
+|   9  [בדיקת המשך]            תוצאה: נכשל (2 מתוך 2)                                          |
+|  10  [חזרה לסולם]            חזרה להנחיה רגילה אחרי כשלונות רצופים                           |
+|   each is a distinct row type with a text label (AC-19.2); no message text                  |
++--------------------------------------------------------------------------------------------+
+```
+
+Legend: 15a is the normal chat of W2 or W3, with the worked example as an ordinary tutor message; the example uses a different problem from the graded one (AC-04.6). 15b rows come from `preference_stated` (category only), `mode_switch`, `worked_example_shown`, `followup_result`, `mode_return` (AC-07.5); labels are teacher-language strings from the string table. Region header chip Q is a proposal (teacher-facing only, never in the student chat).
+Open points for the learning-designer: (1) is the chip Q wanted, or are the rows enough; (2) does a student who asks "why did you show me the whole solution" need a tutor-side explanation that is not a rung label; (3) row wording for "follow-up failed" in teacher language.
+
+---
+
+## W16 - Template frames: quick-quiz, equation-balancer, geometry-construction
+
+Serves: UI-2, US-08 (AC-08.1, AC-08.2, AC-08.4, AC-08.5), US-16 (AC-16.2), US-03 (AC-03.3), US-21 (AC-21.3). Specs: `docs/artifacts/quick-quiz.md`, `docs/artifacts/equation-balancer.md`, `docs/artifacts/geometry-construction.md`. All three sit in the artifact container E of W2 (inline, chat column, no modal). Hebrew texts are placeholders for the string table.
+
+```
+16a. quick-quiz, multiple choice (Hebrew RTL; check question, item with 3 options)
++-----------------------------------------------------------------------------+
+|  שאלת בדיקה                                         <- caption (rtl)        |
+|  מהי השיפוע של הישר  {{ y = 2x + 1 }}?              <- stem; math isolated  |
+|   ( ) {{ 2 }}                                                               |
+|   ( ) {{ 1 }}                                                               |
+|   ( ) {{ 1/2 }}                                                             |
+|  [ בדיקה ]                      <- one attempt; no reset (spec)             |
+|  (!) no "correct" flag, no misconception id, no explanation in the DOM      |
++-----------------------------------------------------------------------------+
+16a'. quick-quiz, short answer: stem as above; one input with the formula preview of the
+chat input component; unit label from i18n when the item has a unit; [ בדיקה ]
+
+16b. equation-balancer, elimination (two equations, one step applied)
++-----------------------------------------------------------------------------+
+|  פתרון מערכת משוואות בשלבים                            <- caption (rtl)      |
+|   (1)   {{ 3x + 2y = 16 }}        equations: ltr isolates, equal signs aligned|
+|   (2)   {{ 5x - 2y =  8 }}                                                   |
+|   --------------------------------------------------------------           |
+|   שלב 1: פעולה [ חיבור המשוואות v ]  על [ שני האגפים v ]   [ החלה ]           |
+|   (1')  {{ 8x = 24 }}                          <- newest step, announced (live)|
+|   balance picture (decoration): level when both sides changed equally;       |
+|   tilts and the step is not applied when one side only                       |
+|  [ סיימתי ]   [ איפוס ]                                                      |
++-----------------------------------------------------------------------------+
+
+16c. geometry-construction, label legs and hypotenuse
++-----------------------------------------------------------------------------+
+|  סמנו ניצבים ויתר במשולש                              <- caption (rtl)       |
+|  [LTR canvas]                                                               |
+|          B                                                                  |
+|          |\                                                                 |
+|    {{ 4 }}|  \  ?        vertex labels: Latin capitals, never mirrored       |
+|          |___ \                                                             |
+|          C  {{ 3 }}  A    right angle marked at C                           |
+|  צלע שנבחרה: {{ AB }}   [ ניצב ]  [ יתר ]       <- buttons: text and shape   |
+|  [ בדיקה ]   [ איפוס ]                                                       |
++-----------------------------------------------------------------------------+
+```
+
+Legend: the stems and options are curriculum content (problem item), the captions and buttons are string-table keys naming glossary terms (hebrew-math-rtl); formulas are isolated LTR units; the canvas of 16c is LTR in both languages; the equation lines of 16b stay LTR in the RTL page. Each frame fits the column at 1280x720 (about 800 x 300 px drawing area, W11) and has a text description for the AC-20.4 fallback, shown as in W6b when the artifact fails. Ladder path and misconception list: not visible here (the events feed the teacher view, W7 row "tool interaction"). Hebrew rendering of the verb phrases in 16b is a placeholder to confirm with the learning-designer.
+
+---
+
 ## Items for learning-designer review (AC-22.5)
 
 Please review and record the result in the review note below.
@@ -449,9 +634,59 @@ Student flow on the ladder (W2, W3, W6):
 - AC-22.1 requires "scripted-mode indicator" as a key state; W9b and the badge in W2 and W3 cover it.
 - W5 (voice) is conditional on the ASR spike (AC-09.5); if voice moves to Next the frame stays as a design for later.
 - AC-16.1 lists "grade and track indicator" among always-visible controls; the wireframes place it in the top bar (C).
-- Mobile width (W12) is not an AC-22.1 item and is pending.
+- Mobile width (W12) is not an AC-22.1 item; the frame exists as a design only.
 
 ## Review note (AC-22.5)
 
-Reviewer: learning-designer · Scope: teacher view (W7, W8) and student flow on the ladder (W2, W3, W6) · Status: pending · Date: pending.
+Reviewer: learning-designer · Scope: teacher view (W7, W8) and student flow on the ladder (W2, W3, W6) · Status: accepted with changes · Date: 2026-12-02. Findings and answers to items 1 to 11 are in the section "Learning-designer review" below.
 (The learning-designer fills this block: status (accepted, accepted with changes, rejected), date and the changes requested.)
+
+## Learning-designer review
+
+Reviewer: learning-designer · Date: 2026-12-02 · Cycle 14 · AC-22.5 · Skills applied: escalation-ladder, hebrew-math-rtl, minors-privacy · Directives checked: D4, D9, D11.
+Status: **accepted with changes**. The wireframes are the architect's and are not rewritten here; each change below is for the architect (wireframe v0.2), the PM (AC text) or the developer (string table and rendering). Hebrew strings proposed here are placeholders for the string table: `verified: false`, a teacher must confirm them (nothing is added to the glossary; see F-7).
+Data produced for this review: `curriculum/v0.4/ladder-config.yaml` (blocks `artifact_events`, `teacher_view_row_types`, `long_pause_rules`).
+
+### A. Must change (ladder correctness)
+
+- **F-1 (W7 row 8, "4 -> 1").** The sample path ends a rung 4 solution with "de-escalation 4 to 1". The ladder has no such transition: after rung 4 the state goes to rung 3 immediately (the check question), and the check starts a new problem cycle at rung 1 (`check_after_success.starts_at_rung: 1`). De-escalation is only "one rung lower after an unaided correct step inside a problem". Fix: after the "2 -> 4" row show (a) a problem-closed row with outcome "solution shown", then (b) a check-question row (attempt, level easier or equal, result). Delete the "4 -> 1" row. The row text "correct answer without help in the next problem" describes a new problem at rung 1, not a de-escalation.
+- **F-2 (W7 summary vs path).** The summary shows 1 solved alone, 1 solved with guidance, 0 solution shown, while the path shows a rung 4 escalation and only one problem. A QA fixture built from this frame would fail. Make the sample consistent with the P05 script in `curriculum/v0.4/personas.yaml` (rung 1 to 4 with a stepping stone, outcome "solution shown 1").
+- **F-3 (W7 rows 3 and 6, numbers in the reasons).** "Two wrong answers in a row" and "after 3 guided steps" must be rendered from the logged counter value and the active threshold (`signal` counter, `min_guided_steps` of the active track or preference), not typed into the string. Otherwise a track or stated-preference adjustment (`threshold_adjusted`) makes the teacher view lie. The string table keeps parameterized keys (`{n}`).
+- **F-4 (long_pause fairness, W2, W5, W9).** A pause must not count while the tutor reply is pending, while the provider error banner (W9a) is shown, while the student is recording or editing a transcript (W5 states 2 and 3), or while an artifact interaction is in progress. Otherwise a slow model or a slow microphone escalates the student. Specified as data in `long_pause_rules` (v0.4). The developer implements it in the timer; QA adds a fake-clock case per suspension reason (extends AC-05.4 and N-1).
+- **F-5 (W7 row types).** AC-07.5 says `threshold_adjusted` appears in the teaching path, and W7 shows no such row. Add the row "threshold adjusted" (parameter, old to new, cause: track or stated preference) as plain teacher text. Also keep a "problem closed" row (outcome, and "skill not secured" when the check attempts ran out). Both are in `teacher_view_row_types`.
+- **F-6 (W7 row 5 stepping stone and row 7 check).** Show the stone row only when it was used (reason in teacher language for `step_failing`, `prerequisite_gap`, `low_confidence_pattern`). A skipped stone is logged and checked by QA (D9: QA must not fail either choice) but is not a teacher-view row, to avoid noise. The check row must show attempt number and level (easier or equal), which row 7 lacks (AC-10.7). When both attempts fail the problem-closed row says "skill not secured".
+
+### B. Teacher language (AC-10.3, AC-10.5)
+
+- **F-7 (rung and row names are UI words, not math terms).** The glossary is for math terms and has no domain for them. Recommendation: the teacher view's own labels live in the string table (`he.json`, `en.json`) as pedagogy labels, covered by the exemption rule AC-10.5 asks to be stated: "UI labels for tutoring behavior are string-table entries, `verified: false` until a teacher reviews them; they are not math terms and carry no glossary ID". Proposed Hebrew (unverified, teacher check): Socratic questioning "שאלות מכוונות"; guided walkthrough "הדרכה צעד אחר צעד"; easier question "שאלה קלה יותר"; check question "שאלת תרגול"; full worked solution "פתרון מלא". Show names, not numbers: "from guided questions to step-by-step guidance" reads better than "1 -> 2" to a teacher who never saw the numbering.
+- **F-8 ("הסלמה" / "הורדה").** "הסלמה" carries a conflict connotation in everyday Hebrew and "הורדה" reads as "download". Propose neutral row labels: "מעבר לתמיכה רבה יותר" and "מעבר לתמיכה פחותה" (unverified). The row type names stay `escalation` and `de_escalation` in data.
+- **F-9 (reasons).** Proposed teacher reasons, one string key per signal (unverified wording): `wrong_streak` "טעויות חוזרות באותו צעד"; `long_pause` "הפסקה ארוכה ללא פעולה"; `negative_reply` "תגובות קצרות או שליליות"; `help_request` "בקשת עזרה". Reason strings describe behavior, never the student's feelings ("frustrated", "gave up" are not used; the MVP detects behavior only). Never show the `negative_reply` text the student wrote (it is not logged).
+- **F-10 (worked-example mode, W15).** Teacher-only. A header badge "מצב דוגמאות פתורות" while the mode is on, and rows for: preference stated (category only), mode on, example shown (skill), follow-up result (pass or fail, count), return to the ladder. Wording must say the student asked to learn this way (a stated preference), never that the student is weak. The student chat shows no label; the tutor says in plain words that it will show a solved example and then asks for a similar one.
+
+### C. Answers to review items 1 to 11
+
+1. **Region order (summary, misconceptions, path): accepted.** Keep the summary first (one line per skill answers "how did it go"), misconceptions second, path third. Add a per-misconception detection count (aggregate, no content), not only presence.
+2. **Row labels and reasons:** see F-7 to F-9.
+3. **Outcome columns: accepted** (solved alone, with guidance, solution shown, not secured). **Mastery indicator: include one text state per skill** from `mastery.states` (new, in progress, not secured, struggling, mastered); no score, no percentage, no grading (PRD scope). Label it "indicator, design defaults" while `mastery.status` is proposed. If the demo is short, a session with fewer than `min_problems_for_mastered` closed problems shows "in progress", which the config already gives.
+4. **Artifact interaction row: show it**, at the level of template name, event kind, result and attempt number only (no values, no option text). Collapse after `artifact_row_cap` rows per problem into one row with a count. PRD AC-19.2 needs the extra row type (and threshold adjusted, F-5). Allow-list events are in the v0.4 config.
+5. **Source labels:** three short badges (MoE program, to be confirmed by a teacher; reference summary for grade 8, unofficial; unverified), with the full text as a footnote under the table, not a hover tooltip (projector, keyboard, touch). The MoE badge never reads as verified: the MoE source on every skill still says "teacher to confirm". A spec-only or unverified skill never shows the MoE badge (AC-10.9).
+6. **Stone and check rows:** see F-6.
+7. **Presenter toggle for rung labels: no.** Keep AC-16.5 absolute in the student chat. A presenter who wants to show the ladder opens the teacher view (one action, AC-18.4; W8b for a live session). A visible ladder next to a student's chat would turn support into a label for the student, which is the wrong signal even for synthetic demo students.
+8. **Rung 4 and worked-example marker: no label in the bubble.** A full solution is introduced by the tutor in plain words and the student is then asked a practice question (D9 step 3b); a "worked solution" tag adds nothing the sentence does not say. The revealing artifact mode (`show_solution`) may carry a plain caption such as "פתרון מלא" because the student asked for or reached it; it must be refused before rung 4 or outside worked-example mode (config `rung_policy`).
+9. **Check question cue: yes, a light divider with neutral text** (for example "עוד שאלה בנושא", unverified). Do not call it "בדיקה", "מבחן" or "בגלל הטעות": the check is posed after every success and after every solution (D9), so the cue must read the same in both cases. No internal terms (AC-16.5).
+10. **Thumbs: appropriate for 12 to 15**, with three conditions: thumbs are tutor-quality feedback only, never a ladder signal and never `negative_reply`; no free-text reason box (privacy, rule 1); only an aggregate count is kept if anything is kept. Consider thumbs on the last tutor message only to reduce clutter.
+11. **Artifacts on the ladder.** Student-acting modes that do not encode the method are fine at rung 1: number line for inequalities (the student places the solution), function grapher `build_line` for linear function and line equation, geometry `compare_triangles` and `label_legs_and_hypotenuse`, number line `locate_value` for roots. Do not offer at rung 1: the equation balancer (choosing the operation is the method; use from rung 2 as the scaffold for systems of equations) and `quick-quiz` with choices on a free-response main item (options reveal candidate answers and turn recall into recognition). Percent main items have no rung 1 artifact (the short-answer quiz duplicates the chat box). Artifact feedback at rungs 1 to 3 says only correct or incorrect, never the reason or the corrected value. The ADR-0007 manifest needs a per-mode flag (`reveals_method`) next to `reveals_solution`; the architect decides. Wrong `answer_submitted` events feed `wrong_streak` (config `signal_effects`), so trial and error on an artifact escalates like typed guessing.
+
+### D. Observations on the frames (not blocking)
+
+- **W2 rung 1 question.** "What happens to the direction of the sign when dividing by a negative number?" names the principle outright, right after the first wrong answer. It is allowed at rung 1 (points at the next idea, states no answer) but it is a leading question; QA and persona authors should not treat this frame as the model rung 1 prompt. A less leading first question asks the student to test a number from their solution in the original inequality.
+- **W5 voice.** A cancelled or re-recorded transcript counts as nothing: signals use the confirmed message only, so a "לא יודע" that was never sent is not a `negative_reply`. Recording and transcript editing suspend `long_pause` (F-4).
+- **Privacy (minors-privacy).** W7 and W8 show no session ID, no clock time, no student text and no persona identity beyond the "synthetic" label: compliant. Keep it so when rows are added: artifact rows carry no values, and the artifact events in the config have a `forbidden_fields` list that the validator checks. Ended sessions show nothing (W8c): correct.
+
+### E. Follow-ups by owner
+
+- Architect: update W7 (F-1, F-2, F-5, F-6), add the threshold and problem-closed rows, W15 content (F-10), and decide the `reveals_method` flag (C-11). Confirm the artifact `reason_code_values` list in the v0.4 config.
+- PM: AC-19.2 add artifact interaction, threshold adjusted and problem closed rows; AC-10.5 state the UI-label exemption (F-7); repoint AC-11.9 and section 7 to `curriculum/vX.Y/ladder-config.yaml` (QA N-2; the root file is now removed).
+- Developer: parameterized reason strings (F-3), `long_pause_rules` (F-4), validator for the v0.4 artifact blocks.
+- QA: fake-clock cases for each suspension reason (F-4); a fixture of P05's expected teaching path to replace the W7 sample (F-1, F-2).
+- Teacher (human): confirm every proposed Hebrew label in F-7 to F-9 and the divider text in C-9.

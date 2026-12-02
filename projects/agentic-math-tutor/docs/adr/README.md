@@ -9,5 +9,6 @@
 | 0005 | RTL/LTR and math rendering (segmenter, KaTeX, isolates, fixture spike) | Proposed |
 | 0006 | Voice pipeline (push-to-talk, free Hebrew ASR candidates, spike gate, live voice out of MVP) | Proposed |
 | 0007 | Artifact template library (SVG/React templates, parameters-only insertion, content-free events) | Proposed |
+| 0008 | Hosting and deployment (local run, offline mock fallback, real model only for the free try) | Proposed |
 
-Pending (not yet written; see `docs/architecture.md` section 12): hosting and deployment (local run, fallback), teacher view data source details, safety guardrails (NFR-5, D-11).
+Pending (not yet written; see `docs/architecture.md` section 12): teacher view data source details, safety guardrails (NFR-5, D-11).

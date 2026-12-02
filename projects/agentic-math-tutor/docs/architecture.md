@@ -1,8 +1,8 @@
 # Agentic Math Tutor - Architecture
 
-Version: 0.3 (draft for review) · Date: 2026-12-01 · Phase: Architecture, cycles 11-13 (v0.2 added ADR-0005 rendering, ADR-0006 voice and the ASR spike harness; v0.3 adds ADR-0007 artifact library, the ADR-0004 amendment (versioned ladder config) and the wireframes start `docs/ui/wireframes.md`)
+Version: 0.4 (draft for review) · Date: 2026-12-02 · Phase: Architecture, cycles 11-14 (v0.4 adds ADR-0008 hosting and deployment, the five template specs in `docs/artifacts/` and wireframes W12-W15 with the three template frames; v0.2 added ADR-0005 rendering, ADR-0006 voice and the ASR spike harness; v0.3 adds ADR-0007 artifact library, the ADR-0004 amendment (versioned ladder config) and the wireframes start `docs/ui/wireframes.md`)
 Inputs: `docs/PRD.md` v0.5, `docs/architecture-outline.md` (non-binding, superseded by this file where they differ), `docs/feasibility-notes.md`, `curriculum/v0.3/*`, `curriculum/v0.3/ladder-config.yaml` v0.3 (path per ADR-0004 Amendment 1; the root copy v0.2 is historical), skills `minors-privacy`, `hebrew-math-rtl`, `adr-template`.
-Binding decisions live in `docs/adr/` (index `docs/adr/README.md`). All ADRs written so far (0001 to 0007) are Proposed. Index: 0001 stack, 0002 agent topology and provider, 0003 student model and privacy, 0004 curriculum storage (Amendment 1: ladder config versioned per curriculum), 0005 RTL and math rendering, 0006 voice pipeline, 0007 artifact template library.
+Binding decisions live in `docs/adr/` (index `docs/adr/README.md`). All ADRs written so far (0001 to 0008) are Proposed. Index: 0001 stack, 0002 agent topology and provider, 0003 student model and privacy, 0004 curriculum storage (Amendment 1: ladder config versioned per curriculum), 0005 RTL and math rendering, 0006 voice pipeline, 0007 artifact template library, 0008 hosting and deployment (local run, offline mock fallback, live model only for the free try).
 
 Convention: "assumed, human may override" marks a recommendation adopted so work can continue. Anything that needs a paid service, real student data or a legal judgment is an Open Question for the human (D6), with a mock or local stand-in.
 
@@ -12,7 +12,7 @@ A local-first web app for a 20-30 minute teacher demo on a laptop or projector (
 
 Assumptions (assumed, human may override):
 - S1 stack: Python 3.11+ FastAPI backend, TypeScript React/Vite SPA, KaTeX, in-memory sessions (PRD OQ-17, ADR-0001).
-- Demo runs locally on the presenter's laptop; no hosting (OQ-02 placement a; paid hosting stays with the human).
+- Demo runs locally on the presenter's laptop; no hosting (OQ-02 placement a; paid hosting stays with the human; ADR-0008: loopback-only single process, `AMT_PROVIDER=mock` default, live model only for the free try and only after the human sets the OQ-01 cap).
 - Mock provider is the default and the only implemented provider (ADR-0002; OQ-01).
 - Three domains with statistics and probability as a strand; tracks `basic`, `standard`, `advanced` as loaded enumerations (P1, P2, OQ-12, OQ-18).
 - Reload or tab close counts as "ended"; idle TTL 30 minutes; aggregate minimum group size k = 10 (ADR-0003; D-6, D-7).
@@ -143,7 +143,7 @@ Direction: `dir` and `lang` on the root; per-bubble `dir` from the message langu
 
 ## 10. Artifact template library (ADR-0007)
 
-Hand-written SVG/React templates (not JSXGraph, GeoGebra or model-generated HTML), registered by ID. Shared source of truth: `app/shared/artifact-schemas/<id>.schema.json` plus `manifest.yaml` (modes with `reveals_solution`, event kinds); the backend registry validates, the frontend registry maps ID to component. Specs per `loop-plugin:artifact-template-spec` go in `docs/artifacts/<id>.md` (next cycle).
+Hand-written SVG/React templates (not JSXGraph, GeoGebra or model-generated HTML), registered by ID. Shared source of truth: `app/shared/artifact-schemas/<id>.schema.json` plus `manifest.yaml` (modes with `reveals_solution`, event kinds); the backend registry validates, the frontend registry maps ID to component. Specs per `loop-plugin:artifact-template-spec` are written: `docs/artifacts/<id>.md` for all five templates plus shared definitions in `docs/artifacts/README.md` (event envelope, failure reason codes, client payload rule, common tests). Each spec lists the server-only fields per mode, so the answer never reaches the DOM before rung 4.
 
 MVP set: all five, in tiers. Tier 1 (floor, satisfies AC-08.4): `quick-quiz`, `number-line`, `function-grapher`. Tier 2 (target): `geometry-construction`, `equation-balancer`; if one slips, its skills are marked "text only" in the demo subset data and the gateway falls back to the task text (AC-20.4, AC-11.8).
 
@@ -166,8 +166,8 @@ Reads only the session's content-free event record, the curriculum (names, sourc
 | ADR-0004 curriculum storage | Proposed (Amendment 1, cycle 13: versioned ladder config) |
 | ADR-0005 RTL/LTR and math rendering | Proposed (fixture spike R-1 pending, runs in Build before the chat UI) |
 | ADR-0006 voice pipeline, ASR spike gate, live voice scope | Proposed (real-speaker spike pending OQ-16; live voice out per OQ-05) |
-| ADR-0007 artifact template library | Proposed (cycle 13); `docs/artifacts/*.md` specs pending (next cycle) |
-| ADR hosting and deployment (local run, offline, fallback) | Pending |
+| ADR-0007 artifact template library | Proposed (cycle 13); five specs and shared definitions written in `docs/artifacts/` (cycle 14) |
+| ADR-0008 hosting and deployment (local run, offline, fallback, live model for free try only) | Proposed (cycle 14); runbook and later `HOSTING_PLAN.md` are devops's |
 | ADR teacher view data source details, safety guardrails (D-11) | Pending (may fold into the above) |
 | `docs/ui/wireframes.md` (US-22) | Started cycle 13 (v0.1): status table in the file; pending screens and the learning-designer review note (AC-22.5) block `APPROVE: Architecture` |
 | ASR spike harness (`tests/spike/asr/`) | Built; TTS dry run done (not decisive); real-speaker report pending OQ-16 |
@@ -188,7 +188,7 @@ Reads only the session's content-free event record, the curriculum (names, sourc
 | US-10, US-19 teacher view | TeacherViewModel, `UI-5` (section 11) |
 | US-11 curriculum data, US-12 glossary | Curriculum loader and validator (ADR-0004); terminology gate (QA) |
 | US-13 privacy, PR-1 to PR-8 | SessionStore, event schema, logging filter, startup checks (ADR-0003) |
-| US-14 demo readiness, NFR-4, US-20 | Local single-process run; MockProvider fallback and scripted badge; error string table; hosting ADR pending |
+| US-14 demo readiness, NFR-4, US-20 | Local single-process run; MockProvider fallback and scripted badge; error string table; ADR-0008 |
 | US-15 cohort design only | `aggregator.py` interface, `privacy.cohort_learning=false`, k = 10 (ADR-0003) |
 | US-16 to US-22 UI | SPA screens; `docs/ui/wireframes.md` (started) |
 | NFR-1 browsers | React/Vite build, tested in Chrome and Safari at minimum |
@@ -216,6 +216,6 @@ Reads only the session's content-free event record, the curriculum (names, sourc
 
 1. Done in cycle 12: ADR-0005 (rendering) and ADR-0006 (voice) with the spike harness; the 30-fixture list is written in Build by qa-engineer and developer.
 2. Real-speaker ASR spike when recorders exist (OQ-16).
-3. Per-template specs in `docs/artifacts/` (ADR-0007 done in cycle 13).
-4. Finish wireframes (`docs/ui/wireframes.md`, started cycle 13) and get the learning-designer review note.
-5. Hosting and deployment ADR (local run, offline, fallback), then the approval offer.
+3. Done in cycle 14: per-template specs in `docs/artifacts/` and ADR-0008.
+4. Wireframes W1-W15 and template frames done (cycle 14); the learning-designer review note is pending.
+5. Learning-designer review note on the wireframes (AC-22.5) and the Selection hint confirmation for the five specs (D-9), then the approval offer. Devops: runbook and config test per ADR-0008.

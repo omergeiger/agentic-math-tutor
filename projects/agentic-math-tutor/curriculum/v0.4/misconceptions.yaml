@@ -1,0 +1,541 @@
+# Misconception catalog data v0.3 (machine-readable; AUTHORITATIVE for name_he, name_en, source, domain, skill_ids).
+# Derived from docs/pedagogy/misconceptions.md (64 entries, order = catalog order). The markdown holds the pedagogy
+# (description, typical wrong answer, diagnostic question, remediation); this file holds the keys, names and provenance.
+# IDs are stable keys and are never renamed.
+#
+# Fields per entry:
+#   id               MC-* key (matches skill-map misconceptions lists)
+#   name_he          Hebrew name, composed ONLY of glossary.yaml terms plus plain function words (hebrew-math-rtl rule 1)
+#   name_en          English name
+#   domain           numbers-operations | algebra | geometry
+#   skill_ids        skill-map IDs the misconception is linked to
+#   glossary_terms   IDs of the glossary terms used in name_he (script-checkable: each term's he or he_plural occurs in name_he)
+#   source           "grade8-spec <topic>" | "MoE <section>" | "team"   (per D10)
+#                      team = designer-proposed from general pedagogical knowledge, not checked against MoE or the spec
+#   also_supported_by  optional; a second source (skill-map convention: primary source plus also_supported_by)
+#   verified         false for every entry (a teacher must confirm; agents never set true)
+# Latin letters and math symbols (x, y, cm^2) inside Hebrew names must be rendered as isolated LTR units
+# (hebrew-math-rtl rendering rule 2).
+version: "0.4"
+misconceptions:
+  - id: MC-neg-bigger-is-greater
+    name_he: "חשיבה שמספר שלילי עם ערך מוחלט גדול הוא גדול יותר"
+    name_en: "Larger absolute value taken as larger negative number"
+    domain: numbers-operations
+    skill_ids: [num-7-negative-numbers]
+    glossary_terms: [negative-number, absolute-value]
+    source: "team"
+    verified: false
+  - id: MC-minus-means-subtract-only
+    name_he: "סימן מינוס כפעולת חיסור בלבד"
+    name_en: "Minus sign seen only as subtraction"
+    domain: numbers-operations
+    skill_ids: [num-7-negative-numbers, num-7-add-sub-integers]
+    glossary_terms: [minus-sign, subtraction]
+    source: "team"
+    verified: false
+  - id: MC-abs-just-drop-sign
+    name_he: "ערך מוחלט כמחיקת סימן מינוס"
+    name_en: "Absolute value as deleting the minus sign"
+    domain: numbers-operations
+    skill_ids: [num-7-abs-value]
+    glossary_terms: [absolute-value, minus-sign]
+    source: "team"
+    verified: false
+  - id: MC-double-negative-add
+    name_he: "טיפול שגוי בשני סימני מינוס רצופים"
+    name_en: "Wrong handling of two consecutive minus signs"
+    domain: numbers-operations
+    skill_ids: [num-7-add-sub-integers]
+    glossary_terms: [minus-sign]
+    source: "team"
+    verified: false
+  - id: MC-neg-times-neg-neg
+    name_he: "כפל שני מספרים שליליים נותן תוצאה שלילית"
+    name_en: "Product of two negatives taken as negative"
+    domain: numbers-operations
+    skill_ids: [num-7-mul-div-integers]
+    glossary_terms: [multiplication, negative-number]
+    source: "team"
+    verified: false
+  - id: MC-left-to-right-only
+    name_he: "חישוב משמאל לימין בלי סדר פעולות חשבון"
+    name_en: "Strict left-to-right evaluation, ignoring order of operations"
+    domain: numbers-operations
+    skill_ids: [num-7-order-of-operations]
+    glossary_terms: [order-of-operations]
+    source: "team"
+    verified: false
+  - id: MC-add-numerators-and-denominators
+    name_he: "חיבור שברים על ידי חיבור המונה והמכנה בנפרד"
+    name_en: "Adding fractions by adding numerators and denominators separately"
+    domain: numbers-operations
+    skill_ids: [num-7-rational-fractions]
+    glossary_terms: [addition, fraction, numerator, denominator]
+    source: "team"
+    verified: false
+  - id: MC-additive-instead-of-multiplicative
+    name_he: "שמירה על הפרש קבוע במקום על יחס קבוע"
+    name_en: "Keeping the difference fixed instead of the ratio"
+    domain: numbers-operations
+    skill_ids: [num-7-ratio-proportion, num-8-ratio-division, num-8-proportion]
+    glossary_terms: [difference, ratio]
+    source: "team"
+    verified: false
+  - id: MC-percent-up-down-symmetric
+    name_he: "התייקרות והוזלה באותו אחוז נחשבות מבטלות זו את זו"
+    name_en: "Equal percent increase and decrease assumed to cancel"
+    domain: numbers-operations
+    skill_ids: [num-7-percent, num-8-percent-applications, num-8-percent-reverse-change]
+    glossary_terms: [percent-increase, percent-decrease, percent]
+    source: "team"
+    also_supported_by: "grade8-spec 1.2"
+    verified: false
+  - id: MC-power-is-multiply-by-exponent
+    name_he: "חזקה כמו כפל הבסיס במעריך"
+    name_en: "Power read as base times exponent"
+    domain: numbers-operations
+    skill_ids: [num-7-powers-intro, num-9-powers-rules]
+    glossary_terms: [power, multiplication, base, exponent]
+    source: "team"
+    verified: false
+  - id: MC-add-bases-when-multiplying
+    name_he: "כפל חזקות בחיבור הבסיסים והמעריכים"
+    name_en: "Multiplying powers by adding bases and exponents"
+    domain: numbers-operations
+    skill_ids: [num-9-powers-rules]
+    glossary_terms: [multiplication, power, addition, base, exponent]
+    source: "team"
+    verified: false
+  - id: MC-root-of-sum-is-sum-of-roots
+    name_he: "שורש ריבועי של סכום כסכום השורשים"
+    name_en: "Square root of a sum taken as the sum of the roots"
+    domain: numbers-operations
+    skill_ids: [num-7-roots-intro, num-8-roots]
+    glossary_terms: [square-root, sum, root]
+    source: "team"
+    also_supported_by: "grade8-spec 1.3"
+    verified: false
+  - id: MC-variable-is-a-label
+    name_he: "משתנה כשם של עצם או כערך קבוע"
+    name_en: "Variable seen as an object label or fixed value"
+    domain: algebra
+    skill_ids: [alg-7-variable-expression]
+    glossary_terms: [variable]
+    source: "team"
+    verified: false
+  - id: MC-juxtaposition-is-concatenation
+    name_he: "קריאת מקדם ומשתנה צמודים כמספר דו-ספרתי"
+    name_en: "Coefficient and variable side by side read as a two-digit number"
+    domain: algebra
+    skill_ids: [alg-7-variable-expression]
+    glossary_terms: [coefficient, variable]
+    source: "team"
+    verified: false
+  - id: MC-combine-unlike-terms
+    name_he: "כינוס איברים דומים גם כשהאיברים אינם דומים"
+    name_en: "Collecting like terms when the terms are not alike"
+    domain: algebra
+    skill_ids: [alg-7-collect-like-terms]
+    glossary_terms: [collecting-like-terms, term-algebraic]
+    source: "team"
+    verified: false
+  - id: MC-distribute-first-term-only
+    name_he: "פתיחת סוגריים בכפל האיבר הראשון בלבד"
+    name_en: "Expanding brackets by multiplying only the first term"
+    domain: algebra
+    skill_ids: [alg-7-expand-brackets]
+    glossary_terms: [expanding-brackets, multiplication, term-algebraic]
+    source: "team"
+    verified: false
+  - id: MC-minus-before-bracket-ignored
+    name_he: "פתיחת סוגריים עם סימן מינוס לפניהם בלי שינוי הסימנים"
+    name_en: "Expanding brackets after a minus without changing the signs"
+    domain: algebra
+    skill_ids: [alg-7-expand-brackets, alg-8-linear-eq-deepening]
+    glossary_terms: [expanding-brackets, minus-sign, sign]
+    source: "team"
+    verified: false
+  - id: MC-equals-means-compute
+    name_he: "סימן שוויון כסימן לחישוב התוצאה"
+    name_en: 'Equals sign read as "compute the answer"'
+    domain: algebra
+    skill_ids: [alg-7-linear-eq-1var]
+    glossary_terms: [equals-sign]
+    source: "team"
+    verified: false
+  - id: MC-operate-one-side-only
+    name_he: "ביצוע פעולה בצד אחד בלבד של המשוואה"
+    name_en: "Applying an operation to one side of the equation only"
+    domain: algebra
+    skill_ids: [alg-7-linear-eq-1var]
+    glossary_terms: [equation]
+    source: "team"
+    verified: false
+  - id: MC-move-term-sign-unchanged
+    name_he: "העברת איבר בין צדי המשוואה בלי שינוי הסימן"
+    name_en: "Moving a term across the equation without changing its sign"
+    domain: algebra
+    skill_ids: [alg-7-linear-eq-1var, alg-8-linear-eq-deepening]
+    glossary_terms: [term-algebraic, equation, sign]
+    source: "team"
+    verified: false
+  - id: MC-unknown-misassigned
+    name_he: "הגדרת נעלם לא נכונה בבעיה מילולית"
+    name_en: "Wrong assignment of the unknown in a word problem"
+    domain: algebra
+    skill_ids: [alg-7-word-problems, alg-8-system-word-problems]
+    glossary_terms: [unknown, word-problem]
+    source: "team"
+    verified: false
+  - id: MC-pattern-by-difference-only
+    name_he: "חוקיות המתבססת על ההפרש בלבד"
+    name_en: "Pattern rule based on the common difference only"
+    domain: algebra
+    skill_ids: [alg-7-number-patterns]
+    glossary_terms: [pattern, difference]
+    source: "team"
+    verified: false
+  - id: MC-swap-x-y
+    name_he: "החלפה בין ציר x לציר y במערכת צירים"
+    name_en: "Swapping the x axis and the y axis in a coordinate plane"
+    domain: algebra
+    skill_ids: [alg-7-coordinate-plane, alg-8-line-equation]
+    glossary_terms: [axis, coordinate-plane]
+    source: "team"
+    verified: false
+  - id: MC-linear-always-through-origin
+    name_he: "פונקציה קווית נחשבת תמיד פרופורציה ישרה"
+    name_en: "Every linear function taken as direct proportion"
+    domain: algebra
+    skill_ids: [alg-7-proportional-relation, alg-8-linear-function]
+    glossary_terms: [linear-function, direct-proportion]
+    source: "team"
+    verified: false
+  - id: MC-slope-is-run-over-rise
+    name_he: "היפוך בין המונה למכנה בחישוב שיפוע"
+    name_en: "Numerator and denominator inverted when computing slope"
+    domain: algebra
+    skill_ids: [alg-8-linear-function, alg-8-line-equation]
+    glossary_terms: [numerator, denominator, slope]
+    source: "team"
+    also_supported_by: "grade8-spec 2.1"
+    verified: false
+  - id: MC-intercept-is-slope
+    name_he: "בלבול בין שיפוע לנקודת חיתוך עם ציר y"
+    name_en: "Confusing slope with the y axis intersection point"
+    domain: algebra
+    skill_ids: [alg-8-linear-function, alg-8-linear-applications]
+    glossary_terms: [slope, intersection-point, axis]
+    source: "team"
+    verified: false
+  - id: MC-solve-for-one-variable-only
+    name_he: "מציאת נעלם אחד בלבד במערכת משוואות"
+    name_en: "Finding only one unknown in a system of equations"
+    domain: algebra
+    skill_ids: [alg-8-system-linear-eq]
+    glossary_terms: [unknown, system-of-equations]
+    source: "team"
+    also_supported_by: "grade8-spec 2.3"
+    verified: false
+  - id: MC-no-flip-on-negative-multiply
+    name_he: "אי היפוך כיוון האי-שוויון בכפל או בחילוק במספר שלילי"
+    name_en: "Not reversing the inequality when multiplying or dividing by a negative number"
+    domain: algebra
+    skill_ids: [alg-8-inequality-1var]
+    glossary_terms: [inequality, multiplication, division, negative-number]
+    source: "team"
+    also_supported_by: "grade8-spec 2.2"
+    verified: false
+  - id: MC-square-of-sum-distributes
+    name_he: "העלאת סכום בריבוע כסכום הריבועים"
+    name_en: "Squaring a sum as the sum of the squares"
+    domain: algebra
+    skill_ids: [alg-8-factoring-expansion-identities]
+    glossary_terms: [square-power, sum]
+    source: "team"
+    verified: false
+  - id: MC-quadratic-single-root
+    name_he: "מציאת פתרון אחד בלבד של משוואה ריבועית"
+    name_en: "Giving only one solution of a quadratic equation"
+    domain: algebra
+    skill_ids: [alg-9-quadratic-equation]
+    glossary_terms: [quadratic-equation]
+    source: "team"
+    verified: false
+  - id: MC-zero-product-misapplied
+    name_he: "שימוש בכלל המכפלה השווה אפס כשהמכפלה שווה למספר אחר"
+    name_en: "Using the zero-product property when the product is not zero"
+    domain: algebra
+    skill_ids: [alg-8-zero-product, alg-9-quadratic-equation]
+    glossary_terms: [zero-product-property, product]
+    source: "team"
+    verified: false
+  - id: MC-parabola-as-two-lines
+    name_he: "שרטוט פרבולה כקו שבור עם קודקוד חד"
+    name_en: "Drawing a parabola as a broken line with a sharp vertex"
+    domain: algebra
+    skill_ids: [alg-9-quadratic-function]
+    glossary_terms: [parabola, vertex]
+    source: "team"
+    verified: false
+  - id: MC-cancel-terms-not-factors
+    name_he: "צמצום איברים במקום גורמים בשבר אלגברי"
+    name_en: "Cancelling terms instead of factors in an algebraic fraction"
+    domain: algebra
+    skill_ids: [alg-8-algebraic-fractions-simplify, alg-8-fractional-equations, alg-9-algebraic-fractions]
+    glossary_terms: [cancel, term-algebraic, factor, algebraic-fraction]
+    source: "team"
+    verified: false
+  - id: MC-vertical-angles-supplementary
+    name_he: "בלבול בין זוויות קודקודיות לזוויות צמודות"
+    name_en: "Confusing vertical angles with adjacent angles"
+    domain: geometry
+    skill_ids: [geo-7-angles-basic]
+    glossary_terms: [vertical-angles, adjacent-angles]
+    source: "team"
+    verified: false
+  - id: MC-alternate-corresponding-confused
+    name_he: "בלבול בין זוויות מתאימות לזוויות מתחלפות"
+    name_en: "Confusing corresponding angles with alternate angles"
+    domain: geometry
+    skill_ids: [geo-7-parallel-lines-angles]
+    glossary_terms: [corresponding-angles, alternate-angles]
+    source: "team"
+    verified: false
+  - id: MC-exterior-angle-equals-adjacent
+    name_he: "זווית חיצונית כשווה לזווית פנימית סמוכה"
+    name_en: "Exterior angle taken as equal to the adjacent interior angle"
+    domain: geometry
+    skill_ids: [geo-7-triangle-angle-sum]
+    glossary_terms: [exterior-angle, interior-angle]
+    source: "team"
+    verified: false
+  - id: MC-isosceles-wrong-equal-angles
+    name_he: "זוויות שוות שגויות במשולש שווה שוקיים"
+    name_en: "Wrong equal angles in an isosceles triangle"
+    domain: geometry
+    skill_ids: [geo-7-triangle-types, geo-8-isosceles-special-segments]
+    glossary_terms: [angle, isosceles-triangle]
+    source: "team"
+    verified: false
+  - id: MC-bisector-equals-median
+    name_he: "בלבול בין חוצה זווית לתיכון"
+    name_en: "Confusing angle bisector with median"
+    domain: geometry
+    skill_ids: [geo-7-angle-bisector, geo-8-isosceles-special-segments]
+    glossary_terms: [angle-bisector, median-triangle]
+    source: "team"
+    verified: false
+  - id: MC-height-is-slanted-side
+    name_he: "שימוש בצלע משופעת כגובה"
+    name_en: "Using a slanted side as the height"
+    domain: geometry
+    skill_ids: [geo-7-perimeter-area-polygons]
+    glossary_terms: [side-of-polygon, height]
+    source: "team"
+    verified: false
+  - id: MC-area-perimeter-confused
+    name_he: "בלבול בין שטח להיקף"
+    name_en: "Confusing area with perimeter"
+    domain: geometry
+    skill_ids: [geo-7-perimeter-area-polygons]
+    glossary_terms: [area, perimeter]
+    source: "team"
+    verified: false
+  - id: MC-square-not-rectangle
+    name_he: "ריבוע אינו נחשב מלבן"
+    name_en: "A square is not considered a rectangle"
+    domain: geometry
+    skill_ids: [geo-7-quadrilaterals]
+    glossary_terms: [square-shape, rectangle]
+    source: "team"
+    verified: false
+  - id: MC-ssa-is-congruence
+    name_he: "חפיפת משולשים על סמך שתי צלעות וזווית שאינה הזווית הכלואה"
+    name_en: "Congruence from two sides and a non-included angle (SSA)"
+    domain: geometry
+    skill_ids: [geo-8-triangle-congruence]
+    glossary_terms: [triangle-congruence, side-of-polygon, included-angle]
+    source: "team"
+    also_supported_by: "grade8-spec 3.1"
+    verified: false
+  - id: MC-pythagoras-on-any-triangle
+    name_he: "שימוש במשפט פיתגורס במשולש שאינו משולש ישר זווית"
+    name_en: "Using the Pythagorean theorem on a non-right triangle"
+    domain: geometry
+    skill_ids: [geo-8-pythagoras]
+    glossary_terms: [pythagorean-theorem, right-triangle]
+    source: "team"
+    verified: false
+  - id: MC-add-sides-not-squares
+    name_he: "חיבור הצלעות במקום הריבועים במשפט פיתגורס"
+    name_en: "Adding the sides instead of the squares in the Pythagorean theorem"
+    domain: geometry
+    skill_ids: [geo-8-pythagoras]
+    glossary_terms: [addition, side-of-polygon, square-power, pythagorean-theorem]
+    source: "team"
+    verified: false
+  - id: MC-diameter-radius-confused
+    name_he: "בלבול בין קוטר לרדיוס"
+    name_en: "Confusing diameter with radius"
+    domain: geometry
+    skill_ids: [geo-7-circle-basics, geo-8-cylinder]
+    glossary_terms: [diameter, radius]
+    source: "team"
+    also_supported_by: "grade8-spec 3.5"
+    verified: false
+  - id: MC-similar-means-congruent
+    name_he: "בלבול בין דמיון משולשים לחפיפת משולשים"
+    name_en: "Confusing triangle similarity with triangle congruence"
+    domain: geometry
+    skill_ids: [geo-8-triangle-similarity]
+    glossary_terms: [triangle-similarity, triangle-congruence]
+    source: "team"
+    verified: false
+  - id: MC-area-scales-linearly
+    name_he: "כפל השטח ביחס הדמיון במקום בריבוע יחס הדמיון"
+    name_en: "Multiplying the area by the similarity ratio instead of its square"
+    domain: geometry
+    skill_ids: [geo-8-triangle-similarity]
+    glossary_terms: [multiplication, area, similarity-ratio, square-power]
+    source: "team"
+    verified: false
+  - id: MC-inscribed-equals-central
+    name_he: "זווית היקפית שווה לזווית מרכזית הנשענת על אותה קשת"
+    name_en: "Inscribed angle taken as equal to the central angle on the same arc"
+    domain: geometry
+    skill_ids: [geo-9-circle-angles]
+    glossary_terms: [inscribed-angle, central-angle, arc]
+    source: "team"
+    verified: false
+  - id: MC-sin-cos-swapped
+    name_he: "החלפה בין סינוס לקוסינוס"
+    name_en: "Swapping sine and cosine"
+    domain: geometry
+    skill_ids: [geo-9-trigonometry-intro]
+    glossary_terms: [sine, cosine]
+    source: "team"
+    verified: false
+  - id: MC-volume-area-units-confused
+    name_he: 'בלבול בין נפח לשטח פנים ובין סמ"ק לסמ"ר'
+    name_en: "Confusing volume with surface area, and cm^3 with cm^2"
+    domain: geometry
+    skill_ids: [geo-9-volume-surface, geo-8-cylinder]
+    glossary_terms: [volume, surface-area, cubic-unit, square-unit]
+    source: "team"
+    also_supported_by: "grade8-spec 3.5"
+    verified: false
+  - id: MC-ratio-divide-by-one-part
+    name_he: "חלוקה ביחס נתון בחילוק באחד החלקים במקום בסכום החלקים"
+    name_en: "Dividing by one part of the ratio instead of the sum of parts"
+    domain: numbers-operations
+    skill_ids: [num-8-ratio-division]
+    glossary_terms: [ratio-division, division, sum]
+    source: "grade8-spec 1.1"
+    verified: false
+  - id: MC-scale-units-not-converted
+    name_he: "קנה מידה בלי המרת יחידות"
+    name_en: "Scale used without converting units"
+    domain: numbers-operations
+    skill_ids: [num-8-scale]
+    glossary_terms: [scale]
+    source: "grade8-spec 1.1"
+    verified: false
+  - id: MC-percent-reverse-add-to-reduced
+    name_he: "מציאת הכמות היסודית בהוספת אחוז מהמחיר אחרי הוזלה"
+    name_en: "Finding the original quantity by adding the percent of the reduced price"
+    domain: numbers-operations
+    skill_ids: [num-8-percent-reverse-change]
+    glossary_terms: [original-quantity, percent-decrease, percent]
+    source: "grade8-spec 1.2"
+    verified: false
+  - id: MC-root-gives-plus-minus
+    name_he: "שורש ריבועי הנחשב לשני ערכים, מספר חיובי ומספר שלילי"
+    name_en: "Square root treated as two values, positive and negative"
+    domain: numbers-operations
+    skill_ids: [num-8-roots]
+    glossary_terms: [square-root, positive-number, negative-number]
+    source: "grade8-spec 1.3"
+    verified: false
+  - id: MC-median-without-sorting
+    name_he: "חציון בלי סידור הנתונים"
+    name_en: "Median taken without ordering the data"
+    domain: numbers-operations
+    skill_ids: [num-8-central-tendency]
+    glossary_terms: [median]
+    source: "grade8-spec 4.1"
+    verified: false
+  - id: MC-mean-of-categories-unweighted
+    name_he: "ממוצע בלי התחשבות בשכיחות"
+    name_en: "Mean computed without weighting by frequency"
+    domain: numbers-operations
+    skill_ids: [num-8-central-tendency]
+    glossary_terms: [mean, frequency]
+    source: "grade8-spec 4.1"
+    verified: false
+  - id: MC-probability-part-to-part
+    name_he: "הסתברות כיחס בין המאורע המבוקש לשאר התוצאות"
+    name_en: "Probability as a ratio of the wanted event to the other outcomes"
+    domain: numbers-operations
+    skill_ids: [num-8-probability-basic]
+    glossary_terms: [probability, ratio, event]
+    source: "team"
+    verified: false
+  - id: MC-positivity-domain-in-y
+    name_he: "תחום חיוביות מוגדר לפי y במקום לפי x"
+    name_en: "Positivity domain stated in terms of y instead of x"
+    domain: algebra
+    skill_ids: [alg-8-linear-function-analysis]
+    glossary_terms: [positivity-domain]
+    source: "grade8-spec 2.1"
+    verified: false
+  - id: MC-neg-fraction-numerator-sign
+    name_he: "כפל חלקי של המונה בסימן מינוס שלפני השבר"
+    name_en: "Multiplying only part of the numerator by the minus sign before the fraction"
+    domain: algebra
+    skill_ids: [alg-8-linear-eq-deepening]
+    glossary_terms: [multiplication, numerator, minus-sign, fraction]
+    source: "grade8-spec 2.2"
+    verified: false
+  - id: MC-ordered-pair-reversed
+    name_he: "כתיבת זוג סדור בסדר הפוך"
+    name_en: "Writing the ordered pair in reverse order"
+    domain: algebra
+    skill_ids: [alg-8-system-linear-eq]
+    glossary_terms: [ordered-pair]
+    source: "grade8-spec 2.3"
+    verified: false
+  - id: MC-aaa-is-congruence
+    name_he: "חפיפת משולשים על סמך שלוש זוויות שוות"
+    name_en: "Congruence from three equal angles"
+    domain: geometry
+    skill_ids: [geo-8-triangle-congruence]
+    glossary_terms: [triangle-congruence, angle]
+    source: "MoE math_7_9.pdf grade 8 geometric 1 (text extraction; teacher to confirm)"
+    also_supported_by: "grade8-spec 3.1"
+    verified: false
+  - id: MC-vertex-correspondence-mismatch
+    name_he: "התאמת קודקודים שגויה"
+    name_en: "Wrong vertex correspondence"
+    domain: geometry
+    skill_ids: [geo-8-triangle-congruence, geo-8-triangle-similarity]
+    glossary_terms: [vertex-correspondence]
+    source: "grade8-spec 3.1"
+    verified: false
+  - id: MC-pythagoras-leg-hypotenuse-swapped
+    name_he: "בלבול בין יתר לניצב במשפט פיתגורס"
+    name_en: "Confusing hypotenuse and leg in the Pythagorean theorem"
+    domain: geometry
+    skill_ids: [geo-8-pythagoras]
+    glossary_terms: [hypotenuse, leg, pythagorean-theorem]
+    source: "grade8-spec 3.3"
+    verified: false
+  - id: MC-similarity-part-to-part-ratio
+    name_he: "יחס חלק לחלק במקום חלק לשלם בדמיון משולשים"
+    name_en: "Part-to-part ratio instead of part-to-whole in triangle similarity"
+    domain: geometry
+    skill_ids: [geo-8-triangle-similarity]
+    glossary_terms: [ratio, triangle-similarity]
+    source: "grade8-spec 3.4"
+    verified: false

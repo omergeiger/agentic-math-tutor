@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Validation of curriculum v0.3 learning-designer data (cycle 12): problem bank, demo subset, personas, ladder config, glossary additions.
+"""Validation of curriculum v0.4 learning-designer data (cycle 12, extended cycle 14): problem bank, demo subset, personas, ladder config, glossary additions.
 
-Usage: python3 -I tests/scripts/problem_bank_check.py [curriculum_dir]   (default: projects/agentic-math-tutor/curriculum/v0.3 relative to the project)
+Usage: python3 -I tests/scripts/problem_bank_check.py [curriculum_dir]   (default: projects/agentic-math-tutor/curriculum/v0.4 relative to the project; the ladder config is diffed against the previous version directory)
 Exit code 1 on any ERROR. WARN lines are reported but do not fail. verify_sympy strings are QA-only and evaluated here on trusted
 repository data; the application never evaluates them.
 """
@@ -14,7 +14,7 @@ exec('from sympy import *', NS)  # isolated namespace for verify_sympy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.abspath(os.path.join(HERE, '..', '..'))
-CUR = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(PROJECT, 'curriculum', 'v0.3')
+CUR = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(PROJECT, 'curriculum', 'v0.4')
 errors, warns = [], []
 def err(m): errors.append(m)
 def warn(m): warns.append(m)
@@ -26,7 +26,10 @@ mc = load(os.path.join(CUR, 'misconceptions.yaml'))
 demo = load(os.path.join(CUR, 'demo-subset.yaml'))
 pers = load(os.path.join(CUR, 'personas.yaml'))
 lad = load(os.path.join(CUR, 'ladder-config.yaml'))
-lad2 = load(os.path.join(os.path.dirname(CUR), 'ladder-config.yaml'))
+CURVER = os.path.basename(CUR).lstrip('v')
+_prev = sorted((d for d in os.listdir(os.path.dirname(CUR)) if re.fullmatch(r'v\d+\.\d+', d) and tuple(map(int, d[1:].split('.'))) < tuple(map(int, CURVER.split('.'))) and os.path.exists(os.path.join(os.path.dirname(CUR), d, 'ladder-config.yaml'))), key=lambda d: tuple(map(int, d[1:].split('.'))))
+lad2 = load(os.path.join(os.path.dirname(CUR), _prev[-1], 'ladder-config.yaml')) if _prev else None
+if os.path.exists(os.path.join(os.path.dirname(CUR), 'ladder-config.yaml')): warn('root curriculum/ladder-config.yaml exists; it is superseded (ADR-0004 Amendment 1) and must not be present')
 
 skills = {s['id']: s for s in sm['skills']}
 mcs = {m['id']: m for m in mc['misconceptions']}
@@ -282,11 +285,55 @@ for p in pers['personas']:
     for line in re.findall(r'(?:utterance|intent)_?\w*', 'x'): pass
     if not p['assertions']: err(f'{pid}: no assertions')
 
+# ---- cycle 14 additions (QA N-5, N-6, N-8)
+pos = {}
+for it in items.values():
+    if it['format'] == 'multiple_choice':
+        ci = [c['correct'] for c in it['choices']].index(True)
+        pos[ci] = pos.get(ci, 0) + 1
+        if it['choices'][ci]['id'] != 'abcd'[ci]: err(f"{it['id']}: choice ids must follow list position (N-5)")
+        if it['answer']['type'] == 'enum' and it['answer']['canonical'] != it['choices'][ci]['id']: err(f"{it['id']}: enum canonical != correct choice id")
+if len(pos) < 2 or max(pos.values()) > 0.6 * sum(pos.values()): err(f'MC correct-position distribution is skewed: {pos} (N-5)')
+print('MC correct position (list index):', dict(sorted(pos.items())))
+WEAK = {'True', '1', 'true'}
+for it in items.values():
+    v = it['verify_sympy'].strip()
+    if v in WEAK or re.fullmatch(r'\d+\s*(!=|==|<|>)\s*\d+', v): err(f"{it['id']}: verify_sympy '{v}' is a constant, not a re-derivation (N-6)")
+for it in items.values():
+    if it['role'] == 'main' and it['difficulty'] >= 2:
+        pool = it.get('stepping_stone_pool', [])
+        stones = [x for x in pool if items[x]['role'] == 'stepping_stone']
+        if len(pool) < 2 or not stones: err(f"{it['id']}: stepping_stone_pool needs >= 2 items incl. a role stepping_stone item (N-8), has {pool}")
+print('skills with a stepping_stone item:', sorted({it['_skill'] for it in items.values() if it['role'] == 'stepping_stone'}))
+
 # ---- ladder
-for k in lad2:
-    if k in ('ladder_config_version',): continue
-    if lad.get(k) != lad2[k]: err(f'ladder v0.3 differs from v0.2 on existing key {k}')
-if lad['ladder_config_version'] != '0.3' or lad['bound_curriculum_version'] != '0.3': err('ladder version fields')
+EXTRA_ALLOWED = {'logging'}  # logging.events may only gain entries
+if lad2:
+    for k in lad2:
+        if k in ('ladder_config_version', 'bound_curriculum_version'): continue
+        if k == 'logging':
+            for ek, ev in lad2['logging'].items():
+                if ek == 'events':
+                    for en, ef in ev.items():
+                        if lad['logging']['events'].get(en) != ef: err(f'ladder: logging.events.{en} changed vs previous version')
+                elif lad['logging'].get(ek) != ev: err(f'ladder: logging.{ek} changed vs previous version')
+        elif lad.get(k) != lad2[k]: err(f'ladder differs from previous version on existing key {k}')
+if lad['ladder_config_version'] != CURVER or lad['bound_curriculum_version'] != CURVER: err('ladder version fields do not equal the curriculum directory version')
+ae = lad.get('artifact_events')
+if ae:
+    for en in ('artifact_shown', 'artifact_event', 'artifact_failed'):
+        if en not in lad['logging']['events']: err(f'ladder: {en} missing from logging.events')
+    for en in ('artifact_shown', 'artifact_event', 'artifact_failed'):
+        bad = set(lad['logging']['events'].get(en, [])) & set(ae['forbidden_fields'])
+        if bad: err(f'ladder: {en} has forbidden fields {sorted(bad)}')
+    if lad['logging'].get('content_allowed') is not False: err('ladder: content_allowed must be false')
+    if set(ae['template_id_values']) != TEMPLATES: err('ladder: artifact_events.template_id_values != template ids')
+    rowtypes = {r['type'] for r in lad.get('teacher_view_row_types', {}).get('rows', [])}
+    for need in ('escalation', 'de_escalation', 'stepping_stone', 'check_question', 'worked_example', 'artifact_interaction', 'threshold_adjustment'):
+        if need not in rowtypes: err(f'ladder: teacher_view_row_types lacks {need}')
+    for r in lad.get('teacher_view_row_types', {}).get('rows', []):
+        for ev in r['from_events']:
+            if ev not in lad['logging']['events']: err(f"ladder: row {r['type']} uses unknown event {ev}")
 if lad['easier_question']['stepping_stone']['enter_when']['max_guided_steps_used'] != lad['default']['min_guided_steps'] - 1: err('max_guided_steps_used != min_guided_steps - 1')
 m = lad['mastery']
 if not (0 < m['struggling_at'] < m['mastered_at'] <= 1) or m['window'] < 1: err('mastery thresholds inconsistent')

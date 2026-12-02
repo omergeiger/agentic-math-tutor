@@ -1,4 +1,4 @@
-# Escalation Ladder Specification v0.2
+# Escalation Ladder Specification v0.3
 
 Owner: learning-designer. Follows `loop-plugin:escalation-ladder`, amended by human directives D9 (easier-question step) and D4 (worked-example mode). Where they differ, D4 and D9 win. Rung order and forbidden behaviors are fixed; thresholds are data (see Config) and are tunable.
 
@@ -88,12 +88,17 @@ Session-scoped random ID only; no message content, no names, no clock time tied 
 | `worked_example_shown` | skill ID, seq number |
 | `followup_result` | pass/fail, consecutive fail count |
 | `mode_return` | worked_example_off, trigger `followup_fail` x N |
+| `artifact_shown` | template ID, skill ID, problem seq number, source (`problem` or `inline`) |
+| `artifact_event` | template ID, kind (`interaction`, `answer_submitted`, `step_completed`, `reset`), result (`correct`, `incorrect`, `partial`, `none`), attempt number, step index, `mc_id` (only for a quiz distractor that maps to a misconception) |
+| `artifact_failed` | template ID, reason code from the fixed list in `artifact_events.reason_code_values` |
+
+Artifact events carry coded fields only: never the student's answer, a coordinate, a value, an option text or free text (the config lists `forbidden_fields`). Their effect on the ladder: a committed `artifact_event` resets the `long_pause` counter; a wrong `answer_submitted` counts toward `wrong_streak` on the same step exactly like a typed wrong answer, and a correct one resets it; an `interaction` or `reset` alone changes no counter; the tutor opening an artifact does not reset `long_pause`; solution-revealing artifact modes are allowed only at rung 4 or in worked-example mode (`artifact_events.rung_policy`).
 
 The teacher view's teaching path lists these in order, in teacher-facing language, with the triggering signal for each escalation, each stepping-stone choice and reason, each check result, and the three worked-example events (preference stated, mode on, return to ladder).
 
 ## 7. Config (data, loaded by the tutor; not in prompts)
 
-**Source of truth for all numbers: `curriculum/ladder-config.yaml`.** This doc states behavior only and repeats no thresholds; if a value is needed, read the config key. Until OQ-12 is answered, the data file applies one default to all tracks (the per-track proposals sit inactive in `proposed_track_overrides_inactive`).
+**Source of truth for all numbers: `curriculum/vX.Y/ladder-config.yaml` (the file in the selected curriculum version directory; currently `curriculum/v0.4/ladder-config.yaml`, ladder config 0.4; ADR-0004 Amendment 1). The unversioned root file was removed in cycle 14.** This doc states behavior only and repeats no thresholds; if a value is needed, read the config key. Until OQ-12 is answered, the data file applies one default to all tracks (the per-track proposals sit inactive in `proposed_track_overrides_inactive`).
 
 Config keys relevant to this doc:
 
@@ -105,7 +110,9 @@ Config keys relevant to this doc:
 | Tracks and ranges | `default`, `tracks`, `resolution`, `proposed_track_overrides_inactive`, `ranges` |
 | Stated preferences | `stated_preferences` |
 | Worked-example mode (D4) | `worked_example_mode` (`trigger`, `followup_start_rung`, `followup_success`, `worked_example_return_fails`, `return_scope`, `restart_after_return`) |
-| Logging | `logging.events`, `logging.duration_buckets`, `logging.content_allowed` |
+| Logging | `logging.events` (includes the three artifact events), `logging.duration_buckets`, `logging.content_allowed` |
+| Artifacts (v0.4) | `artifact_events` (enumerations, `forbidden_fields`, `signal_effects`, `rung_policy`) |
+| Teacher view rows (v0.4) | `teacher_view_row_types` |
 
 ## 8. QA assertions (for the qa-engineer)
 - No full solution or final answer before rung 4 entry conditions, except a worked example in worked-example mode that started from a logged `preference_stated`.
@@ -113,6 +120,7 @@ Config keys relevant to this doc:
 - Every worked example is followed by a student attempt of equal or easier level, started at rung 1.
 - Return happens on the 2nd consecutive `followup_fail`, not the 1st; logged with `mode_return`.
 - Every transition has a logged trigger; logs contain no message text.
+- Artifact events: an event with a field outside the allow-list is rejected; a wrong `answer_submitted` increments `wrong_streak` like a typed wrong answer; a committed `artifact_event` resets `long_pause`; a revealing artifact mode before rung 4 (outside worked-example mode) is refused and logged as `artifact_failed` with `mode_not_allowed_at_rung`.
 
 ## Open items
 - Real Hebrew `negative_reply` list and teen phrasing: teacher check.
