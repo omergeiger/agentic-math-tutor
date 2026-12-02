@@ -1,0 +1,168 @@
+# Escalation ladder config v0.3 - data, loaded by the tutor (never embedded in prompts).
+# Source of truth for all numbers. Behavior rules: docs/pedagogy/escalation-ladder.md.
+# VERSIONED WITH THE CURRICULUM (cycle 12, architect risk A-R4): this file lives in curriculum/v0.3/ and is bound to
+# curriculum v0.3 by `bound_curriculum_version`. The unversioned copy at curriculum/ladder-config.yaml is ladder config v0.2
+# and is left untouched; the loader should read curriculum/vX.Y/ladder-config.yaml for the selected curriculum version
+# (ADR-0004 amendment needed, see CHANGELOG). A session records curriculum_version and ladder_config_version.
+# Every number from v0.2 is unchanged; v0.3 only ADDS the blocks marked "v0.3 addition" at the end of the file.
+ladder_config_version: "0.3"
+bound_curriculum_version: "0.3"
+status: design_defaults_unverified   # tune on personas, confirm with teachers (PRD risk R-3)
+
+rungs:
+  - {id: 1, name: socratic,           starts_every_new_problem: true}
+  - {id: 2, name: guided_walkthrough, nudges_per_turn: 1, steps_per_turn: 1}
+  - {id: 3, name: easier_question}    # D9; two uses below
+  - {id: 4, name: full_worked_solution}
+
+easier_question:                       # D9
+  stepping_stone:                      # 3a, optional
+    required: false
+    enter_when: {rung: 2, wrong_streak_on_guided_step: 2, max_guided_steps_used: 2}  # fewer than 3 used
+    reason_codes: [step_failing, prerequisite_gap, low_confidence_pattern]
+    return_to_original_at_stopped_step: true
+  check_after_success:                 # 3b, required
+    required: true
+    after: [solved_alone, solved_guided, full_solution]
+    level: easier_or_equal
+    starts_at_rung: 1
+    max_attempts_per_problem: 2
+    on_exhausted: {problem_flag: skill_not_secured, move_on: true, keep_content: false}
+
+signals:                               # behavioral only; matched on form, never sentiment
+  wrong_streak: 2                      # consecutive wrong answers on same step
+  long_pause_s: 90                     # reset by artifact interaction events
+  negative_reply:
+    escalate_count: 2
+    counts_per_reply: 1
+    list_ref: "data: negative_reply_list below"
+    list_verified: false               # unverified teen Hebrew usage, teacher check
+  help_request:
+    threshold: 1
+    at_rung1_before_socratic_exchange: answer_at_rung_1_smaller_question   # never rung 4
+
+negative_reply_list:                   # seed from the ladder doc; short or negative replies, form match only
+  verified: false
+  entries: ["לא יודע", "אין לי מושג", "idk", "whatever", "?"]
+
+transitions:
+  to_rung_2_any_of:
+    - wrong_streak
+    - {all_of: [long_pause, any_other_signal]}
+    - {negative_reply_count: 2}
+    - {help_request: true, after_socratic_exchanges_at_least: 1}
+  to_rung_4_all_of:
+    - min_guided_steps_attempted        # per-track, see tracks
+    - any_of: [further_wrong_streak, repeated_help_request]
+    - stepping_stone_unresolved_if_used
+  after_rung_4: check_after_success     # immediately
+  de_escalation: {on_unaided_correct_step: one_rung_lower, floor: 1, reset_wrong_streak_on_correct: true}
+
+worked_example_mode:                   # D4
+  trigger: explicit_statement_only     # not help_request, not struggle, not tutor inference
+  ask_once_if_unsure: true             # a yes counts as the explicit statement
+  example_problem: different_from_current_graded_problem
+  rung4_entry_conditions_required_for_example: false
+  followup_level: easier_or_equal      # this is the D9 3b check
+  followup_start_rung: 1
+  followup_success: solved_at_rung_1   # rung 2 / 3a help, rung 4 solution or abandonment = fail
+  followup_fail_resets_on_success: true
+  worked_example_return_fails: 2       # consecutive followup_fail; 1 fail -> one more example, different surface
+  return_scope: rest_of_session
+  restart_after_return: {allowed_once: true, requires: explicit_restatement_after_later_success}
+  failing_followup_completed_via: normal_ladder
+
+# Per-track overrides. OQ-12 unanswered: track names/count unverified, so every track
+# currently uses the single default values; basic/advanced differences below are
+# proposals held in `proposed` and are NOT active until OQ-12 is answered.
+default:
+  wrong_streak: 2
+  long_pause_s: 90
+  min_guided_steps: 3
+tracks:                                # keys match skill-map: basic, standard, advanced
+  basic:    {}                         # empty = inherit default
+  standard: {}
+  advanced: {}
+proposed_track_overrides_inactive:
+  basic:    {long_pause_s: 120}
+  advanced: {wrong_streak: 3, min_guided_steps: 4}
+resolution: track_value_else_default
+
+ranges:                                # tutor/preference adjustments stay inside these
+  wrong_streak: [2, 3]
+  long_pause_s: [60, 150]
+  min_guided_steps: [3, 4]
+  worked_example_return_fails: [2, 3]
+
+stated_preferences:                    # explicit statements only, session-scoped
+  try_alone:     {long_pause_s_max: 150, wrong_streak_max: 3}
+  hints_sooner:  {wrong_streak: 2, long_pause_s_min: 60}
+  worked_examples: {handled_by: worked_example_mode}
+  never_changes: [rung_order, forbidden_behaviors, check_after_success]
+
+# Logging: session-scoped random ID only. Event name + coded fields; NO message text,
+# names, wall-clock times. Durations bucketed (lt30s, 30_90s, gt90s); order via seq numbers.
+logging:
+  session_id: random_session_scoped
+  content_allowed: false
+  duration_buckets: [lt30s, 30_90s, gt90s]
+  events:
+    problem_started:         [skill_id, grade, track, problem_seq]
+    rung_transition:         [from, to, trigger_signal_ids]
+    signal:                  [signal_id, counter_value]
+    misconception_detected:  [mc_id, skill_id]
+    stepping_stone:          [used, reason_code, outcome]
+    check_question:          [result, attempt_number, level]
+    problem_closed:          [outcome, skill_not_secured]   # outcome: solved_alone|solved_guided|shown_solution
+    threshold_adjusted:      [parameter, old, new, cause]   # cause: track|stated_preference
+    preference_stated:       [preference_type]              # worked_examples|try_alone|hints_sooner; category only
+    mode_switch:             [worked_example_on, preference_stated_ref]
+    worked_example_shown:    [skill_id, seq]
+    followup_result:         [result, consecutive_fail_count]
+    mode_return:             [worked_example_off, trigger_followup_fail_count]
+
+# ---------------------------------------------------------------------------------------------------------------------
+# v0.3 addition 1: mastery (PRD D-2, AC-06.3; architect proposal in docs/architecture.md section 7 adopted as config values).
+# Pure function over the session event record; nothing here is stored beyond the session (minors-privacy rule 2).
+mastery:
+  status: proposed_by_learning_designer   # tune on personas; confirm with teachers (R-3)
+  per_skill: true
+  window: 3                      # last N closed MAIN problems of the skill in this session
+  counts_problem_roles: [main]   # check, stepping_stone items never count as closed problems
+  scores:                        # score per problem_closed outcome
+    solved_alone: 1.0
+    solved_guided: 0.5
+    shown_solution: 0.0
+  skill_not_secured_cap: not_secured   # a problem closed with skill_not_secured=true caps the skill at "not_secured" until a later main problem is solved_alone
+  mastered_at: 0.75              # mean of window scores >= this AND problems_closed >= min_problems_for_mastered
+  min_problems_for_mastered: 2
+  struggling_at: 0.34            # mean <= this (any problems_closed >= 1)
+  states: [new, in_progress, not_secured, struggling, mastered]
+  planner_moves: {struggling: prerequisite_skill_or_easier_problem, mastered: next_skill_in_demo_subset, in_progress: same_skill_same_or_adjacent_difficulty}
+  difficulty_step: {after_solved_alone: "+1 (max 3)", after_shown_solution: "-1 (min 1)", candidate_filter: "main items of the skill whose `tracks` list includes the session track"}
+
+# v0.3 addition 2: check question selection (PRD D-3, AC-04.7, AC-07.3), problem bank in curriculum/v0.3/problems/.
+check_question_selection:
+  status: proposed_by_learning_designer
+  source_pool: "problem.check_pool (item IDs; every pool item has difficulty <= the closed problem's difficulty, script-checked)"
+  level_logged: "easier if the chosen item's difficulty is lower than the closed problem's, else equal"
+  choose: first_pool_item_not_yet_used_in_session   # attempt 2 uses the next unused pool item; pool order is the intended order
+  filter_by_track: true                             # prefer items whose `tracks` list includes the session track; fall back to any pool item
+  solved_check_triggers_another_check: false        # recursion off: a solved check closes the problem cycle
+  failed_check: {counts_toward_max_attempts: true, next: "rung 1 on the next pool item (attempt 2); after max_attempts_per_problem -> on_exhausted"}
+  pool_exhausted_before_max_attempts: treat_as_on_exhausted
+  worked_example_mode:
+    followup_source: "check_pool of the graded problem the example stands in for"
+    followup_is_the_check: true                     # the follow-up IS the 3b check; no second check after it
+    counters: independent                           # followup_fail counts are separate from check attempts; a failed follow-up does not consume check_after_success.max_attempts_per_problem
+    failing_followup_completed_via: normal_ladder   # unchanged from worked_example_mode
+    example_source: "any item (main or check) of the same skill other than the graded problem; every item carries a full solution_outline"
+
+# v0.3 addition 3: stepping stone definitions (PRD D-3, AC-04.3).
+stepping_stone_definitions:
+  status: proposed_by_learning_designer
+  max_guided_steps_used_rule: "easier_question.stepping_stone.enter_when.max_guided_steps_used must equal (min_guided_steps of the active track) - 1; validator checks it (value 2 with default min_guided_steps 3)"
+  skipped_reason_code: not_used                     # value logged in stepping_stone.reason_code when used=false
+  source_pool: "problem.stepping_stone_pool (strictly easier items, same skill); if empty the tutor may compose an easier question on the same principle, checked by the answer checker"
+  return_to_original_at_stopped_step: true          # unchanged
+  does_not_reset: [guided_step_count, rung_4_entry]  # unchanged from AC-04.3

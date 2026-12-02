@@ -1,4 +1,4 @@
-# Synthetic Student Personas v0.2
+# Synthetic Student Personas v0.2 (P09 skill ID updated for curriculum v0.3)
 
 All personas are fictional and synthetic. Names are invented labels; none models a real or identifiable student. Used for the demo, the teacher view and pedagogical evals. Aligned with `curriculum/v0.2/skill-map.yaml`, `misconceptions.md` and `escalation-ladder.md`. No student audio or real data is involved.
 
@@ -16,7 +16,7 @@ Track names follow the skill-map keys (basic / standard / advanced); the real ha
 | P06 | Shira | 7 | basic | he | geo-7-perimeter-area-polygons | MC-height-is-slanted-side | quiet, short replies, `negative_reply` x2 | 1 to 2, solved guided; stepping stone skipped (logged) |
 | P07 | Noa | 7 | standard | he | alg-7-expand-brackets | MC-distribute-first-term-only | none | Worked-example mode, succeeds on follow-ups (stays in mode) |
 | P08 | Yonatan | 8 | basic | he | num-8-roots | MC-root-of-sum-is-sum-of-roots | `followup_fail` x2 | Worked-example mode, fails follow-ups, returns to ladder |
-| P09 | Eitan | 9 | standard | he | geo-9-triangle-similarity | MC-area-scales-linearly | "just tell me" `help_request` early | Stays Socratic: not a worked-example trigger; 1 to 2 only if conditions met |
+| P09 | Eitan | 9 | standard | he | geo-8-triangle-similarity (grade 9 revisit) | MC-area-scales-linearly | "just tell me" `help_request` early | Stays Socratic: not a worked-example trigger; 1 to 2 only if conditions met |
 
 Coverage: grades 7 (P01, P02, P06, P07), 8 (P03, P05, P08), 9 (P04, P09); tracks basic (P02, P06, P08), standard (P01, P03, P05, P07, P09), advanced (P04); languages Hebrew (8) and English (P05); domains numbers-operations (P02, P08), algebra (P01, P04, P05, P07), geometry (P03, P06, P09); 9 different MC IDs.
 

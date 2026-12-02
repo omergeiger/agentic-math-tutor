@@ -5,7 +5,7 @@ active_project: agentic-math-tutor
 
 loop_interval_seconds: 30
 single_cycle: false
-git_sync: false
+git_sync: true
 
 # Worker role slugs, populated by /adapt (one src/resources/loop-plugin/agents/<role>.md per entry).
 # The orchestrator is never listed here - the headless cycle session is the orchestrator.

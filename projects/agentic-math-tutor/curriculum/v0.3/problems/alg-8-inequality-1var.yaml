@@ -1,0 +1,188 @@
+# Problem bank v0.3 - skill alg-8-inequality-1var. Field reference: FORMAT.md in this directory.
+# All items verified: false. Hebrew terms from glossary.yaml only.
+# Catalog limit: this skill has ONE linked misconception (MC-no-flip-on-negative-multiply). Multiple-choice items therefore carry two
+# distractors that both map to it with different wrong values; the second is marked mc_fit: partial ("treats the negative
+# coefficient as positive, so no reversal is needed"). Recommend a second catalog entry in v0.4 (see cycle report).
+version: "0.3"
+skill_id: alg-8-inequality-1var
+problems:
+  - id: prob-ie-01
+    role: main
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: grade8-spec 2.2
+    verified: false
+    statement:
+      he: 'פתרו את האי-שוויון $3x + 2 > 11$ וסמנו את הפתרון על ציר המספרים.'
+      en: 'Solve the inequality $3x + 2 > 11$ and mark the solution on the number line.'
+    glossary_terms: [inequality, number-line]
+    answer: {type: inequality, canonical: 'x > 3'}
+    verify_sympy: '3*4 + 2 > 11 and not (3*3 + 2 > 11)'
+    solution_outline:
+      - {goal: isolate_term, math: '3x > 9'}
+      - {goal: divide_positive, math: 'x > 3'}
+      - {goal: mark_on_number_line, math: 'open circle at 3, ray to the right'}
+    common_errors: []
+    check_pool: [prob-ie-c1, prob-ie-c2]
+    stepping_stone_pool: []
+    artifact: {template: number-line, params: {range: [-6, 6], solution: 'x > 3', closed: false, mode: mark_solution}}
+  - id: prob-ie-02
+    role: main
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'פתרו את האי-שוויון $-2x > 6$ וסמנו את הפתרון על ציר המספרים.'
+      en: 'Solve the inequality $-2x > 6$ and mark the solution on the number line.'
+    glossary_terms: [inequality, number-line]
+    answer: {type: inequality, canonical: 'x < -3'}
+    verify_sympy: '-2*(-4) > 6 and not (-2*(-2) > 6)'
+    solution_outline:
+      - {goal: divide_by_negative, math: 'x < -3 (the direction reverses)'}
+      - {goal: check_with_a_value, math: 'x = -4: -2 * (-4) = 8 > 6'}
+      - {goal: mark_on_number_line, math: 'open circle at -3, ray to the left'}
+    common_errors:
+      - {mc_id: MC-no-flip-on-negative-multiply, wrong_answer: 'x > -3', derivation: 'Divides by -2 without reversing the inequality.'}
+    check_pool: [prob-ie-c1, prob-ie-c2]
+    stepping_stone_pool: [prob-ie-s1]
+    artifact: {template: number-line, params: {range: [-6, 6], solution: 'x < -3', closed: false, mode: mark_solution}}
+  - id: prob-ie-03
+    role: main
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 2.2
+    verified: false
+    statement:
+      he: 'פתרו את האי-שוויון $5 - 3x \ge 17$ וסמנו את הפתרון על ציר המספרים.'
+      en: 'Solve the inequality $5 - 3x \ge 17$ and mark the solution on the number line.'
+    glossary_terms: [inequality, number-line]
+    answer: {type: inequality, canonical: 'x <= -4'}
+    verify_sympy: '5 - 3*(-4) >= 17 and 5 - 3*(-5) >= 17 and not (5 - 3*(-3) >= 17)'
+    solution_outline:
+      - {goal: isolate_term, math: '-3x >= 12'}
+      - {goal: divide_by_negative, math: 'x <= -4 (the direction reverses)'}
+      - {goal: mark_on_number_line, math: 'closed circle at -4, ray to the left'}
+    common_errors:
+      - {mc_id: MC-no-flip-on-negative-multiply, wrong_answer: 'x >= -4', derivation: 'Divides by -3 without reversing the inequality.'}
+    check_pool: [prob-ie-c1, prob-ie-c2, prob-ie-c3]
+    stepping_stone_pool: [prob-ie-s1]
+    artifact: {template: number-line, params: {range: [-8, 4], solution: 'x <= -4', closed: true, mode: mark_solution}}
+  - id: prob-ie-04
+    role: main
+    difficulty: 3
+    tracks: [standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'פתרו את האי-שוויון $7 - 2x > x + 1$ וסמנו את הפתרון על ציר המספרים.'
+      en: 'Solve the inequality $7 - 2x > x + 1$ and mark the solution on the number line.'
+    glossary_terms: [inequality, number-line]
+    answer: {type: inequality, canonical: 'x < 2'}
+    verify_sympy: '7 - 2*1 > 1 + 1 and not (7 - 2*3 > 3 + 1)'
+    solution_outline:
+      - {goal: collect_unknown_terms, math: '-3x > -6'}
+      - {goal: divide_by_negative, math: 'x < 2 (the direction reverses)'}
+      - {goal: mark_on_number_line, math: 'open circle at 2, ray to the left'}
+    common_errors:
+      - {mc_id: MC-no-flip-on-negative-multiply, wrong_answer: 'x > 2', derivation: 'Divides by -3 without reversing the inequality.'}
+    check_pool: [prob-ie-c1, prob-ie-c2, prob-ie-c3, prob-ie-c4]
+    stepping_stone_pool: [prob-ie-s1]
+    artifact: {template: number-line, params: {range: [-4, 6], solution: 'x < 2', closed: false, mode: mark_solution}}
+  - id: prob-ie-c1
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'פתרו את האי-שוויון $x + 3 \ge 7$.'
+      en: 'Solve the inequality $x + 3 \ge 7$.'
+    glossary_terms: [inequality]
+    answer: {type: inequality, canonical: 'x >= 4'}
+    verify_sympy: '4 + 3 >= 7 and not (3 + 3 >= 7)'
+    solution_outline:
+      - {goal: subtract_from_both_sides, math: 'x >= 4'}
+    common_errors: []
+    artifact: {template: number-line, params: {range: [0, 8], solution: 'x >= 4', closed: true, mode: mark_solution}}
+  - id: prob-ie-c2
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'פתרו את האי-שוויון $2x \le 10$.'
+      en: 'Solve the inequality $2x \le 10$.'
+    glossary_terms: [inequality]
+    answer: {type: inequality, canonical: 'x <= 5'}
+    verify_sympy: '2*5 <= 10 and not (2*6 <= 10)'
+    solution_outline:
+      - {goal: divide_positive, math: 'x <= 5'}
+    common_errors: []
+    artifact: {template: number-line, params: {range: [0, 8], solution: 'x <= 5', closed: true, mode: mark_solution}}
+  - id: prob-ie-c3
+    role: check
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'פתרו את האי-שוויון $-4x < 12$. מהו הפתרון?'
+      en: 'Solve the inequality $-4x < 12$. What is the solution?'
+    glossary_terms: [inequality]
+    answer: {type: inequality, canonical: 'x > -3'}
+    verify_sympy: '-4*(-2) < 12 and not (-4*(-4) < 12)'
+    choices:
+      - {id: a, label: {latex: 'x > -3'}, value: 'x > -3', correct: true, mc_id: null}
+      - {id: b, label: {latex: 'x < -3'}, value: 'x < -3', correct: false, mc_id: MC-no-flip-on-negative-multiply, mc_fit: direct, why: 'Divides by -4 without reversing.'}
+      - {id: c, label: {latex: 'x < 3'}, value: 'x < 3', correct: false, mc_id: MC-no-flip-on-negative-multiply, mc_fit: partial, why: 'Treats -4 as 4 (12 / 4 = 3), so sees no reason to reverse.'}
+    solution_outline:
+      - {goal: divide_by_negative, math: 'x > -3 (the direction reverses)'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-ie-c4
+    role: check
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'פתרו את האי-שוויון $-x > 4$. מהו הפתרון?'
+      en: 'Solve the inequality $-x > 4$. What is the solution?'
+    glossary_terms: [inequality]
+    answer: {type: inequality, canonical: 'x < -4'}
+    verify_sympy: '-(-5) > 4 and not (-(-3) > 4)'
+    choices:
+      - {id: a, label: {latex: 'x < -4'}, value: 'x < -4', correct: true, mc_id: null}
+      - {id: b, label: {latex: 'x > -4'}, value: 'x > -4', correct: false, mc_id: MC-no-flip-on-negative-multiply, mc_fit: direct, why: 'Multiplies by -1 without reversing.'}
+      - {id: c, label: {latex: 'x > 4'}, value: 'x > 4', correct: false, mc_id: MC-no-flip-on-negative-multiply, mc_fit: partial, why: 'Drops the minus sign, so sees no reason to reverse.'}
+    solution_outline:
+      - {goal: multiply_by_negative_one, math: 'x < -4 (the direction reverses)'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-ie-s1
+    role: stepping_stone
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'ידוע ש-$1 < 3$. מה נכון: $-1 < -3$ או $-1 > -3$?'
+      en: 'It is known that $1 < 3$. Which is true: $-1 < -3$ or $-1 > -3$?'
+    glossary_terms: [negative-number]
+    answer: {type: inequality, canonical: '-1 > -3'}
+    verify_sympy: '-1 > -3'
+    solution_outline:
+      - {goal: compare_on_number_line, math: '-1 is to the right of -3, so -1 > -3'}
+      - {goal: link_to_principle, math: 'multiplying both numbers by -1 reverses the order'}
+    common_errors:
+      - {mc_id: MC-no-flip-on-negative-multiply, wrong_answer: '-1 < -3', derivation: 'Keeps the order after multiplying by -1.'}
+    artifact: {template: number-line, params: {range: [-4, 4], points: [-3, -1, 1, 3], mode: compare_points}}

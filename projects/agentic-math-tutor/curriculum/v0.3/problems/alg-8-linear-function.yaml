@@ -1,0 +1,162 @@
+# Problem bank v0.3 - skill alg-8-linear-function. Field reference: FORMAT.md in this directory.
+# All items verified: false (no teacher review of content or Hebrew wording). Hebrew terms from glossary.yaml only.
+version: "0.3"
+skill_id: alg-8-linear-function
+problems:
+  - id: prob-lf-01
+    role: main
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: grade8-spec 2.1
+    verified: false
+    statement:
+      he: 'נתונה הפונקציה $y = 2x + 5$. מהו השיפוע שלה? מהי נקודת החיתוך שלה עם ציר $y$?'
+      en: 'The function is $y = 2x + 5$. What is its slope? What is its intersection point with the $y$ axis?'
+    glossary_terms: [function, slope, intersection-point, axis]
+    answer:
+      type: multi_part
+      parts:
+        slope: {type: number, canonical: '2'}
+        y_intercept: {type: ordered_pair, canonical: '(0, 5)'}
+    verify_sympy: 'True'
+    solution_outline:
+      - {goal: read_slope, math: 'm = 2'}
+      - {goal: read_y_intercept, math: 'b = 5, point (0, 5)'}
+    common_errors:
+      - {mc_id: MC-intercept-is-slope, wrong_answer: {slope: '5'}, derivation: 'Reads the constant term as the slope.'}
+    check_pool: [prob-lf-c1, prob-lf-c2]
+    stepping_stone_pool: []
+    artifact: {template: function-grapher, params: {lines: [{m: 2, b: 5}], mode: read_slope_intercept}}
+  - id: prob-lf-02
+    role: main
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'הטבלה מתארת פונקציה קווית. מהו קצב ההשתנות שלה? רשמו את משוואת הפונקציה.'
+      en: 'The table describes a linear function. What is its rate of change? Write the equation of the function.'
+      data: {table: {x: [0, 1, 2, 3], y: [4, 7, 10, 13]}}
+    glossary_terms: [table, linear-function, rate-of-change, equation, function]
+    answer:
+      type: multi_part
+      parts:
+        rate_of_change: {type: number, canonical: '3'}
+        equation: {type: equation, canonical: 'y = 3*x + 4'}
+    verify_sympy: '(13-4)/3 == 3 and 4 + 3*0 == 4 and 7 - 4 == 3'
+    solution_outline:
+      - {goal: compute_rate_of_change, math: '(7 - 4) / (1 - 0) = 3'}
+      - {goal: read_y_intercept_from_table, math: 'x = 0 gives y = 4, so b = 4'}
+      - {goal: write_equation, math: 'y = 3x + 4'}
+    common_errors:
+      - {mc_id: MC-linear-always-through-origin, wrong_answer: {equation: 'y = 3*x'}, derivation: 'Assumes the line passes through the origin and ignores the value at x = 0.'}
+      - {mc_id: MC-intercept-is-slope, wrong_answer: {equation: 'y = 4*x + 3'}, derivation: 'Swaps the roles of slope and intercept.'}
+    check_pool: [prob-lf-c1, prob-lf-c2]
+    stepping_stone_pool: [prob-lf-c1]
+    artifact: {template: function-grapher, params: {points: [[0, 4], [1, 7], [2, 10], [3, 13]], mode: fit_line}}
+  - id: prob-lf-03
+    role: main
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'מחיר נסיעה במונית כולל תשלום קבוע של $12$ ש"ח ועוד $3$ ש"ח על כל ק"מ. הפונקציה נותנת את המחיר $y$ ש"ח של נסיעה באורך $x$ ק"מ.'
+      en: 'A taxi fare has a fixed charge of $12$ shekels plus $3$ shekels per km. The function gives the price $y$ shekels of a ride of $x$ km.'
+      parts:
+        - {key: a, he: 'רשמו את משוואת הפונקציה.', en: 'Write the equation of the function.'}
+        - {key: b, he: 'מהו המחיר של נסיעה של $5$ ק"מ?', en: 'What is the price of a $5$ km ride?'}
+    glossary_terms: [price, shekel, kilometer, function, equation]
+    answer:
+      type: multi_part
+      parts:
+        a: {type: equation, canonical: 'y = 3*x + 12'}
+        b: {type: number, canonical: '27', unit: shekel}
+    verify_sympy: '3*5 + 12 == 27'
+    solution_outline:
+      - {goal: identify_rate_and_fixed_part, math: 'rate 3 per km, fixed 12'}
+      - {goal: write_equation, math: 'y = 3x + 12'}
+      - {goal: substitute, math: 'x = 5: y = 3 * 5 + 12 = 27'}
+    common_errors:
+      - {mc_id: MC-linear-always-through-origin, wrong_answer: {a: 'y = 3*x', b: '15'}, derivation: 'Drops the fixed charge, treats the situation as direct proportion.'}
+      - {mc_id: MC-intercept-is-slope, wrong_answer: {a: 'y = 12*x + 3', b: '63'}, derivation: 'Swaps the fixed charge and the rate.'}
+    check_pool: [prob-lf-c1, prob-lf-c2]
+    stepping_stone_pool: [prob-lf-c2]
+    artifact: {template: function-grapher, params: {lines: [{m: 3, b: 12}], x_range: [0, 10], mode: model_situation}}
+  - id: prob-lf-04
+    role: main
+    difficulty: 3
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 2.1
+    verified: false
+    statement:
+      he: 'נתונה הפונקציה $y = -2x + 6$.'
+      en: 'The function is $y = -2x + 6$.'
+      parts:
+        - {key: a, he: 'מהו השיפוע שלה?', en: 'What is its slope?'}
+        - {key: b, he: 'מצאו את נקודות החיתוך של הגרף עם הצירים.', en: 'Find the intersection points of the graph with the axes.'}
+        - {key: c, he: 'לאילו ערכי $x$ הפונקציה חיובית?', en: 'For which values of $x$ is the function positive?'}
+    glossary_terms: [function, slope, intersection-point, graph, axis, positivity-domain]
+    answer:
+      type: multi_part
+      parts:
+        a: {type: number, canonical: '-2'}
+        b: {type: point_set, canonical: '{(0, 6), (3, 0)}'}
+        c: {type: inequality, canonical: 'x < 3'}
+    verify_sympy: '-2*0 + 6 == 6 and -2*3 + 6 == 0 and -2*2 + 6 > 0 and -2*4 + 6 < 0'
+    solution_outline:
+      - {goal: read_slope, math: 'm = -2'}
+      - {goal: find_y_axis_point, math: 'x = 0: y = 6, point (0, 6)'}
+      - {goal: find_x_axis_point, math: 'y = 0: -2x + 6 = 0, x = 3, point (3, 0)'}
+      - {goal: positivity_domain, math: '-2x + 6 > 0, x < 3'}
+    common_errors:
+      - {mc_id: MC-intercept-is-slope, wrong_answer: {a: '6'}, derivation: 'Reads the y axis intercept as the slope.'}
+    check_pool: [prob-lf-c1, prob-lf-c2, prob-lf-03]
+    stepping_stone_pool: [prob-lf-c1]
+    artifact: {template: function-grapher, params: {lines: [{m: -2, b: 6}], mode: investigate, show_axis_points: false}}
+  - id: prob-lf-c1
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'ישר עובר דרך הנקודות $(0, 1)$ ו-$(2, 5)$. מהו השיפוע שלו?'
+      en: 'A line passes through the points $(0, 1)$ and $(2, 5)$. What is its slope?'
+    glossary_terms: [line, point, slope]
+    answer: {type: number, canonical: '2'}
+    verify_sympy: '(5-1)/(2-0) == 2'
+    choices:
+      - {id: a, label: {latex: '2'}, value: '2', correct: true, mc_id: null}
+      - {id: b, label: {latex: '\frac{1}{2}'}, value: '1/2', correct: false, mc_id: MC-slope-is-run-over-rise, mc_fit: direct, why: 'Divides the change in x by the change in y.'}
+      - {id: c, label: {latex: '1'}, value: '1', correct: false, mc_id: MC-intercept-is-slope, mc_fit: direct, why: 'Reads the y axis intercept as the slope.'}
+    solution_outline:
+      - {goal: compute_slope, math: '(5 - 1) / (2 - 0) = 2'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-lf-c2
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'ישר עובר דרך הנקודות $(0, 3)$ ו-$(1, 5)$. מהי משוואת הישר?'
+      en: 'A line passes through the points $(0, 3)$ and $(1, 5)$. What is the equation of the line?'
+    glossary_terms: [line, point, equation]
+    answer: {type: equation, canonical: 'y = 2*x + 3'}
+    verify_sympy: '(5-3)/(1-0) == 2 and 3 == 3'
+    choices:
+      - {id: a, label: {latex: 'y = 2x + 3'}, value: 'y = 2*x + 3', correct: true, mc_id: null}
+      - {id: b, label: {latex: 'y = 5x'}, value: 'y = 5*x', correct: false, mc_id: MC-linear-always-through-origin, mc_fit: direct, why: 'Takes the point (1, 5) and assumes the line passes through the origin.'}
+      - {id: c, label: {latex: 'y = 3x + 2'}, value: 'y = 3*x + 2', correct: false, mc_id: MC-intercept-is-slope, mc_fit: direct, why: 'Swaps slope and intercept.'}
+    solution_outline:
+      - {goal: read_y_intercept, math: 'b = 3'}
+      - {goal: compute_slope, math: 'm = (5 - 3) / (1 - 0) = 2'}
+      - {goal: write_equation, math: 'y = 2x + 3'}
+    artifact: {template: quick-quiz, source: choices}

@@ -1,51 +1,55 @@
 ## Last Updated
-2026-11-29T21:10:53Z
+2026-12-01T21:12:09Z
 
 ## Current Phase
-PRD
+Architecture
 
 ## What We Did This Cycle
-- O6: resumed from interrupted cycle 3. `curriculum/ladder-config.yaml` and `docs/architecture-outline.md` are existing drafts, reused as is (outline left untouched, non-binding per O7).
-- O8a: learning-designer confirmed the ladder config parses, replaced the numbers repeated in escalation-ladder.md sections 4 and 7 with config key references, and found D4 and D9 events and thresholds consistent.
-- O8b: product-manager wrote PRD v0.3. It references the ladder config and curriculum v0.2, is reconciled with skill map, glossary, personas and the misconception catalog (all IDs resolve), and gives every open question a status (per O7: awaiting human, except OQ-03/OQ-04 timing and the 80 percent bar). Change log items 1-6.
-- O8c: qa-engineer reviewed the acceptance criteria (`tests/reports/prd-v0.3-ac-review.md`); the product-manager fixed wording, traceability and coverage gaps and listed definitions that need a decision in "Deferred definitions" D-1 to D-11, each with an owner.
-- O8d: PRD status set to "Final, awaiting approval", doc maturity "reviewed".
-- Acknowledged directives: D1, D2, D3, D4, D5, D6, D7, D8, D9, O6, O7, O8, O9
+- Architect amended ADR-0004 (ladder config is versioned: `curriculum/vX.Y/ladder-config.yaml`), wrote ADR-0007 (artifact template library, Proposed), updated architecture.md to v0.3, and wrote `docs/ui/wireframes.md` v0.1 (W1-W11, English LTR chat variant included, citations checked against the PRD).
+- Product-manager patched the PRD to v0.7: open-question IDs reconciled (DS-10 is now OQ-23, reload and group size is OQ-24), AC-09.1, AC-09.3 and AC-03.2 reworded to measurable checks, ASCII math typing syntax table plus AC-16.7 (assumed, OQ-25), ladder-config paths versioned. Status stays "Approved by team".
+- QA reviewed cycle 12 output (`tests/reports/prd-v0.6-cycle12-review.md`): no blocking defects, 11 non-blocking findings. Problem bank keys all correct; ASR harness tests 7/7; no audio in the repo.
+- Acknowledged directives: D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, O10
 
 ## Key Decisions
-- Per O7, no new decisions or answers: OQ-01, OQ-02, OQ-05 to OQ-16 and the S1/S2 stack choice stay awaiting human, even where the Answers section accepted recommendations (the human confirms).
-- Definitions that need a decision are deferred with named owners (learning-designer config, architect ADR) rather than invented in the PRD.
-- No phase advance: no `APPROVE: PRD` line.
+- Artifact library (ADR-0007): hand-written SVG/React templates, five templates in two tiers (quick-quiz, number-line, function-grapher first; geometry-construction and equation-balancer second, text-only fallback if they slip). The tutor only requests `show_artifact`; a gateway validates and falls back to text. Correct answers stay server-side until rung 4 or worked-example mode. Proposed.
+- Ladder config is versioned per curriculum (ADR-0004 Amendment 1, Proposed).
+- QA findings N-2, N-3, N-4 are expected to be resolved by PRD v0.7 (written concurrently); verification pending.
 
 ## Next Action
-Human reviews PRD v0.3 and adds `APPROVE: PRD` to human_directives.md. After approval and removal of O7, the architect starts docs/architecture.md and ADRs and builds the ASR spike harness; the learning-designer resolves the Deferred definitions that sit in the ladder config.
+Cycle 14: (1) learning-designer reviews wireframes (teacher view, ladder flow; AC-22.5), builds ladder-config v0.4 with the three artifact events in the logging allow-list, retires the root v0.2 ladder-config, and covers QA N-5/N-6/N-8 in the problem bank; (2) architect writes `docs/artifacts/<id>.md` specs, the hosting/deployment ADR, and wireframes W12-W15 plus the three template frames; (3) qa-engineer re-verifies PRD v0.7 against QA N-2/N-3/N-4 and reviews ADR-0007 and the wireframes for testability. The product-manager decides AC-19.2 (artifact row in teacher view) as a follow-up.
 
 ## Team State
-PRD v0.3 final, awaiting approval (reviewed). Existing drafts: `curriculum/ladder-config.yaml` (parses; sections 2, 3, 5, 8 of escalation-ladder.md still repeat numbers; `max_guided_steps_used` is coupled to `min_guided_steps`), `docs/architecture-outline.md` (non-binding, untouched). No blockers.
+PRD v0.7 final (approved by team). Architecture v0.3 draft with 7 ADRs (Proposed). Wireframes v0.1 (11 of 15 plus template frames), review note empty. Pending: artifact template specs, hosting ADR, learning-designer review, QA recheck of v0.7. Learning-designer follow-ups carry over: personas for 5 grade 8 skills (D-14), grade 7/9 subset (D-12), a track pair for AC-06.2, rung-4 "guided steps" definition. Cleanup: 142 TTS clips in `~/asr-spike-audio/` (outside repo) to delete once the QA report is accepted. No blockers.
 
 Phase gates:
-- PRD approval (`APPROVE: PRD`): not given
-- Architecture approval (`APPROVE: Architecture`): not given
+- PRD approval: done by team, 2026-12-01 (O10)
+- Architecture approval (`APPROVE: Architecture`): not given; Architecture not yet ready
 
 Doc maturity (none / draft / reviewed / final):
-- PRD: reviewed, v0.3
-- Skill map: draft v0.2 (mostly unverified)
-- Glossary: draft v0.2 (75 terms, verified: 0)
-- Escalation ladder spec: draft; ladder-config.yaml: draft
-- Misconception catalog: draft (50)
-- Personas: draft (9)
-- Feasibility notes: draft
-- Architecture outline: draft, non-binding; Architecture: none
-- ADRs: 0
+- PRD: final, v0.7
+- Skill map: draft v0.3
+- Glossary: draft v0.3 (168 terms, verified: 0)
+- Escalation ladder spec: draft; ladder-config.yaml v0.3: draft
+- Misconception catalog: draft (64)
+- Personas: draft (9, YAML added)
+- Problem bank: draft (60 items, QA-checked keys, no wrong key)
+- Architecture: draft v0.3
+- ADRs: 7 proposed
+- ASR spike harness: built, TTS dry run only
+- Wireframes: draft v0.1
 
-Build slices: none defined. Tests: none. CI: not set up. Release gate: not run. Deploy: not started.
+Build slices: none. CI: not set up. Release gate: not run. Deploy: not started.
 
 ## Open Questions
-- PRD complete - add `APPROVE: PRD` to human_directives.md.
-- Q1 (OQ-01): paid-API budget cap is a placeholder; mock provider only until you give a number.
-- OQ-02 (hosting), OQ-05 to OQ-11, OQ-06 (Israeli privacy law for minors): the PRD recommendations stand; O7 holds them open, so please confirm them.
-- OQ-12 (tracks), OQ-13 (grade-7 roots intro), OQ-14 (80 percent first-pass exact match), OQ-15 (Web Speech API in spike), OQ-16 (who records and the folder outside the repo): awaiting human.
-- Deferred definitions D-1 to D-11 in the PRD need their owners before Build.
-- Teacher check: vertex spelling, root and Pythagoras grade headers, glossary terms.
-
-## Loop Signal: stop
+- OQ-01: paid-API budget cap is a placeholder; mock provider only until you give a number.
+- OQ-02 (paid hosting), OQ-06 (Israeli privacy law for minors), OQ-16 (at least 3 adult recorders for the ASR spike, and a folder outside the repo), OQ-20 (named teacher reviewer): need your decision (D6).
+- OQ-21: may the browser Web Speech API be a product option, given the vendor receives the audio? Recommend (a) no, local Whisper only.
+- OQ-22: if no adult recorders are available before Build, what is the default? Recommend (a) voice moves to Next (AC-09.5).
+- OQ-23 (was Q-A): is DS-10 (live unscripted teacher try) required in the demo? Recommend (c) real provider for the free try only with a small one-session cap, else (b) drop it.
+- OQ-24 (was Q-B): reload ends the session, aggregate minimum group size 10 (ADR-0003). Recommend accept; assumed, human may override.
+- OQ-25: is the ASCII math typing syntax in PRD section 7 right for students? Assumed, human may override.
+- Q-C: should artifact interactions get their own row in the teacher view? Recommend yes (template name and result only). Q-D: presenter rung-visible toggle? Recommend no for the demo.
+- Assumed, human may override: OQ-12, OQ-13, OQ-14, OQ-15, OQ-17 (stack S1), OQ-18, OQ-19, grade 8 demo subset (8 skills).
+- MoE vs grade8-spec conflicts C1-C10 are in PRD section 12 (MoE wins); please skim.
+- Teacher check: MoE wording, vertex spelling, glossary terms (three guessed: pattern, zero-product property, equals sign; 10 more new guesses), problem wording, natural spoken Hebrew forms in the spike list.
+- Deferred definitions (D-1 to D-17) need owners before Build.

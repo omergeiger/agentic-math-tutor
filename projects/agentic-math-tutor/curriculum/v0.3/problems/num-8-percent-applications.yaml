@@ -1,0 +1,186 @@
+# Problem bank v0.3 - skill num-8-percent-applications. Field reference: FORMAT.md in this directory.
+# All items verified: false. Hebrew terms from glossary.yaml only. Synthetic contexts; the VAT rate in prob-pc-04 is invented
+# for the exercise and is not a statement of current law.
+# Catalog limit: ONE linked misconception (MC-percent-up-down-symmetric). Multiple-choice items carry two distractors on it;
+# the second is marked mc_fit: partial. Recommend an additional catalog entry in v0.4 (see cycle report).
+version: "0.3"
+skill_id: num-8-percent-applications
+problems:
+  - id: prob-pc-01
+    role: main
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'מחיר חולצה הוא $200$ ש"ח. החנות נתנה הוזלה של $25\%$. מהו המחיר החדש?'
+      en: 'The price of a shirt is $200$ shekels. The shop gave a discount of $25\%$. What is the new price?'
+    glossary_terms: [price, shekel, percent-decrease, percent]
+    answer: {type: number, canonical: '150', unit: shekel}
+    verify_sympy: '200 * Rational(75, 100) == 150'
+    solution_outline:
+      - {goal: compute_part, math: '25% of 200 = 50'}
+      - {goal: subtract, math: '200 - 50 = 150'}
+    common_errors: []
+    check_pool: [prob-pc-c1, prob-pc-c2]
+    stepping_stone_pool: []
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-pc-02
+    role: main
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 1.2
+    verified: false
+    statement:
+      he: 'לאחר הוזלה של $20\%$ מחיר חולצה הוא $120$ ש"ח. מה היה המחיר המקורי של החולצה?'
+      en: 'After a discount of $20\%$ the price of a shirt is $120$ shekels. What was the original price of the shirt?'
+    glossary_terms: [percent-decrease, percent, price, shekel, original-quantity]
+    answer: {type: number, canonical: '150', unit: shekel}
+    verify_sympy: '150 * Rational(80, 100) == 120'
+    solution_outline:
+      - {goal: model_with_unknown, math: '0.8x = 120'}
+      - {goal: solve, math: 'x = 150'}
+      - {goal: check, math: '20% of 150 = 30, 150 - 30 = 120'}
+    common_errors:
+      - {mc_id: MC-percent-up-down-symmetric, wrong_answer: '144', derivation: 'Adds 20% of the discounted price: 120 + 24.'}
+    check_pool: [prob-pc-c1, prob-pc-c2, prob-pc-c3]
+    stepping_stone_pool: [prob-pc-c1]
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-pc-03
+    role: main
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: grade8-spec 1.2
+    verified: false
+    statement:
+      he: 'מחיר מוצר היה $200$ ש"ח. הוא עלה ב-$10\%$ ולאחר מכן ירד ב-$10\%$.'
+      en: 'The price of a product was $200$ shekels. It rose by $10\%$ and then fell by $10\%$.'
+      parts:
+        - {key: a, he: 'מהו המחיר הסופי?', en: 'What is the final price?'}
+        - {key: b, he: 'האם המחיר חזר למחיר המקורי?', en: 'Did the price return to the original price?'}
+    glossary_terms: [price, shekel, percent-increase, percent-decrease, percent]
+    answer:
+      type: multi_part
+      parts:
+        a: {type: number, canonical: '198', unit: shekel}
+        b: {type: enum, canonical: 'no', values: ['yes', 'no']}
+    verify_sympy: '200 * Rational(11, 10) * Rational(9, 10) == 198'
+    solution_outline:
+      - {goal: apply_first_change, math: '200 * 1.1 = 220'}
+      - {goal: apply_second_change_to_new_price, math: '220 * 0.9 = 198'}
+      - {goal: compare_with_original, math: '198 < 200, the price fell by 1%'}
+    common_errors:
+      - {mc_id: MC-percent-up-down-symmetric, wrong_answer: {a: '200', b: 'yes'}, derivation: 'Assumes +10% and -10% cancel.'}
+    check_pool: [prob-pc-c1, prob-pc-c2, prob-pc-c3]
+    stepping_stone_pool: [prob-pc-c1]
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-pc-04
+    role: main
+    difficulty: 3
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 1.2
+    verified: false
+    statement:
+      he: 'מחיר מוצר כולל מע"מ של $20\%$ הוא $240$ ש"ח.'
+      en: 'The price of a product including VAT of $20\%$ is $240$ shekels.'
+      parts:
+        - {key: a, he: 'מהו המחיר לפני מע"מ?', en: 'What is the price before VAT?'}
+        - {key: b, he: 'לאחר הוזלה של $10\%$ מהמחיר כולל המע"מ, מהו המחיר החדש?', en: 'After a discount of $10\%$ on the price including VAT, what is the new price?'}
+    glossary_terms: [price, shekel, vat, percent, percent-decrease]
+    answer:
+      type: multi_part
+      parts:
+        a: {type: number, canonical: '200', unit: shekel}
+        b: {type: number, canonical: '216', unit: shekel}
+    verify_sympy: '200 * Rational(12, 10) == 240 and 240 * Rational(9, 10) == 216'
+    solution_outline:
+      - {goal: model_with_unknown, math: '1.2x = 240'}
+      - {goal: solve, math: 'x = 200'}
+      - {goal: apply_discount_to_given_price, math: '240 * 0.9 = 216'}
+    common_errors:
+      - {mc_id: MC-percent-up-down-symmetric, wrong_answer: {a: '192'}, derivation: 'Subtracts 20% of 240 (48) instead of undoing the 20% increase.'}
+    check_pool: [prob-pc-c1, prob-pc-c2, prob-pc-c3, prob-pc-c4]
+    stepping_stone_pool: [prob-pc-c1]
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-pc-c1
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'מחיר מוצר הוא $80$ ש"ח. המחיר עלה ב-$25\%$. מהו המחיר החדש?'
+      en: 'The price of a product is $80$ shekels. The price rose by $25\%$. What is the new price?'
+    glossary_terms: [price, shekel, percent-increase, percent]
+    answer: {type: number, canonical: '100', unit: shekel}
+    verify_sympy: '80 * Rational(125, 100) == 100'
+    solution_outline:
+      - {goal: compute_part, math: '25% of 80 = 20'}
+      - {goal: add, math: '80 + 20 = 100'}
+    common_errors: []
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-pc-c2
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'מחיר מוצר הוא $250$ ש"ח. החנות נתנה הוזלה של $10\%$. מהו המחיר החדש?'
+      en: 'The price of a product is $250$ shekels. The shop gave a discount of $10\%$. What is the new price?'
+    glossary_terms: [price, shekel, percent-decrease, percent]
+    answer: {type: number, canonical: '225', unit: shekel}
+    verify_sympy: '250 * Rational(90, 100) == 225'
+    solution_outline:
+      - {goal: compute_part, math: '10% of 250 = 25'}
+      - {goal: subtract, math: '250 - 25 = 225'}
+    common_errors: []
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-pc-c3
+    role: check
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'לאחר הוזלה של $25\%$ המחיר של מוצר הוא $150$ ש"ח. מה היה המחיר המקורי?'
+      en: 'After a discount of $25\%$ the price of a product is $150$ shekels. What was the original price?'
+    glossary_terms: [percent-decrease, percent, price, shekel]
+    answer: {type: number, canonical: '200', unit: shekel}
+    verify_sympy: '200 * Rational(75, 100) == 150'
+    choices:
+      - {id: a, label: {latex: '200'}, value: '200', correct: true, mc_id: null}
+      - {id: b, label: {latex: '187.5'}, value: '375/2', correct: false, mc_id: MC-percent-up-down-symmetric, mc_fit: direct, why: 'Adds 25% of the discounted price: 150 + 37.5.'}
+      - {id: c, label: {latex: '175'}, value: '175', correct: false, mc_id: MC-percent-up-down-symmetric, mc_fit: partial, why: 'Adds back 25 shekels, reading the 25% discount as 25 shekels.'}
+    solution_outline:
+      - {goal: model_with_unknown, math: '0.75x = 150'}
+      - {goal: solve, math: 'x = 200'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-pc-c4
+    role: check
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'מחיר מוצר ירד ב-$20\%$. באיזה אחוז צריך להעלות את המחיר החדש כדי לחזור למחיר המקורי?'
+      en: 'The price of a product fell by $20\%$. By what percent must the new price rise to return to the original price?'
+    glossary_terms: [price, percent-decrease, percent]
+    answer: {type: number, canonical: '25', unit: percent}
+    verify_sympy: '100 * Rational(80, 100) * Rational(125, 100) == 100'
+    choices:
+      - {id: a, label: {latex: '25\%'}, value: '25', correct: true, mc_id: null}
+      - {id: b, label: {latex: '20\%'}, value: '20', correct: false, mc_id: MC-percent-up-down-symmetric, mc_fit: direct, why: 'Assumes the rise must equal the fall in percent.'}
+      - {id: c, label: {latex: '16\%'}, value: '16', correct: false, mc_id: MC-percent-up-down-symmetric, mc_fit: partial, why: 'Takes 20% of the new price (80) and reports the amount 16 as the percent.'}
+    solution_outline:
+      - {goal: choose_example_price, math: 'original 100, new price 80'}
+      - {goal: compute_needed_rise, math: '20 / 80 = 25%'}
+    artifact: {template: quick-quiz, source: choices}

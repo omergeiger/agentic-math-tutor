@@ -1,0 +1,14 @@
+# Audio must never be committed (minors-privacy rule 5, AC-09.3). Real audio lives outside the repo.
+*.aiff
+*.aif
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.opus
+*.webm
+*.caf
+audio/
+out/
+.cache/

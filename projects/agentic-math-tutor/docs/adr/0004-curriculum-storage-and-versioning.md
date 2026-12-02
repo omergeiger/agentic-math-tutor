@@ -1,0 +1,62 @@
+# ADR-0004: Curriculum storage, validation and version selection (versioned YAML, loaded at runtime)
+
+Status: Proposed
+Date: 2026-12-01
+Deciders: architect (proposal), learning-designer (data owner)
+Related: Amendment 1 (2026-12-01, ladder config path); PRD US-11 (AC-11.1 to AC-11.8), US-12, AC-06.1, AC-06.4, AC-10.2, AC-10.9, AC-18.1, D-9, D-12, D-14, OQ-12, OQ-18, human directive D3; `curriculum/v0.3/*`, `curriculum/ladder-config.yaml`; ADR-0002, ADR-0003
+
+## Context
+- Curriculum is runtime data, not code and not prompt text (US-11). Current data: `curriculum/v0.3/skill-map.yaml`, `glossary.yaml`, `misconceptions.yaml`, plus the unversioned `curriculum/ladder-config.yaml` (v0.2) and `curriculum/CHANGELOG.md`.
+- A new version dropped into `curriculum/` must work after a restart with no code change (AC-11.4); the loaded version is recorded and shown (AC-11.2).
+- Validation rules are in the PRD (domains enum, grades 7-9, deprecated entries with resolvable `replaced_by`, resolvable misconception and glossary references, `source` forms, strands). Tracks and domains are loaded enumerations (OQ-12, OQ-18 are data changes).
+- The skill map carries optional metadata blocks (`grade8_demo_subset_proposal` and others) that a loader may ignore; AC-06.4 requires the demo subset to be a data file.
+
+## Options considered
+### Option A: Versioned YAML directories, JSON Schema validation at startup, loader API with read-only slices
+- Pros: human-reviewable diffs; already how the learning-designer authors; fails fast; no database; matches AC-11.1 to AC-11.4.
+- Cons: YAML typing pitfalls (mitigated by schema); whole version loaded in memory (small, fine).
+- Cost: free.
+### Option B: Database-backed curriculum with admin UI
+- Pros: editing UI.
+- Cons: persistence and tooling not needed; hides history from git; educator tools are Later.
+- Cost: free but wasted effort.
+### Option C: Curriculum as Python or TypeScript modules
+- Pros: type checking.
+- Cons: violates "data, not code"; needs a code change per version (fails AC-11.4).
+- Cost: free.
+
+## Decision
+Option A.
+
+- Layout: `curriculum/vX.Y/` holds `skill-map.yaml`, `glossary.yaml`, `misconceptions.yaml`; recommended additions owned by the learning-designer: `demo-subset.yaml` (D-12, AC-06.4), `personas.yaml` (machine-readable synthetic personas for AC-18.1, with scenario scripts for the mock provider), `problems/` (problem and quiz items with canonical answers, distractor to MC-ID maps, and artifact template mapping, D-9). `curriculum/CHANGELOG.md` records each version. `ladder-config.yaml` is versioned with the curriculum at `curriculum/vX.Y/ladder-config.yaml` (Amendment 1 below; the original text kept it unversioned at the curriculum root), and every session records its `ladder_config_version` next to the curriculum version.
+- Schemas: JSON Schema files in `curriculum/schema/` (one per file type, with a `schema_version` field), versioned with the data contract. Optional metadata blocks are declared as allowed but not interpreted. Changing a domain list, track list or `strands` is a data change plus a schema enum edit.
+- Loader (`amt.curriculum.loader`, called at startup and by the validator CLI): parse, validate against schema, then run cross-file checks (every `skill_ids`, `replaced_by`, `prerequisites`, `glossary_terms`, MC ID resolves; no prerequisite cycles; deprecated skills never appear in an active skill's prerequisites; `source` forms per AC-11.7; non-empty `name_he` and `name_en`; each glossary term's `he` or `he_plural` occurs in the misconception `name_he`). Failure aborts startup with a readable error that names file, ID and rule. Counts are reported, never hardcoded (AC-11.3). The same checks run as a CLI (`python -m amt.curriculum.validate`) for QA and CI.
+- Selection: config `curriculum.version` (env `CURRICULUM_VERSION`), default the highest semantic version directory. The session records the version (AC-11.2); the teacher view shows it per skill row with the source label derived from `source` (AC-10.9; a skill with only `grade8-spec` or `unverified` never gets the MoE label).
+- Access: a read-only `Curriculum` object offers `skills_for(grade, include_deprecated=False)`, `prerequisites(skill)`, `demo_subset(grade)`, `glossary_terms(ids)`, `misconceptions_for(skill)`, `track_note(skill, track)`. Agents and the planner receive slices from this API only; prompts get terms and notes as data. The glossary is also the input of the QA terminology gate.
+- Verification flags: `verified` is never written by code or agents (hebrew-math-rtl authority rules); the loader only reads it.
+- Hot reload is not provided; a restart picks up a new version (AC-11.4).
+
+## Consequences
+- Positive: curriculum updates are data changes; validation catches broken references before a demo; QA and the app share one validator.
+- Negative / trade-offs: the schema files are one more artifact to maintain; unversioned `ladder-config.yaml` can drift from a curriculum version (mitigated by recording its version per session); the new files (`demo-subset.yaml`, `personas.yaml`, `problems/`) do not exist yet and must be authored by the learning-designer before Build.
+- Follow-ups: learning-designer to create the files above (see PRD impact in the cycle report); developer builds loader and validator; QA adds a fixture-version swap test (AC-11.4) and the demo-subset swap test (AC-06.4).
+
+## Privacy impact
+Curriculum data contains no student data. Personas are synthetic by rule (PR-7); the persona file must hold codes and labels only, never a real person's name. Nothing from sessions is written back to curriculum files.
+
+## Cost impact
+None.
+
+## Amendment 1 (2026-12-01, cycle 13): ladder config is versioned with the curriculum
+Status of this ADR is still Proposed, so the Layout bullet above was edited in place to point here; this section records why. Once the ADR is Accepted, any further path change needs a new ADR that supersedes it.
+
+Reason: architecture risk A-R4 (unversioned `ladder-config.yaml` drifts from a curriculum version). The learning-designer already created `curriculum/v0.3/ladder-config.yaml` (`ladder_config_version: "0.3"`, `bound_curriculum_version: "0.3"`, v0.2 numbers unchanged, new blocks `mastery` and others added). The root file `curriculum/ladder-config.yaml` (v0.2) is left untouched as history.
+
+Changes to the Decision:
+- Path: the ladder config for a session is `curriculum/<selected version>/ladder-config.yaml`. The loader reads it from the same directory as the skill map; there is no root-level fallback. A version directory without the file fails startup (readable error naming the directory), so a curriculum version cannot silently run on another version's thresholds.
+- Schema: `curriculum/schema/ladder-config.schema.json` (new, one more file type). Required: `ladder_config_version`, `bound_curriculum_version`. Cross-file check: `bound_curriculum_version` must equal the directory's curriculum version (mismatch fails startup). The session records `curriculum_version` and `ladder_config_version`; both appear in the teacher view (AC-11.9, AC-10.9).
+- `curriculum/ladder-config.yaml` (root, v0.2) is not loaded by the application. It is kept only as a historical copy until the learning-designer removes it; the validator warns if it is present and differs in version from the selected one, and ignores it.
+- Documents that said `curriculum/ladder-config.yaml` (ADR-0002, ADR-0003 allow-list sentence, `docs/architecture.md`) now mean `curriculum/vX.Y/ladder-config.yaml`; the event allow-list is read from `logging.events` of the selected file. This is a path rename, not a change of those decisions.
+- Follow-up for the PRD: the PRD header and several ACs name `curriculum/ladder-config.yaml` (v0.2); the product-manager should repoint them (see cycle 13 report).
+
+Options for the amendment: (A) keep unversioned root file and record its version (original decision; rejected, drift risk A-R4 and no way to run an older curriculum with its own thresholds); (B) version per curriculum directory (chosen; costs one copy per curriculum version, which is the intent because thresholds are tuned per version); (C) separate `ladder/vA.B/` tree with its own selector (rejected: two selectors, more mismatch cases for no gain at this scale).

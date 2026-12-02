@@ -1,0 +1,97 @@
+# ASR spike expression list (Architecture phase, cycle 12).
+# Spoken Hebrew math drawn from the demo skill subset in curriculum/v0.3/skill-map.yaml
+# (grade8_demo_subset_proposal P4 plus the grade 7 support skills used by personas).
+#
+# Fields
+#   id             stable item id
+#   skill_id       skill in curriculum/v0.3/skill-map.yaml (checked by test_spike.py)
+#   cls            utterance class (feasibility-notes 1.3); at least 5 items per class
+#   spoken_text_he what the speaker reads aloud (adult speakers; also fed to TTS in the dry run)
+#   reference_expr canonical expression (no spaces, explicit '*', lowercase variables;
+#                  see normalizer.py for the canonical form)
+# The list is synthetic: no student content, no personal data.
+# Hebrew spoken forms are unverified; the learning-designer or a teacher should confirm they
+# are natural before real speakers record (adds to OQ-20).
+version: "0.1"
+items:
+  # --- signed integers (num-7-add-sub-integers) ---
+  - {id: si-01, skill_id: num-7-add-sub-integers, cls: signed_int, spoken_text_he: "מינוס שלוש ועוד ארבע", reference_expr: "-3+4"}
+  - {id: si-02, skill_id: num-7-add-sub-integers, cls: signed_int, spoken_text_he: "חמש פחות שמונה", reference_expr: "5-8"}
+  - {id: si-03, skill_id: num-7-add-sub-integers, cls: signed_int, spoken_text_he: "שבע פחות מינוס שתיים", reference_expr: "7-(-2)"}
+  - {id: si-04, skill_id: num-7-add-sub-integers, cls: signed_int, spoken_text_he: "מינוס שש ועוד מינוס ארבע", reference_expr: "-6+(-4)"}
+  - {id: si-05, skill_id: num-7-add-sub-integers, cls: signed_int, spoken_text_he: "מינוס שתים עשרה ועוד חמש", reference_expr: "-12+5"}
+  - {id: si-06, skill_id: num-7-add-sub-integers, cls: signed_int, spoken_text_he: "עשרים ושתיים פחות שלושים", reference_expr: "22-30"}
+  - {id: si-07, skill_id: num-7-add-sub-integers, cls: signed_int, spoken_text_he: "מינוס תשע פחות שלוש", reference_expr: "-9-3"}
+  - {id: si-08, skill_id: num-7-add-sub-integers, cls: signed_int, spoken_text_he: "שלוש כפול מינוס חמש", reference_expr: "3*(-5)"}
+  # --- linear equations in one variable (alg-7-linear-eq-1var) ---
+  - {id: le-01, skill_id: alg-7-linear-eq-1var, cls: linear_eq, spoken_text_he: "שניים איקס ועוד שלוש שווה שבע", reference_expr: "2*x+3=7"}
+  - {id: le-02, skill_id: alg-7-linear-eq-1var, cls: linear_eq, spoken_text_he: "שלושה איקס מינוס חמש שווה ארבע", reference_expr: "3*x-5=4"}
+  - {id: le-03, skill_id: alg-7-linear-eq-1var, cls: linear_eq, spoken_text_he: "איקס ועוד תשע שווה עשרים", reference_expr: "x+9=20"}
+  - {id: le-04, skill_id: alg-7-linear-eq-1var, cls: linear_eq, spoken_text_he: "ארבעה איקס שווה שלושים ושש", reference_expr: "4*x=36"}
+  - {id: le-05, skill_id: alg-7-linear-eq-1var, cls: linear_eq, spoken_text_he: "חמישה איקס מינוס שתיים שווה שלושה איקס ועוד שש", reference_expr: "5*x-2=3*x+6"}
+  - {id: le-06, skill_id: alg-7-linear-eq-1var, cls: linear_eq, spoken_text_he: "שבע שווה שניים איקס ועוד אחד", reference_expr: "7=2*x+1"}
+  - {id: le-07, skill_id: alg-7-linear-eq-1var, cls: linear_eq, spoken_text_he: "איקס חלקי שלוש שווה ארבע", reference_expr: "x/3=4"}
+  - {id: le-08, skill_id: alg-7-linear-eq-1var, cls: linear_eq, spoken_text_he: "עשר מינוס איקס שווה שבע", reference_expr: "10-x=7"}
+  - {id: le-09, skill_id: alg-7-linear-eq-1var, cls: linear_eq, spoken_text_he: "שניים כפול סוגריים פותחים איקס ועוד ארבע סוגריים סוגרים שווה עשרים", reference_expr: "2*(x+4)=20"}
+  # --- linear function and line equation (alg-8-linear-function, alg-8-line-equation) ---
+  - {id: lf-01, skill_id: alg-8-linear-function, cls: function_form, spoken_text_he: "וואי שווה שניים איקס מינוס אחת", reference_expr: "y=2*x-1"}
+  - {id: lf-02, skill_id: alg-8-linear-function, cls: function_form, spoken_text_he: "וואי שווה מינוס שלושה איקס ועוד חמש", reference_expr: "y=-3*x+5"}
+  - {id: lf-03, skill_id: alg-8-linear-function, cls: function_form, spoken_text_he: "וואי שווה חצי איקס ועוד ארבע", reference_expr: "y=1/2*x+4"}
+  - {id: lf-04, skill_id: alg-8-linear-function, cls: function_form, spoken_text_he: "וואי שווה איקס ועוד שבע", reference_expr: "y=x+7"}
+  - {id: lf-05, skill_id: alg-8-linear-function, cls: function_form, spoken_text_he: "וואי שווה שלוש חמישיות איקס", reference_expr: "y=3/5*x"}
+  - {id: lf-06, skill_id: alg-8-linear-function, cls: function_form, spoken_text_he: "איקס שווה שתיים וגם וואי שווה חמש", reference_expr: "x=2,y=5"}
+  - {id: lf-07, skill_id: alg-8-linear-function, cls: function_form, spoken_text_he: "וואי שווה אפס", reference_expr: "y=0"}
+  - {id: lf-08, skill_id: alg-8-linear-function, cls: function_form, spoken_text_he: "איקס שווה מינוס שתיים", reference_expr: "x=-2"}
+  - {id: ll-01, skill_id: alg-8-line-equation, cls: function_form, spoken_text_he: "אחת עשרה מינוס חמש", reference_expr: "11-5"}
+  - {id: ll-02, skill_id: alg-8-line-equation, cls: function_form, spoken_text_he: "שש חלקי שתיים שווה שלוש", reference_expr: "6/2=3"}
+  # --- inequalities (alg-8-inequality-1var) ---
+  - {id: iq-01, skill_id: alg-8-inequality-1var, cls: inequality, spoken_text_he: "איקס גדול משלוש", reference_expr: "x>3"}
+  - {id: iq-02, skill_id: alg-8-inequality-1var, cls: inequality, spoken_text_he: "מינוס שניים איקס קטן משש", reference_expr: "-2*x<6"}
+  - {id: iq-03, skill_id: alg-8-inequality-1var, cls: inequality, spoken_text_he: "איקס קטן או שווה לארבע", reference_expr: "x<=4"}
+  - {id: iq-04, skill_id: alg-8-inequality-1var, cls: inequality, spoken_text_he: "שלושה איקס ועוד אחד גדול או שווה עשר", reference_expr: "3*x+1>=10"}
+  - {id: iq-05, skill_id: alg-8-inequality-1var, cls: inequality, spoken_text_he: "איקס גדול ממינוס חמש", reference_expr: "x>-5"}
+  - {id: iq-06, skill_id: alg-8-inequality-1var, cls: inequality, spoken_text_he: "מינוס איקס גדול משבע", reference_expr: "-x>7"}
+  # --- systems of linear equations (alg-8-system-linear-eq) ---
+  - {id: sy-01, skill_id: alg-8-system-linear-eq, cls: system, spoken_text_he: "וואי שווה שניים איקס ועוד אחד", reference_expr: "y=2*x+1"}
+  - {id: sy-02, skill_id: alg-8-system-linear-eq, cls: system, spoken_text_he: "וואי שווה מינוס איקס ועוד ארבע", reference_expr: "y=-x+4"}
+  - {id: sy-03, skill_id: alg-8-system-linear-eq, cls: system, spoken_text_he: "איקס ועוד וואי שווה עשר", reference_expr: "x+y=10"}
+  - {id: sy-04, skill_id: alg-8-system-linear-eq, cls: system, spoken_text_he: "איקס מינוס וואי שווה שניים", reference_expr: "x-y=2"}
+  - {id: sy-05, skill_id: alg-8-system-linear-eq, cls: system, spoken_text_he: "איקס שווה שלוש וגם וואי שווה שבע", reference_expr: "x=3,y=7"}
+  - {id: sy-06, skill_id: alg-8-system-linear-eq, cls: system, spoken_text_he: "שניים איקס ועוד שלושה וואי שווה שמונה", reference_expr: "2*x+3*y=8"}
+  # --- Pythagoras and squares (geo-8-pythagoras) ---
+  - {id: py-01, skill_id: geo-8-pythagoras, cls: power, spoken_text_he: "אי בריבוע ועוד בי בריבוע שווה סי בריבוע", reference_expr: "a^2+b^2=c^2"}
+  - {id: py-02, skill_id: geo-8-pythagoras, cls: power, spoken_text_he: "שלוש בריבוע ועוד ארבע בריבוע שווה חמש בריבוע", reference_expr: "3^2+4^2=5^2"}
+  - {id: py-03, skill_id: geo-8-pythagoras, cls: power, spoken_text_he: "שש בריבוע שווה שלושים ושש", reference_expr: "6^2=36"}
+  - {id: py-04, skill_id: geo-8-pythagoras, cls: power, spoken_text_he: "סי בריבוע שווה מאה ועשרים וחמש", reference_expr: "c^2=125"}
+  - {id: py-05, skill_id: geo-8-pythagoras, cls: power, spoken_text_he: "סי שווה שורש של עשרים וחמש", reference_expr: "c=sqrt(25)"}
+  - {id: py-06, skill_id: geo-8-pythagoras, cls: power, spoken_text_he: "איקס בריבוע שווה ארבעים ותשע", reference_expr: "x^2=49"}
+  - {id: py-07, skill_id: geo-8-pythagoras, cls: power, spoken_text_he: "אי שווה שורש ריבועי של שלושים", reference_expr: "a=sqrt(30)"}
+  # --- roots (num-8-roots) ---
+  - {id: rt-01, skill_id: num-8-roots, cls: root, spoken_text_he: "שורש של שש עשרה שווה ארבע", reference_expr: "sqrt(16)=4"}
+  - {id: rt-02, skill_id: num-8-roots, cls: root, spoken_text_he: "שורש ריבועי של שמונים ואחת שווה תשע", reference_expr: "sqrt(81)=9"}
+  - {id: rt-03, skill_id: num-8-roots, cls: root, spoken_text_he: "שורש של שניים כפול שורש של שמונה", reference_expr: "sqrt(2)*sqrt(8)"}
+  - {id: rt-04, skill_id: num-8-roots, cls: root, spoken_text_he: "שורש של איקס שווה שלוש", reference_expr: "sqrt(x)=3"}
+  - {id: rt-05, skill_id: num-8-roots, cls: root, spoken_text_he: "שורש של עשרים ושבע", reference_expr: "sqrt(27)"}
+  - {id: rt-06, skill_id: num-8-roots, cls: root, spoken_text_he: "שורש של ארבעים ותשע ועוד שורש של שלושים ושש", reference_expr: "sqrt(49)+sqrt(36)"}
+  # --- percent and decimals (num-8-percent-applications) ---
+  - {id: pc-01, skill_id: num-8-percent-applications, cls: percent, spoken_text_he: "עשרים אחוז", reference_expr: "20%"}
+  - {id: pc-02, skill_id: num-8-percent-applications, cls: percent, spoken_text_he: "שבעים וחמש אחוז", reference_expr: "75%"}
+  - {id: pc-03, skill_id: num-8-percent-applications, cls: percent, spoken_text_he: "אחת נקודה שתיים כפול מאה", reference_expr: "1.2*100"}
+  - {id: pc-04, skill_id: num-8-percent-applications, cls: percent, spoken_text_he: "מאה כפול אפס נקודה שמונה", reference_expr: "100*0.8"}
+  - {id: pc-05, skill_id: num-8-percent-applications, cls: percent, spoken_text_he: "שלושים אחוז כפול שמונים", reference_expr: "30%*80"}
+  - {id: pc-06, skill_id: num-8-percent-applications, cls: percent, spoken_text_he: "ארבע מאות ועוד שמונים", reference_expr: "400+80"}
+  - {id: pc-07, skill_id: num-8-percent-applications, cls: percent, spoken_text_he: "חמישים אחוז", reference_expr: "50%"}
+  # --- fractions (num-7-rational-fractions) ---
+  - {id: fr-01, skill_id: num-7-rational-fractions, cls: fraction, spoken_text_he: "שלוש חמישיות", reference_expr: "3/5"}
+  - {id: fr-02, skill_id: num-7-rational-fractions, cls: fraction, spoken_text_he: "חצי ועוד רבע", reference_expr: "1/2+1/4"}
+  - {id: fr-03, skill_id: num-7-rational-fractions, cls: fraction, spoken_text_he: "שני שלישים", reference_expr: "2/3"}
+  - {id: fr-04, skill_id: num-7-rational-fractions, cls: fraction, spoken_text_he: "שלושה רבעים מינוס חצי", reference_expr: "3/4-1/2"}
+  - {id: fr-05, skill_id: num-7-rational-fractions, cls: fraction, spoken_text_he: "שבע חלקי עשר", reference_expr: "7/10"}
+  - {id: fr-06, skill_id: num-7-rational-fractions, cls: fraction, spoken_text_he: "איקס חלקי ארבע ועוד איקס חלקי שתיים", reference_expr: "x/4+x/2"}
+  # --- angles and triangle statements (geo-7-angles-basic, geo-7-triangle-angle-sum, geo-8-triangle-congruence) ---
+  - {id: an-01, skill_id: geo-7-angles-basic, cls: angle, spoken_text_he: "זווית אלפא שווה שישים מעלות", reference_expr: "alpha=60deg"}
+  - {id: an-02, skill_id: geo-7-triangle-angle-sum, cls: angle, spoken_text_he: "אלפא ועוד בטא שווה תשעים מעלות", reference_expr: "alpha+beta=90deg"}
+  - {id: an-03, skill_id: geo-7-angles-basic, cls: angle, spoken_text_he: "זווית בטא שווה מאה ועשרים מעלות", reference_expr: "beta=120deg"}
+  - {id: an-04, skill_id: geo-7-triangle-angle-sum, cls: angle, spoken_text_he: "מאה שמונים מינוס שישים מינוס שמונים", reference_expr: "180-60-80"}
+  - {id: an-05, skill_id: geo-8-triangle-congruence, cls: angle, spoken_text_he: "שלוש ועוד ארבע גדול מחמש", reference_expr: "3+4>5"}
+  - {id: an-06, skill_id: geo-8-triangle-congruence, cls: angle, spoken_text_he: "אלפא שווה בטא", reference_expr: "alpha=beta"}

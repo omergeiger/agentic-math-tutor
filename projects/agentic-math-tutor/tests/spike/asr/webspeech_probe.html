@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Candidate C1 probe: browser Web Speech API (he-IL). Local page, no scripts from elsewhere.
+     WARNING: Chrome sends the audio to Google, Safari to Apple. Use ONLY adult speakers reading the
+     synthetic phrases from expressions.yaml (OQ-15 option a). Never a student, never other content.
+     Audio is never recorded by this page; only the returned text is kept in memory until you click Export.
+     Open with: open tests/spike/asr/webspeech_probe.html   (paste the phrase list JSON below first)
+     Make the list: python -c "import yaml,json;print(json.dumps([[i['id'],i['spoken_text_he']] for i in yaml.safe_load(open('expressions.yaml'))['items']],ensure_ascii=False))" -->
+<html lang="he" dir="rtl"><meta charset="utf-8"><title>Web Speech probe</title>
+<body style="font:20px sans-serif;max-width:40em;margin:2em auto">
+<p>Speaker code: <input id="spk" value="spk1" size="6" dir="ltr"> <button id="load">Load list from textarea</button></p>
+<textarea id="list" rows="3" cols="60" dir="ltr" placeholder='[["si-01","..."], ...]'></textarea>
+<h2 id="phrase">-</h2><p><button id="go">Hold-to-talk substitute: click, speak, wait</button> <button id="next">Next</button> <button id="export">Export CSV</button></p>
+<p id="hyp" dir="auto"></p><p id="status"></p>
+<script>
+let items=[],idx=0,rows=[];
+const $=id=>document.getElementById(id);
+const show=()=>{$("phrase").textContent=items[idx]?items[idx][1]:"done";$("hyp").textContent="";$("status").textContent=(idx+1)+"/"+items.length};
+$("load").onclick=()=>{items=JSON.parse($("list").value);idx=0;rows=[];show()};
+$("next").onclick=()=>{idx=Math.min(idx+1,items.length);show()};
+$("go").onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$("status").textContent="SpeechRecognition unsupported in this browser";return}
+  const r=new SR();r.lang="he-IL";r.interimResults=false;r.maxAlternatives=1;
+  r.onresult=e=>{const t=e.results[0][0].transcript;$("hyp").textContent=t;rows.push([items[idx][0],t.replace(/"/g,"'"),$("spk").value,"human"])};
+  r.onerror=e=>{$("status").textContent="error: "+e.error};
+  r.start();
+};
+$("export").onclick=()=>{
+  const csv="id,hyp,speaker,source\n"+rows.map(r=>r.map(x=>'"'+x+'"').join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download="webspeech-"+$("spk").value+".csv";a.click(); // save it OUTSIDE the repo, e.g. ~/asr-spike-audio/
+};
+</script></body></html>
