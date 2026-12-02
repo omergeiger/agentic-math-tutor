@@ -1,7 +1,7 @@
 # ADR-0007: Artifact template library (pre-built SVG/React templates, parameters-only insertion, content-free events)
 
 Status: Proposed
-Date: 2026-12-01
+Date: 2026-12-01 (Amendment 1: 2026-12-02)
 Deciders: architect (proposal), learning-designer (skill-to-template mapping, Selection hints), product-manager (scope)
 Related: PRD US-08 (AC-08.1 to AC-08.5), AC-03.3, AC-05.1, AC-06.5, AC-11.8, AC-16.2, AC-20.4, AC-21.3, AC-23.x, D-9, OQ-08; skill `loop-plugin:artifact-template-spec`; ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005
 
@@ -40,11 +40,11 @@ Option A. A template library of five SVG/React templates, registered by ID, para
   function-grapher:
     schema_version: "0.1"
     modes:
-      - {id: explore,        student_acts: true,  reveals_solution: false}
-      - {id: build_line,     student_acts: true,  reveals_solution: false}
-      - {id: fit_line,       student_acts: true,  reveals_solution: false}
-      - {id: show_solution,  student_acts: false, reveals_solution: true}    # rung 4 or worked-example mode only
-    events: [opened, answer_submitted, step_completed, reset]
+      - {id: explore,        student_acts: true,  reveals_method: false, reveals_solution: false}
+      - {id: build_line,     student_acts: true,  reveals_method: false, reveals_solution: false}
+      - {id: fit_line,       student_acts: true,  reveals_method: false, reveals_solution: false}
+      - {id: show_solution,  student_acts: false, reveals_method: true,  reveals_solution: true}    # rung 4 or worked-example mode only
+    events: [interaction, answer_submitted, step_completed, reset]   # client event kinds (Amendment 1); the stored events are in section 5
   ```
   The Python backend registry (`amt.artifacts.registry`) loads the manifest and schemas and is the validation gate. The frontend registry (`artifacts/registry.ts`) maps `template_id` to a React component and re-validates with the same schema (defense in depth, not a second source). A manifest entry without a component, or the reverse, fails a build-time test.
 - Template IDs (fixed): `function-grapher`, `geometry-construction`, `equation-balancer`, `number-line`, `quick-quiz`. Adding a template is: schema, manifest entry, component, spec file, tests; no change to the tutor code (new template IDs reach the tutor prompt through the registry listing, as data).
@@ -71,7 +71,7 @@ Fallback if a Tier 2 template slips: the skill is marked "text only" in the demo
 5. Guards: at most one live artifact per tutor turn; the preference "more visuals" (US-07) only makes the Orchestrator offer an artifact on the next eligible turn, still through the same eligibility rule.
 
 ### 4. Ladder and solution-revealing modes
-- Each manifest mode has `reveals_solution`. The Orchestrator allows `reveals_solution: true` modes only at rung 4 (full worked solution) or in worked-example mode (D4, `worked_example_shown` event). The gateway rejects a revealing mode at any other rung (`reason_code: mode_not_allowed_at_rung`), and the leak guard also scans artifact params for answer values from the answer key before rung 4 (for example `solution: 'x > 3'` in a number-line mode that pre-draws the answer). Student-acting modes (the student marks, builds, fits, chooses) are always allowed; their `params.solution` fields stay server-side and are not sent to the client (the client receives only what it needs to draw; correctness is checked on the server by the answer checker). This keeps the correct answer out of the DOM, so a student cannot read it from the page.
+- Each manifest mode has `reveals_solution` and, since Amendment 1, `reveals_method` (rung gating in Amendment 1). The Orchestrator allows `reveals_solution: true` modes only at rung 4 (full worked solution) or in worked-example mode (D4, `worked_example_shown` event). The gateway rejects a revealing mode at any other rung (`reason_code: mode_not_allowed_at_rung`), and the leak guard also scans artifact params for answer values from the answer key before rung 4 (for example `solution: 'x > 3'` in a number-line mode that pre-draws the answer). Student-acting modes (the student marks, builds, fits, chooses) are always allowed; their `params.solution` fields stay server-side and are not sent to the client (the client receives only what it needs to draw; correctness is checked on the server by the answer checker). This keeps the correct answer out of the DOM, so a student cannot read it from the page.
 - A check question and a stepping stone are new problems: they get their own artifact options and start at rung 1.
 
 ### 5. Interaction events, state and privacy
@@ -80,7 +80,7 @@ Fallback if a Tier 2 template slips: the skill is marked "text only" in the demo
 - Proposed allow-list additions to `logging.events` in `curriculum/vX.Y/ladder-config.yaml` (learning-designer owns the file; this is the architect's request, version 0.4 of the file):
   - `artifact_shown: [template_id, skill_id, problem_seq, source]` (source: problem or inline)
   - `artifact_event: [template_id, kind, result, attempt_n, step_index, mc_id]` (kind: interaction, answer_submitted, step_completed, reset; result: correct, incorrect, partial, none; `mc_id` only when a quiz distractor maps to a misconception)
-  - `artifact_failed: [template_id, reason_code]` (reason codes from a fixed list)
+  - `artifact_failed: [template_id, reason_code]` (reason codes from a fixed list, see Amendment 1; the three events are now in `curriculum/v0.4/ladder-config.yaml`)
   Pydantic models with `extra=forbid` enforce this (AC-04.5). No answer, coordinate, option text or free text is a field.
 - Events are throttled: the client sends only committed interactions (pointer up, Enter, option picked, step applied), never per-pixel drag updates. Each event resets the `long_pause` counter (AC-05.1). A wrong `answer_submitted` counts toward `wrong_streak` exactly as a typed wrong answer. A `quick-quiz` distractor with an `mc_id` feeds the Diagnostic agent under the detection rule in `docs/pedagogy/misconceptions.md`.
 - Teacher view: artifact events are teaching-path rows (proposal: a row type "artifact interaction" showing template name from a string table and the result; no values). AC-19.2 does not list this row type yet (PRD impact below).
@@ -109,3 +109,33 @@ Touches student interactions with artifacts. No persistent data: component state
 
 ## Cost impact
 None. All libraries are free and bundled. The only paid-service question remains the model provider (OQ-01), which this ADR does not depend on.
+
+## Amendment 1 (2026-12-02, cycle 15): event names, reason codes and the `reveals_method` flag
+Status of this ADR is still Proposed, so the manifest example above was edited in place to match; this section records why. Once Accepted, further changes need a superseding ADR.
+
+1. **Event names follow the logging allow-list, not the manifest.** There are two layers and they are named differently on purpose:
+   - Client event kinds, listed in the manifest `events` and sent to `POST /api/sessions/{id}/artifact-events`: `interaction`, `answer_submitted`, `step_completed`, `reset`. These are the `kind` values of `curriculum/v0.4/ladder-config.yaml` `artifact_events.kind_values`.
+   - Stored, content-free events, the only names that exist in the session record, the logs and the teacher view: `artifact_shown`, `artifact_event`, `artifact_failed`, with the fields of `logging.events` in the selected ladder config (v0.4). There is no `opened` event anywhere. The earlier manifest `opened` is removed; `artifact_shown` (server side, at insertion) takes its role, and AC-05.1 treats only `artifact_event` (a committed interaction) as activity: `artifact_shown` does not reset `long_pause` (`artifact_events.signal_effects`).
+   - The Pydantic models and the manifest loader read the enumerations (`template_id_values`, `source_values`, `kind_values`, `result_values`, `reason_code_values`, `forbidden_fields`) from the selected ladder config; the validator fails if the manifest's template IDs or event kinds differ from them.
+2. **Reason codes.** The architect confirms the six values in `artifact_events.reason_code_values` of the v0.4 config as the fixed list for `artifact_failed.reason_code`: `render_error`, `params_invalid`, `template_not_allowed`, `mode_not_allowed_at_rung`, `answer_leak_guard`, `load_timeout`. The eight internal failure names written in `docs/artifacts/README.md` S3 on 2026-12-02 are folded onto them (the stored field has one code; finer detail stays in the in-process exception and is never logged or shown):
+
+   | Gateway or client failure | Stored `reason_code` |
+   | --- | --- |
+   | unknown template id; template not in `artifact_options` | `template_not_allowed` |
+   | schema invalid; params unresolved; quiz distractor rule broken | `params_invalid` |
+   | revealing mode (solution or method) at a rung where it is refused; mode below `min_rung` | `mode_not_allowed_at_rung` |
+   | params contain an answer-key value before rung 4 | `answer_leak_guard` |
+   | client error boundary caught a render failure | `render_error` |
+   | client component did not report ready within the load timeout (config value) | `load_timeout` |
+
+   A new code is a data change in the config plus a schema edit, reviewed together; no code is ever free text.
+3. **`reveals_method` flag (the learning-designer's review item C-11).** Each manifest mode gets a second boolean next to `reveals_solution`, plus an optional integer `min_rung` (default 1):
+   - `reveals_method: true` means that using the mode shows the student how to solve (for example choosing the next operation on an equation), even though it does not state the answer. Allowed at rungs 2 and 3 and at rung 4 and in worked-example mode; refused at rung 1 (`mode_not_allowed_at_rung`). The rung 1 start of a check question or stepping stone (they start at rung 1) counts as rung 1.
+   - `reveals_solution: true` stays rung 4 and worked-example mode only. Invariant checked by the manifest test: `reveals_solution` implies `reveals_method`.
+   - `student_acts: true` with both flags false is allowed at rungs 1 to 3.
+   - Initial values (proposal; the learning-designer confirms): `reveals_method: true` for `equation-balancer.apply_steps` (the operation palette is the method; usable from rung 2 as the scaffold for systems) and every `show_solution` or `reveal_answer`; `false` for all other modes. `quick-quiz.multiple_choice` is `min_rung: 2` when the item is free-response (options turn recall into recognition) and `min_rung: 1` when the item's `format` is `multiple_choice`; the gateway evaluates this from the item; `quick-quiz.short_answer` has `min_rung: 2` (at rung 1 it duplicates the chat box, so percent main items show no rung 1 artifact).
+   - The gateway rule: refuse when `mode.reveals_solution` and rung is not 4 and not worked-example mode; refuse when `mode.reveals_method` and rung is 1; refuse when rung is below the effective `min_rung`. All refusals store `mode_not_allowed_at_rung`.
+   - Feedback inside an artifact at rungs 1 to 3 says only correct or incorrect, never the reason or the corrected value (Selection and feedback hooks in each spec; no change of the event shape).
+   - Data owner request: add `rung_policy.reveals_method_min_rung: 2` to the ladder config (v0.5) so the threshold is data, not code; until it exists the gateway constant is 2 and the validator warns.
+4. **Q-E (equation-balancer listed for `alg-8-inequality-1var`).** Recommendation (b), recorded as the architect's proposal pending the human's answer: inequalities use `number-line` (mode `mark_solution`); template v0.1 of `equation-balancer` does not support inequalities and is not extended. The `equation-balancer` entry for `alg-8-inequality-1var` in `curriculum/v0.4/skill-map.yaml` (`artifact_templates`) and `demo-subset.yaml` (`artifact_template_coverage`) should be removed by the learning-designer; until then the spec README and the specs say the listing is not served, and the validator reports a skill listing a template whose spec does not list the skill as a warning. If the human chooses (a), a superseding amendment adds an inequality mode (sign-flip rule, `reveals_method: true`) and a new `schema_version`.
+

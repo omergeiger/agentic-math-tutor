@@ -1,6 +1,6 @@
 # Agentic Math Tutor - Low-fidelity wireframes
 
-Version: 0.2 (cycle 14, W12-W16 added; started cycle 13) · Date: 2026-12-01 · Owner: architect · Reviewer: learning-designer (teacher view and ladder flow, AC-22.5)
+Version: 0.3 (cycle 15: voice control position, W7 and W15 changes from the learning-designer review; W12-W16 added in cycle 14; started cycle 13) · Date: 2026-12-01 · Owner: architect · Reviewer: learning-designer (teacher view and ladder flow, AC-22.5)
 Directive: D11. Stories: US-16 to US-22 (`docs/PRD.md` section 5, "UI requirements"). Rules: `loop-plugin:hebrew-math-rtl`. Artifacts: `docs/adr/0007-artifact-template-library.md`. Rendering: `docs/adr/0005-rtl-and-math-rendering.md`. Voice: `docs/adr/0006-voice-pipeline-and-asr-spike.md`.
 
 ## How to read these wireframes
@@ -20,12 +20,12 @@ Directive: D11. Stories: US-16 to US-22 (`docs/PRD.md` section 5, "UI requiremen
 | ID | Screen / state | PRD screen | Status |
 | --- | --- | --- | --- |
 | W1 | Persona picker and session start (he) | UI-1 | Done v0.1 |
-| W2 | Student chat, Hebrew RTL, with number-line artifact, formula preview, thumbs | UI-2 | Done v0.1 |
+| W2 | Student chat, Hebrew RTL, with number-line artifact, formula preview, thumbs | UI-2 | Done v0.3 (voice control moved to the end of the input row) |
 | W3 | Student chat, English LTR variant | UI-2, UI-4 | Done v0.1 |
 | W4 | Language and direction switch, before and after | UI-4 | Done v0.1 |
-| W5 | Voice input states (idle, recording, transcript confirm, unavailable) | UI-3 | Done v0.1 (shown only if the ASR spike passes; layout reserved by omission) |
+| W5 | Voice input states (idle, recording, transcript confirm, unavailable) | UI-3 | Done v0.3 (nice-to-have, AC-09.5; not in the MVP build; design for later) |
 | W6 | Artifact states: function grapher in chat, artifact failure text fallback | UI-2, UI-6 | Done v0.1 |
-| W7 | Teacher view, completed session (summary, misconceptions, teaching path with ladder escalation) | UI-5 | Done v0.1, awaiting learning-designer review |
+| W7 | Teacher view, completed session (summary, misconceptions, teaching path with ladder escalation) | UI-5 | Done v0.3 (review F-1 to F-6, F-8, F-9 applied; sample is P05) |
 | W8 | Teacher view, in-progress and ended states | UI-5, UI-8 | Done v0.1, awaiting learning-designer review |
 | W9 | Error and fallback states: provider error banner, scripted-mode indicator | UI-6 | Done v0.1 |
 | W10 | End session confirmation and return to the picker | UI-8 | Done v0.1 |
@@ -33,9 +33,9 @@ Directive: D11. Stories: US-16 to US-22 (`docs/PRD.md` section 5, "UI requiremen
 | W12 | Mobile width (360 px) for chat | NFR-1 | Done v0.2 (nice-to-have; not an AC-22.1 item) |
 | W13 | Teacher view, English toggle variant | UI-5 | Done v0.2 |
 | W14 | Persona picker, free-try selectors expanded; English variant | UI-1 | Done v0.2 |
-| W15 | Worked-example mode: student chat shows nothing, teacher-view rows | US-07 | Done v0.2, open points for learning-designer |
+| W15 | Worked-example mode: student chat shows nothing, teacher-view rows | US-07 | Done v0.3 (open points resolved by review F-10) |
 | W16 | Template frames: quick-quiz, equation-balancer, geometry-construction | UI-2 | Done v0.2 (with W6 covers all five templates) |
-| Review | Learning-designer review note (AC-22.5) | - | Pending (see "Review note" at the end) |
+| Review | Learning-designer review note (AC-22.5) | - | Landed 2026-12-02: accepted with changes; resolution table in "Resolution of review comments" at the end |
 
 AC-22.1 coverage: UI-1 W1; UI-2 W2, W3, W6; UI-3 W5; UI-4 W4; UI-5 W7, W8; UI-6 W6, W9; UI-7 W11; UI-8 W10. Key states: chat with an artifact W2 and W6; voice recording and transcript confirm W5; ladder escalation in the teacher view W7; provider error W9; scripted-mode indicator W9 (and visible in W2 and W3 when on the mock provider).
 
@@ -112,14 +112,14 @@ Serves: UI-2, US-16 (AC-16.1, AC-16.2, AC-16.3, AC-16.4, AC-16.5), US-03 (AC-03.
 |  (!) no rung number, signal id, MC-* id, skill id or event name anywhere (AC-16.5)          |
 +--------------------------------------------------------------------------------------------+
 | <G> input (rtl)                                                                            |
-|   +-----------------------------------------------------------------+ [ שליחה ] [ מיק ]  |
-|   | כתבו את התשובה...                                               |  send    <H> voice  |
-|   +-----------------------------------------------------------------+   (only if spike ok)|
+|   [ מיק ] [ שליחה ]  +-----------------------------------------------------------------+   |
+|   <H> voice   send    | כתבו את התשובה...                                               |   |
+|   (nice-to-have)      +-----------------------------------------------------------------+   |
 |   <I> preview of the typed formula:      {{ x > -3 }}   (KaTeX, isolated ltr)              |
 +--------------------------------------------------------------------------------------------+
 ```
 
-Legend: A end-session (UI-8, W10); B scripted-mode badge, present only when the mock or scripted provider answers (AC-20.2); C grade and track indicator; D message list (scroll stays when an artifact appears, AC-16.2); formulas appear as isolated LTR units in bubbles and in the preview I (AC-03.1, AC-16.3); E the artifact container, inline at its message position (AC-16.2), fits the column without internal clipping (AC-21.3); F thumbs (AC-07.2); H voice control, present only when `voice.enabled` and absent otherwise, with no disabled placeholder (AC-16.1); I formula preview under the input.
+Legend: A end-session (UI-8, W10); B scripted-mode badge, present only when the mock or scripted provider answers (AC-20.2); C grade and track indicator; D message list (scroll stays when an artifact appears, AC-16.2); formulas appear as isolated LTR units in bubbles and in the preview I (AC-03.1, AC-16.3); E the artifact container, inline at its message position (AC-16.2), fits the column without internal clipping (AC-21.3); F thumbs (AC-07.2); H voice control (nice-to-have, AC-09.5; not in the MVP build), at the end of the input row in the page direction (the left end in Hebrew RTL, the right end in English LTR): the primary row is always input then send, so the input and the send button sit in the same place whether voice exists or not and nothing shifts when it is absent; present only when `voice.enabled`, absent otherwise with no disabled placeholder (AC-16.1); I formula preview under the input.
 Ladder path: not shown to the student (AC-16.5). The student sees only the tutor's behavior (here a rung 1 Socratic question). Misconception list: not shown to the student; it is a teacher view region (W7). Error banner position: a banner strip between the top bar and the message list (W9).
 Notes: (1) Bubble alignment in RTL: the tutor bubble is anchored to the right edge and the student bubble to the left, mirrored in W3; the proposal keeps tutor and student on opposite sides in both languages. (2) The artifact canvas shows ticks and the negative sign left to right in Hebrew, exactly as in W3. (3) The balancer and quiz use the same container E; the "check" control submits an `answer_submitted` event, not a chat message (ADR-0007). (4) While the tutor reply is pending, a thinking indicator appears in the message list within 200 ms (AC-16.4).
 
@@ -163,7 +163,7 @@ Serves: UI-2, UI-4, US-17 (AC-17.1, AC-17.3), US-16 (AC-16.1, AC-16.2, AC-16.3, 
 +--------------------------------------------------------------------------------------------+
 ```
 
-Differences from W2 (AC-17.3): the bar and the input row are mirrored (end-session, switch and indicator swap sides; send and voice swap sides); tutor and student bubble sides swap; all `{{ ... }}` units and the canvas are identical to W2. Same regions A to I; same legend and the same rule that rung, signal and MC IDs do not appear (AC-16.5).
+Differences from W2 (AC-17.3): the bar and the input row are mirrored (end-session, switch and indicator swap sides; the whole row mirrors, with voice staying at the end of the row); tutor and student bubble sides swap; all `{{ ... }}` units and the canvas are identical to W2. Same regions A to I; same legend and the same rule that rung, signal and MC IDs do not appear (AC-16.5).
 
 ---
 
@@ -193,17 +193,17 @@ Rules shown: the switch is a keyboard-reachable control present on every screen 
 
 ---
 
-## W5 - Voice input states (chat input row; shown only if the ASR spike passes)
+## W5 - Voice input states (chat input row; nice-to-have, a design for later, not in the MVP build)
 
 Serves: UI-3, US-09 (AC-09.1, AC-09.3, AC-09.4, AC-09.5), US-20 (AC-20.3), US-16 (AC-16.1, AC-16.3).
 
-If the spike fails, the voice control is absent from the chat (no placeholder) and these frames are not built (AC-09.5, AC-16.1).
+Voice is a nice-to-have (AC-09.5, human answer OQ-16/OQ-22): the MVP is typed input, these frames are not built in the MVP, and when `voice.enabled` is false the control is absent from the chat with no placeholder (AC-16.1). They are kept so voice can be added without redesigning the input row. The voice control sits at the end of the row after send, as in W2.
 
 ```
 State 1: idle (Hebrew RTL, input row only)
 +--------------------------------------------------------------------------------------------+
-|  [ מיק: לחצו והחזיקו ]   +--------------------------------------------+  [ שליחה ]          |
-|   push-to-talk (hold)     | כתבו או דברו...                            |                    |
+|  [ מיק: לחצו והחזיקו ]  [ שליחה ]  +--------------------------------------------+          |
+|   push-to-talk (hold)    send      | כתבו או דברו...                            |          |
 +--------------------------------------------------------------------------------------------+
 
 State 2: recording (button held)
@@ -224,13 +224,13 @@ State 3: transcript confirm and edit (before anything is sent)
 
 State 4: unavailable or denied (typing keeps working)
 +--------------------------------------------------------------------------------------------+
-|  [ מיק ] (grey, tooltip and inline text)  <R> לא ניתן להשתמש במיקרופון (אין הרשאה או       |
-|  שירות הזיהוי לא זמין). אפשר להקליד.     +---------------------------------+ [ שליחה ]     |
-|                                          | כתבו את התשובה...               |                |
+|  [ מיק ] (grey)  [ שליחה ]  +---------------------------------+                           |
+|                              | כתבו את התשובה...               |                           |
+|  <R> לא ניתן להשתמש במיקרופון (אין הרשאה או שירות הזיהוי לא זמין). אפשר להקליד.            |
 +--------------------------------------------------------------------------------------------+
 ```
 
-Legend: voice control sits at the start of the input row in the page direction (left side in Hebrew RTL as in W2, mirrored in W3); T transcript field; P formula preview (the same preview component as typing, ADR-0005); R reason from a string table, one key per reason (permission denied, unsupported, ASR unavailable; AC-20.3, AC-09.4). Nothing is sent from state 3 until the student confirms (AC-09.1). A note under state 3 for the local ASR provider: no audio leaves the machine; for the browser Web Speech API an additional one-line notice would be shown (ADR-0006, OQ-21). Audio is never stored (AC-09.3). Keyboard: hold-to-talk also on a held key (proposal: Space while the button is focused), and states 3 and 4 are fully keyboard operable.
+Legend: voice control sits at the end of the input row in the page direction, after send (left end in Hebrew RTL as in W2, right end in English LTR as in W3), so the typing path never moves; T transcript field; P formula preview (the same preview component as typing, ADR-0005); R reason from a string table, one key per reason (permission denied, unsupported, ASR unavailable; AC-20.3, AC-09.4). Nothing is sent from state 3 until the student confirms (AC-09.1). A note under state 3 for the local ASR provider: no audio leaves the machine; for the browser Web Speech API an additional one-line notice would be shown (ADR-0006, OQ-21). Audio is never stored (AC-09.3). Recording, transcript confirm and the unavailable state suspend the `long_pause` timer (`long_pause_rules.suspended_while`), and a cancelled or re-recorded transcript produces no signal (only the confirmed message counts). Keyboard: hold-to-talk also on a held key (proposal: Space while the button is focused), and states 3 and 4 are fully keyboard operable.
 
 ---
 
@@ -279,39 +279,50 @@ Learning-designer review requested (see "Items for learning-designer review").
 | back to chat (1 action, AC-18.4)                  title, "synthetic data" notice            |
 +--------------------------------------------------------------------------------------------+
 | <S> סיכום השיחה                                                                            |
-|   גרסת תוכנית הלימודים: <bdi>0.3</bdi>   |   גרסת תצורת הסולם: <bdi>0.3</bdi>   (AC-11.9)   |
+|   גרסת תוכנית הלימודים: <bdi>0.4</bdi>   |   גרסת תצורת הסולם: <bdi>0.4</bdi>   (AC-11.9)   |
 |   +------------------------------------------------------------------------------------+   |
-|   | מיומנות                    | סגור לבד | סגור בהנחיה | הוצג פתרון | לא מוטמעת | מקור     |   |
-|   | אי-שוויון בעל משתנה אחד    |    1     |      1      |     0      |   לא      | "תוכנית  |   |
-|   | (כיתה ח)                   |          |             |            |           | משרד החינוך|   |
-|   |                            |          |             |            |           | (לאישור מורה)"|  |
+|   | מיומנות                    | סגור לבד | סגור בהנחיה | הוצג פתרון | לא מוטמעת | מצב (אינדיקטור) | מקור  |
+|   | אי-שוויון בעל משתנה אחד    |    0     |      0      |     1      |   לא      | מתקשה           | "תוכנית משרד   |
+|   | (כיתה ח)                   |          |             |            |           | (ברירות מחדל)   | החינוך (לאישור |
+|   |                            |          |             |            |           |                 | מורה)"        |
 |   +------------------------------------------------------------------------------------+   |
+|   one text state per skill from `mastery.states`, no score or percentage; labelled         |
+|   "indicator, design defaults" while `mastery.status` is proposed; source badges are three |
+|   short labels with the full text as a footnote under the table, no hover tooltip.         |
 |   source label comes from the skill's `source` field (AC-10.9); a spec-only skill never    |
 |   shows the MoE label.                                                                      |
 +--------------------------------------------------------------------------------------------+
 | <M> תפיסות מוטעות שזוהו                                                                    |
 |   - אי היפוך כיוון האי-שוויון בכפל או בחילוק במספר שלילי     (מיומנות: אי-שוויון בעל        |
 |     <bdi dir="ltr">MC-no-flip-on-negative-multiply</bdi>       משתנה אחד)                   |
+|   detection count (aggregate, no content): 1
 |   (name from misconceptions.yaml name_he; ID in an LTR isolate; empty state when none:      |
 |    "לא זוהו תפיסות מוטעות בשיחה זו", AC-19.3)                                              |
 +--------------------------------------------------------------------------------------------+
 | <P> מסלול ההוראה  (לפי סדר האירועים)                                                       |
-|   #  סוג שורה              פירוט                                                           |
+|   #  סוג שורה              פירוט                                                          |
 |   1  [התחלת בעיה]          בעיה 1, מיומנות: אי-שוויון בעל משתנה אחד                         |
 |   2  [תפיסה מוטעית]        זוהתה: אי היפוך כיוון האי-שוויון...                              |
-|   3  [הסלמה: 1 -> 2]       סיבה: שתי תשובות שגויות ברצף על אותו צעד                          |
-|   4  [אינטראקציה בכלי]     ציר המספרים: תשובה שגויה, ניסיון 1  (ללא ערכים)   (proposal)      |
-|   5  [שלב ביניים]          שאלה קלה יותר באותו עיקרון; סיבה: רצף שגיאות בהדרכה                |
-|   6  [הסלמה: 2 -> 4]       סיבה: לאחר 3 צעדים מודרכים, רצף שגיאות נוסף                       |
-|   7  [בדיקת הבנה]          תוצאה: הצליח, ניסיון 1                                           |
-|   8  [הורדה: 4 -> 1]       תשובה נכונה ללא עזרה בבעיה הבאה                                  |
+|   3  [מעבר לתמיכה רבה יותר] משאלות מכוונות להדרכה צעד אחר צעד; סיבה: {n} טעויות חוזרות       |
+|                            באותו צעד                                                        |
+|   4  [אינטראקציה בכלי]     ציר המספרים: תשובה שגויה, ניסיון 1  (ללא ערכים)                  |
+|   5  [שלב ביניים]          שאלה קלה יותר באותו עיקרון; סיבה: צעד שנכשל (רק אם נעשה בו שימוש) |
+|   6  [מעבר לתמיכה רבה יותר] מהדרכה לפתרון מלא; סיבה: לאחר {k} צעדים מודרכים, טעויות חוזרות     |
+|   7  [בעיה נסגרה]          תוצאה: הוצג פתרון                                               |
+|   8  [שאלת תרגול]          רמה: קלה יותר, ניסיון 1, תוצאה: הצליח                            |
+|   {n} and {k} are rendered from the logged counter and the active threshold (parameterized  |
+|   string keys); labels, rung names and reasons are teacher-language strings, `verified:     |
+|   false`, never rung numbers or event names. A skipped stepping stone is not a row.         |
+|   If both check attempts fail, row 7 reads "מיומנות לא מוטמעת" (skill not secured).          |
+|   Sample = persona P05 (rung 1 to 4 with a stepping stone, outcome "solution shown"); there |
+|   is no "4 -> 1" row: after rung 4 comes the check question, a new problem cycle at rung 1. |
 |   each row type has a text label (not color alone, AC-19.2); no message text, no values      |
 |   (AC-10.4); rows in `seq` order                                                            |
 +--------------------------------------------------------------------------------------------+
 ```
 
 Legend: formulas: none appear in the teacher view by design (no message content); a skill name or a catalog name is plain text; catalog IDs sit in `<bdi dir="ltr">` isolates (ADR-0005). Misconception list: region M. Ladder path (escalations, de-escalation, stepping stone, check, worked-example events): region P, rows 3, 5, 6, 7, 8 (AC-19.2). Rung names ("rung 1 to 2") are shown in teacher language from a string table, not as signal or event ids (AC-10.3, AC-10.5). Three labelled regions S, M, P with headings visible without scrolling at 1280x720; the table body of P scrolls inside its region if long; no horizontal overflow (AC-19.1, AC-21.1).
-Row types in P: problem start, misconception detected, escalation (from rung, to rung, reason), de-escalation, stepping stone (reason code), check question (result, attempt), worked-example event (preference stated, mode on, example shown, follow-up result, mode return), artifact interaction (proposal; AC-19.2 does not list it yet).
+Row types in P (`teacher_view_row_types` in the v0.4 ladder config): problem start, misconception detected, escalation (labelled "move to more support" in the string table, reason), de-escalation ("move to less support"), stepping stone (reason code, only when used), check question (result, attempt number, level easier or equal), problem closed (outcome, skill not secured), threshold adjustment (parameter, old to new, cause: track or stated preference; AC-07.5), worked-example event (preference stated, mode on, example shown, follow-up result, mode return), artifact interaction (template name, kind, result, attempt only, never values; collapses into one counted row after `artifact_row_cap` per problem; needs the PM's AC-19.2 patch). The version line shows the loaded curriculum and ladder config versions (now 0.4).
 
 ---
 
@@ -462,7 +473,7 @@ Serves: UI-5, US-19 (AC-19.4), US-10 (AC-10.9), US-17 (AC-17.1, AC-17.2), US-21 
 | <A> Teacher view - demo (synthetic data)           [EN | עב]      Status: completed  [Back to chat] |
 +--------------------------------------------------------------------------------------------+
 | <S> Session summary                                                                        |
-|   Curriculum version: <bdi>0.3</bdi>  |  Ladder config version: <bdi>0.3</bdi>                 |
+|   Curriculum version: <bdi>0.4</bdi>  |  Ladder config version: <bdi>0.4</bdi>                 |
 |   +------------------------------------------------------------------------------------+   |
 |   | Skill                  | Alone | With guidance | Solution shown | Not secured | Source |   |
 |   | One-variable inequality|   1   |      1        |       0        |    no       | MoE    |   |
@@ -530,7 +541,7 @@ Legend: only radio groups and buttons (keyboard reachable, AC-18.5); the grade a
 
 ## W15 - Worked-example mode: what the student sees and what the teacher sees
 
-Serves: US-07 (AC-07.3, AC-07.4, AC-07.5, AC-07.7), US-19 (AC-19.2), US-16 (AC-16.5). Decision D4 (worked-example mode entered only on an explicit student statement). Personas P07 (enters) and P08 (enters and returns). Needs learning-designer input on the open points below.
+Serves: US-07 (AC-07.3, AC-07.4, AC-07.5, AC-07.7), US-19 (AC-19.2), US-16 (AC-16.5). Decision D4 (worked-example mode entered only on an explicit student statement). Personas P07 (enters) and P08 (enters and returns). The open points are resolved by learning-designer review F-10 and C-8 (see the note below the frames).
 
 ```
 15a. student chat: no indicator, no mode label (AC-16.5)
@@ -544,19 +555,19 @@ Serves: US-07 (AC-07.3, AC-07.4, AC-07.5, AC-07.7), US-19 (AC-19.2), US-16 (AC-1
 
 15b. teacher view, teaching-path excerpt (region P of W7)
 +--------------------------------------------------------------------------------------------+
-| <P> מסלול ההוראה                       <Q> chip in the region header (proposal): "מצב: דוגמה פתורה" |
-|   5  [העדפה]                 התלמיד/ה ציין/ה העדפה: דוגמאות פתורות   (category only, no wording) |
+| <P> מסלול ההוראה                       <Q> header badge (teacher only): "מצב דוגמאות פתורות"      |
+|   5  [העדפה]                 התלמיד/ה ביקש/ה ללמוד כך: דוגמאות פתורות   (category only)       |
 |   6  [מעבר למצב]             כניסה למצב דוגמה פתורה                                          |
 |   7  [דוגמה הוצגה]           דוגמה פתורה לבעיה אחרת באותו עיקרון                              |
 |   8  [בדיקת המשך]            תוצאה: הצליח, ניסיון 1                                          |
-|   9  [בדיקת המשך]            תוצאה: נכשל (2 מתוך 2)                                          |
-|  10  [חזרה לסולם]            חזרה להנחיה רגילה אחרי כשלונות רצופים                           |
+|   9  [בדיקת המשך]            תוצאה: לא הצליח, כשלון רצוף {n}                                  |
+|  10  [חזרה להנחיה רגילה]      חזרה אחרי {n} כשלונות רצופים בבדיקת ההמשך                        |
 |   each is a distinct row type with a text label (AC-19.2); no message text                  |
 +--------------------------------------------------------------------------------------------+
 ```
 
 Legend: 15a is the normal chat of W2 or W3, with the worked example as an ordinary tutor message; the example uses a different problem from the graded one (AC-04.6). 15b rows come from `preference_stated` (category only), `mode_switch`, `worked_example_shown`, `followup_result`, `mode_return` (AC-07.5); labels are teacher-language strings from the string table. Region header chip Q is a proposal (teacher-facing only, never in the student chat).
-Open points for the learning-designer: (1) is the chip Q wanted, or are the rows enough; (2) does a student who asks "why did you show me the whole solution" need a tutor-side explanation that is not a rung label; (3) row wording for "follow-up failed" in teacher language.
+Resolution of the open points (learning-designer review F-10 and C-8, 2026-12-02): (1) the badge is wanted, in the teacher view only, wording "מצב דוגמאות פתורות" while the mode is on; the student chat shows no label (15a unchanged). (2) A student who asks why a whole solution was shown gets a plain-words tutor reply (what it will do next: show a solved example, then ask for a similar one), never a rung label. (3) Follow-up failed reads as "לא הצליח" with the consecutive-failure count rendered from the logged counter (parameterized, `verified: false`). Row wording says the student asked to learn this way (a stated preference), never that the student is weak. A rung 4 solution in the normal ladder carries no marker either (review C-8); only the revealing artifact mode may carry a plain caption.
 
 ---
 
@@ -632,14 +643,13 @@ Student flow on the ladder (W2, W3, W6):
 
 - AC-19.2 lists five row types and omits artifact interaction (see item 4). Requested PRD change: add the row type or state that artifact events are not shown in the demo.
 - AC-22.1 requires "scripted-mode indicator" as a key state; W9b and the badge in W2 and W3 cover it.
-- W5 (voice) is conditional on the ASR spike (AC-09.5); if voice moves to Next the frame stays as a design for later.
+- W5 (voice) is a nice-to-have (AC-09.5, human answer OQ-16/OQ-22): a design for later, not built in the MVP.
 - AC-16.1 lists "grade and track indicator" among always-visible controls; the wireframes place it in the top bar (C).
 - Mobile width (W12) is not an AC-22.1 item; the frame exists as a design only.
 
 ## Review note (AC-22.5)
 
-Reviewer: learning-designer · Scope: teacher view (W7, W8) and student flow on the ladder (W2, W3, W6) · Status: accepted with changes · Date: 2026-12-02. Findings and answers to items 1 to 11 are in the section "Learning-designer review" below.
-(The learning-designer fills this block: status (accepted, accepted with changes, rejected), date and the changes requested.)
+Reviewer: learning-designer · Scope: teacher view (W7, W8) and student flow on the ladder (W2, W3, W6) · Status: accepted with changes · Date: 2026-12-02. Findings and answers to items 1 to 11 are in the section "Learning-designer review" below; the architect's resolution is in "Resolution of review comments" at the end of this file.
 
 ## Learning-designer review
 
@@ -690,3 +700,22 @@ Data produced for this review: `curriculum/v0.4/ladder-config.yaml` (blocks `art
 - Developer: parameterized reason strings (F-3), `long_pause_rules` (F-4), validator for the v0.4 artifact blocks.
 - QA: fake-clock cases for each suspension reason (F-4); a fixture of P05's expected teaching path to replace the W7 sample (F-1, F-2).
 - Teacher (human): confirm every proposed Hebrew label in F-7 to F-9 and the divider text in C-9.
+
+## Resolution of review comments (architect, cycle 15, wireframes v0.3)
+
+| Item | Resolution |
+| --- | --- |
+| F-1, F-2 (W7 4 -> 1 row; summary inconsistent with the path) | Done in W7: sample is persona P05; "4 -> 1" row removed; problem-closed row then check-question row; summary shows solution shown 1 |
+| F-3 (numbers in reason strings) | Done in W7: `{n}`, `{k}` parameterized from the logged counter and the active threshold |
+| F-4 (long_pause fairness) | Specified in `long_pause_rules` (ladder config v0.4); referenced in W5 notes; developer and QA own the timer and fake-clock cases |
+| F-5, F-6 (threshold row, problem-closed row, stone and check rows) | Done in W7 notes and row-type list; no sample line for a threshold adjustment because P05 has none (QA fixture instead) |
+| F-7 to F-9 (teacher language) | Applied as placeholders in W7 and W15 (neutral "move to more support / less support", behavior-only reasons); all Hebrew strings stay `verified: false` and go to the human's content review (D6) |
+| F-10 (W15) | Done, see the W15 resolution |
+| C-1 to C-6, C-9 | Accepted: region order kept; detection count and mastery text state added to W7; three source badges with a footnote; artifact row kept with a cap; the check-question divider text is a string-table item (unverified) for the developer |
+| C-7 (presenter toggle) | No toggle, as answered (Q-D); W2 and W3 unchanged |
+| C-8 (no rung 4 marker) | Accepted, see W15 |
+| C-10 (thumbs) | Kept with conditions: tutor-quality counter only, never a ladder signal, no free-text reason; ADR-0010 states it is not sent to the provider as feedback |
+| C-11 (artifacts on the ladder, `reveals_method`) | Decided in ADR-0007 Amendment 1 and `docs/artifacts/README.md` S1a; reason-code list confirmed (six codes) |
+| D (observations) | The W2 rung 1 question is a leading-question placeholder, not a model prompt (QA and persona authors take note); W5 note on cancelled transcripts added |
+| Voice control position (W2 vs W5 mismatch) | Resolved: voice is a nice-to-have (AC-09.5); the control sits at the end of the input row after send in W2, W3 (mirrored) and W5, so the typing path is the same with or without voice |
+| Still open (not wireframe work) | PM: AC-19.2 and AC-10.5 text; QA: recheck W-B1 against this file; human: confirm the Hebrew labels; W8 not reread this cycle |

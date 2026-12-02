@@ -1,0 +1,55 @@
+# ADR-0009: Engineering toolset (free and local first; paid or account-bound items pending the human)
+
+Status: Proposed (the free local tools below are adopted under human directive D12; items marked "pending human" need the human before use, see OQ-26 to OQ-29)
+Date: 2026-12-02
+Deciders: architect (proposal), devops-engineer (setup, CI), qa-engineer (test and eval layers); human (anything paid or needing an account, D6)
+Related: Human directive D12, D2; PRD NFR-6, PR-5, PR-6, OQ-01, OQ-06; ADR-0001 (S1 stack), ADR-0002 (mock provider, prompts as templates), ADR-0003 (privacy), ADR-0004 (versioned curriculum and ladder config), ADR-0008 (local run, hosting); `docs/toolset.md`; `deploy/HOSTING_PLAN.md`, `deploy/OBSERVABILITY_SETUP.md`
+
+## Context
+- D12 asks for a professional agentic development setup, preferring free, open-source and local tools, scaled to the phase: decide now, set up early in Build (CI in Build cycle 1 or 2), and do not crowd out MVP stories.
+- Stack is S1 (ADR-0001): Python 3.11+ FastAPI backend, TypeScript React/Vite SPA, pytest, vitest, Playwright.
+- Hard constraints: no message content, prompts, completions, transcripts or PII in logs, traces, error reports or any third-party service (D2, PR-5, minors-privacy rules 1, 6, 7). The app writes nothing to disk (ADR-0008). CI, evals and all automated tests run on the mock provider with no paid call (NFR-6, OQ-01).
+- The human owns anything paid or account-bound (D6). The repo is already on GitHub, so GitHub Actions and Dependabot add no new account, but wiring them in touches the repo root (outside `projects/`), which the devops-engineer cannot write.
+
+## Options considered
+### Option A: Lean open-source toolchain, all local-first, hosted extras as pending items (chosen)
+- Pros: free; everything runs on a laptop and in CI on the mock; privacy enforced by construction (allow-list processors, startup checks); small number of moving parts; each hosted extra is optional and cleanly deferred.
+- Cons: no hosted dashboards for traces or errors until the human sets one up; more glue written by us (allow-list filters, eval harness).
+- Cost: free.
+### Option B: Hosted SaaS stack (LLM-observability platform, hosted error tracker, feature-flag service, hosted eval service)
+- Pros: dashboards and alerting out of the box; less glue.
+- Cons: accounts and likely paid tiers (D6); most SaaS LLM tools capture prompts and completions by default, which conflicts with D2 and needs per-tool proof of off; data leaves the machine; far more than a 20 to 30 minute demo needs.
+- Cost: free tiers exist but need accounts; paid at any real volume.
+### Option C: Minimal (pytest and a README only)
+- Pros: nothing to maintain.
+- Cons: does not meet D12; no privacy regression guard, no dependency or secret scanning, no reproducible environment. Not viable.
+
+## Decision
+Option A. Per area (full table with status in `docs/toolset.md`):
+
+1. **CI and branch checks**: GitHub Actions workflow with jobs lint, typecheck, test (backend and frontend), e2e, privacy checks, scans. The file is authored under `projects/agentic-math-tutor/deploy/ci/` with wiring steps for the human (the real path `.github/workflows/` is outside the project). `make check` runs the same steps locally, so CI is never the only gate. Branch protection (require checks, no force-push to main) is a repository setting for the human.
+2. **Lint, format, type check**: backend `ruff` (lint and format) and `mypy` (strict on `amt/events`, `amt/privacy`, `amt/llm`, `amt/curriculum`; standard elsewhere); frontend `eslint`, `prettier`, `tsc --noEmit`.
+3. **Pre-commit**: the `pre-commit` framework running ruff, prettier, eslint (staged files), a secret scan (`gitleaks`), a large-file and "no `.env`" guard, and the ADR index check. Slow checks (mypy, tests) stay in CI and `make check`.
+4. **Tests and coverage**: `pytest` with `pytest-cov`, `vitest` with v8 coverage, Playwright for end-to-end (persona flow, language switch, teacher view, RTL screenshots, no third-party requests). Unit tests per module; integration tests drive the FastAPI app with the mock provider; e2e runs the built SPA against the local server. Coverage is reported on every run; the gate is a floor set by qa-engineer (proposal: 85 percent on `engine/`, `events/`, `privacy/`, `curriculum/`, 70 percent overall), raised only when stable.
+5. **LLM evals and prompt/config versioning**: pedagogy evals are pytest scenarios over synthetic personas on the mock provider (ladder order, no early answer, leak guard, Hebrew terminology, no-content events), under `tests/evals/`. Prompts are Jinja templates in git (ADR-0002); each prompt template, the curriculum version and the ladder-config version carry a version string plus content hash in a manifest, stamped (IDs only) on spans and in the teacher view's build info. A change to a prompt or config requires a changelog line and a green eval run. Live-model evals and an LLM-as-judge are pending human (paid, OQ-01). The open-source `promptfoo` CLI is a proposed optional local runner over the same scenarios (offline against the mock); adopt only if it adds value, and with telemetry and sharing turned off.
+6. **Observability (OpenTelemetry)**: `opentelemetry-sdk` in the backend with manual spans and metrics for tutor turn, model call, ladder transition, check, artifact event and error. Attributes come from a strict allow-list span processor and metric views: IDs, event types, rung numbers, durations, token counts, estimated cost, versions. Never message content, prompts, completions, transcripts, student input, IP or user agent. GenAI content capture is switched off explicitly (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false` set in code at startup and in `.env.example`, and not overridable in the demo build), and a test asserts that a full persona session produces no span or metric attribute outside the allow-list and no string equal to any message text. Auto-instrumentation of HTTP that records URLs, client addresses or headers is not used. The session ID is not exported. Exporter default is `none`; `console` for a developer terminal; `otlp` to `localhost` for an optional local viewer (Jaeger all-in-one, free, runs in a container the developer chooses to start). No file exporter in the demo build (the app writes nothing). A hosted backend is pending human (`deploy/OBSERVABILITY_SETUP.md`).
+7. **Dependency and secret scanning**: `pip-audit` and `npm audit --omit=dev` in CI (fail on high or critical), `gitleaks` in pre-commit and CI, GitHub Dependabot (version and security updates) and GitHub secret scanning with push protection as repository settings for the human to enable (free, no new account). Lockfiles are required.
+8. **Error tracking**: the app logs exceptions locally as structured events carrying exception type, module and line only, never exception messages that may embed content, never local variables. A hosted tracker (Sentry, or self-hosted GlitchTip) is pending human; if adopted it must run with `send_default_pii=false`, no local variables, no request bodies, a `before_send` scrubber and a test that proves no content leaves.
+9. **Structured logging**: standard-library `logging` with a JSON formatter and the allow-list filter already planned in `privacy/logging_filter.py`; fields are event type, IDs, durations, counts, version strings. Level `INFO`; a content-debug level does not exist in the demo build; uvicorn access log off. A privacy test scans captured logs after a persona session.
+10. **Feature flags and config**: `pydantic-settings` reading `AMT_*` environment variables over repo-fixed defaults; flags are startup-only and the demo build locks the privacy-relevant ones (persistence, content logging, bind host, remote content). No flag service (paid or hosted). Every variable is listed in `deploy/config/.env.example`; a config test asserts defaults and refusals (ADR-0008 section 5).
+11. **Reproducible environments**: `uv` with a committed lockfile for Python (version pinned by `.python-version`), `npm ci` with a committed `package-lock.json` (Node pinned by `.nvmrc`), a `Makefile` with `setup`, `check`, `test`, `demo`. A dev container and a container image are proposed options, not required; the demo laptop path stays one command (ADR-0008).
+12. **Release notes and changelog**: a keep-a-changelog style `CHANGELOG.md` at the project root for the app (demo build versions), separate from `curriculum/CHANGELOG.md`; each Build slice adds a line; the demo build is tagged by the human (no `git push` by agents).
+13. **Decision tracking**: ADRs in `docs/adr/` per the adr-template skill, with the index in `docs/adr/README.md`; a small CI script checks that every ADR file has an index row, the required sections and a status. Open Questions stay in the PRD.
+
+Status meaning in `docs/toolset.md`: `adopted` is a free, local tool approved by D12 for use as soon as Build sets it up; `proposed` is optional or needs a repository setting or file outside `projects/`; `pending human` is paid, account-bound or needs a privacy review.
+
+## Consequences
+- Positive: a complete professional toolchain at zero cost; privacy regressions caught by tests (logs, spans, error reports, config defaults); CI and local checks are the same commands; every paid or hosted item has instructions and a free fallback.
+- Negative / trade-offs: allow-list processors and the eval harness are code we own; no live dashboards or error alerts until the human acts; coverage and eval gates need tuning by qa-engineer; pre-commit must be installed by each contributor (CI is the backstop).
+- Follow-ups: (1) devops writes `deploy/ci/` workflow, `Makefile`, `.env.example`, pre-commit config in Build cycle 1 or 2; (2) developer implements the allow-list logging filter, span processor and config module with their tests; (3) qa-engineer sets coverage floors, writes the privacy checks for logs, spans and errors, and the eval scenarios; (4) human decisions in OQ-26 to OQ-29; (5) revisit if the stack changes from S1 (ADR-0001 override).
+
+## Privacy impact
+Touches logs, traces, metrics, error reports and test data. By construction: allow-list fields only, content capture off and tested, no session ID or IP in exports, exporter default `none`, no file written by the app, no hosted telemetry or error tracking without human approval, test data is synthetic personas only, CI runs on the mock provider. Secret and dependency scanners read the repository, not student data. No persistent minor PII; no audio touched. Israeli privacy law is not addressed here (OQ-06, human).
+
+## Cost impact
+None for the adopted and proposed tools (all free; GitHub features used on the existing repository). Pending human, with free fallbacks in place: hosted tracing backend (OQ-26), hosted error tracker (OQ-27), live-model evals and LLM-as-judge (OQ-01, OQ-28), GitHub repository settings and wiring the CI file at the repo root (OQ-29). The hosting plan is separate (`deploy/HOSTING_PLAN.md`, OQ-02 paid part, OQ-06).

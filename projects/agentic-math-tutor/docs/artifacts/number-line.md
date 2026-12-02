@@ -3,7 +3,7 @@
 Purpose: A horizontal number line where the student marks a solution set, locates a value (including a root) or orders points, so that sign, order and inequality direction are seen, not recited.
 Skills: `alg-8-inequality-1var` (mark_solution), `num-8-roots` (locate_value), `num-7-negative-numbers`, `num-7-add-sub-integers`, `num-7-rational-fractions`, `num-7-abs-value`, `num-7-roots-intro`, `alg-8-linear-function-analysis`, `alg-7-coordinate-plane` (axis reading). Demo subset: `alg-8-inequality-1var`, `num-8-roots` (11 problem items in v0.3).
 Grades / tracks: grades 7 and 8; all tracks (basic uses a narrow range and step 1; advanced may use decimals).
-Selection hint: use at rung 1 in a student-acting mode when the skill is about order, sign or an inequality's solution set; the sign-flip item (`prob-ie-02`, `-2x > 6`) is the clearest ladder demo (P05). Do not use for systems or for deriving the algebraic steps (that is `equation-balancer`). Planner data: the problem's `artifact.params` and the skill's `artifact_templates`. Tier 1.
+Selection hint: use at rung 1 in a student-acting mode when the skill is about order, sign or an inequality's solution set; the sign-flip item (`prob-ie-02`, `-2x > 6`) is the clearest ladder demo (P05). Do not use for systems or for deriving the algebraic steps (that is `equation-balancer`). Planner data: the problem's `artifact.params` and the skill's `artifact_templates`. Tier 1. Q-E (recommendation (b), README S1b): this is the artifact for inequalities in one variable; the equation balancer is not used for them.
 
 ## Input schema
 

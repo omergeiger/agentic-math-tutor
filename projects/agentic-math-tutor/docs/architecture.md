@@ -163,13 +163,16 @@ Reads only the session's content-free event record, the curriculum (names, sourc
 | ADR-0001 stack | Proposed |
 | ADR-0002 agent topology and provider abstraction | Proposed |
 | ADR-0003 student model and privacy | Proposed |
-| ADR-0004 curriculum storage | Proposed (Amendment 1, cycle 13: versioned ladder config) |
+| ADR-0004 curriculum storage | Proposed (Amendment 1, cycle 13: versioned ladder config; Amendment 2, cycle 15: v0.4 blocks, event names, reason codes, new validator checks) |
 | ADR-0005 RTL/LTR and math rendering | Proposed (fixture spike R-1 pending, runs in Build before the chat UI) |
 | ADR-0006 voice pipeline, ASR spike gate, live voice scope | Proposed (real-speaker spike pending OQ-16; live voice out per OQ-05) |
-| ADR-0007 artifact template library | Proposed (cycle 13); five specs and shared definitions written in `docs/artifacts/` (cycle 14) |
+| ADR-0007 artifact template library | Proposed (cycle 13); five specs and shared definitions in `docs/artifacts/` (cycle 14); Amendment 1 (cycle 15): event names follow the logging allow-list (no `opened`), six confirmed reason codes, `reveals_method` flag and `min_rung`, Q-E recommendation (b) |
 | ADR-0008 hosting and deployment (local run, offline, fallback, live model for free try only) | Proposed (cycle 14); runbook and later `HOSTING_PLAN.md` are devops's |
+| ADR-0009 engineering toolset (devops) | Proposed |
+| ADR-0010 LLM provider data handling (Anthropic API terms, gate before the first real call, $30 cap with $8 reserve) | Proposed (cycle 15); terms to be verified by the human |
+| `docs/privacy-design-summary.md` | Written (cycle 15, for the OQ-06 legal reviewer; linked from ADR-0003) |
 | ADR teacher view data source details, safety guardrails (D-11) | Pending (may fold into the above) |
-| `docs/ui/wireframes.md` (US-22) | Started cycle 13 (v0.1): status table in the file; pending screens and the learning-designer review note (AC-22.5) block `APPROVE: Architecture` |
+| `docs/ui/wireframes.md` (US-22) | v0.3 (cycle 15): W1-W16 complete, learning-designer review landed and resolved or listed in the file; QA recheck of W-B1 pending |
 | ASR spike harness (`tests/spike/asr/`) | Built; TTS dry run done (not decisive); real-speaker report pending OQ-16 |
 
 ## 13. Requirement to component map

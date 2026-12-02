@@ -3,7 +3,7 @@
 Status: Proposed (D6 reserves legal and privacy judgment for the human: OQ-06; the design below does not depend on a legal conclusion for the synthetic-persona demo)
 Date: 2026-12-01
 Deciders: architect (proposal); human for OQ-06
-Related: PRD PR-1 to PR-8, US-13, US-15, AC-04.5, AC-07.2, AC-07.5, AC-10.4, AC-13.1 to AC-13.5, AC-15.1, AC-15.2, AC-16.6, AC-19.6, D-6, D-7, OQ-06, OQ-07; skill `minors-privacy`; ADR-0002, ADR-0004
+Related: `docs/privacy-design-summary.md` (plain-language summary for the OQ-06 legal reviewer, includes the future tab-scoped resume note, human answer OQ-24), ADR-0010 (provider data handling), PRD PR-1 to PR-8, US-13, US-15, AC-04.5, AC-07.2, AC-07.5, AC-10.4, AC-13.1 to AC-13.5, AC-15.1, AC-15.2, AC-16.6, AC-19.6, D-6, D-7, OQ-06, OQ-07; skill `minors-privacy`; ADR-0002, ADR-0004
 
 ## Context
 - Users are 12-15. No persistent PII, no student accounts, ephemeral sessions with random IDs, conversation content discarded at session end, anonymized aggregates only with a minimum group size, never per-session rows, cohort learning designed in but off.
@@ -57,3 +57,7 @@ This ADR is the privacy design. Touches: session IDs (random, session-scoped), g
 
 ## Cost impact
 None. OQ-06 (legal review before real-student use) is a human decision with no cost in the demo.
+
+
+## Amendment 1 (2026-12-02, cycle 15)
+Adds the link to `docs/privacy-design-summary.md` (human answers OQ-06 and OQ-24) and ADR-0010. No change to the Decision: reload or tab close still ends the session. The summary records, as a future pilot change that is not built and needs the OQ-06 legal review, tab-scoped resume (`sessionStorage` ID, idle cutoff about 15 minutes). Also: event names and fields come from `logging.events` in `curriculum/vX.Y/ladder-config.yaml` (v0.4 adds `artifact_shown`, `artifact_event`, `artifact_failed`).
