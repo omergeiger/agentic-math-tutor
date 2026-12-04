@@ -26,3 +26,8 @@ export function t(key: StringKey, lang: Lang, params: Record<string, string> = {
 export function stringKeys(lang: Lang): string[] {
   return Object.keys(tables[lang]).filter((k) => k !== "_status");
 }
+
+/** True when the string table has this key in both languages (data-driven screens use it to skip unlabelled options). */
+export function hasString(key: string): boolean {
+  return key in he && key in en && key !== "_status";
+}

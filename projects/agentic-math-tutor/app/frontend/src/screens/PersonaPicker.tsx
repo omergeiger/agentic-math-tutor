@@ -1,7 +1,7 @@
 // Persona picker and session start (wireframes W1, W14). Cards come from the persona data file via the backend; the
 // free-try block is radio groups only: no name, id, e-mail or any text input (AC-18.3, AC-01.3). Nothing is stored.
 import { useEffect, useState } from "react";
-import { t } from "../i18n";
+import { hasString, t } from "../i18n";
 import type { StringKey } from "../i18n";
 import { dirOf } from "../rendering/language";
 import type { Lang } from "../rendering/language";
@@ -14,6 +14,9 @@ interface Props {
   onStart: (p: StartParams) => void;
 }
 
+// D-S9-01: options are data driven, but a grade or track the string table has no label for is left out (never a render error).
+const gradeKnown = (g: number) => hasString(`grade_${g}`);
+const trackKnown = (k: string) => hasString(`track_${k}`);
 const isGrade = (g: number): g is 7 | 8 | 9 => g === 7 || g === 8 || g === 9;
 
 export function PersonaPicker({ api, lang, onLang, onStart }: Props) {
@@ -36,7 +39,12 @@ export function PersonaPicker({ api, lang, onLang, onStart }: Props) {
     document.documentElement.dir = dir;
   }, [lang, dir]);
 
-  const opts = data?.options;
+  const opts = data && {
+    ...data.options,
+    grades: data.options.grades.filter(gradeKnown),
+    tracks: data.options.tracks.filter(trackKnown),
+  };
+  const personas = data?.personas.filter((p) => gradeKnown(p.grade) && trackKnown(p.track)) ?? [];
   const gradeSel = grade ?? (opts?.grades.includes(8) ? 8 : opts?.grades[0]) ?? null;
   const trackSel = track ?? (opts?.tracks.includes("standard") ? "standard" : opts?.tracks[0]) ?? null;
   const langSel = freeLang ?? lang; // the free-try language follows the switch until chosen
@@ -74,7 +82,7 @@ export function PersonaPicker({ api, lang, onLang, onStart }: Props) {
           <>
             <h2 className="picker-heading">{L("pickerTitle")}</h2>
             <ul className="persona-cards" data-testid="persona-cards">
-              {data.personas.map((p) => (
+              {personas.map((p) => (
                 <li key={p.id} className="persona-card" data-testid="persona-card">
                   <div className="persona-head">
                     <span className="persona-id" dir="ltr">

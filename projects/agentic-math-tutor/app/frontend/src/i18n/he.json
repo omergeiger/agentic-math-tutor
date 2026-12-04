@@ -50,7 +50,7 @@
   "trackLabel": "רמה",
   "languageHebrew": "עברית",
   "languageEnglish": "English",
-  "freeTryMockNotice": "במצב הדגמה אין מודל חי: אפשר לבחור בעיה מהרשימה, ללא קלט חופשי מלא.",
+  "freeTryMockNotice": "במצב הדגמה אין מודל חי: אפשר לבחור תלמיד/ה לדוגמה, ללא קלט חופשי מלא.",
   "freeTryLiveNotice": "הקלט נשלח לשירות מודל חיצוני. אין להקליד שמות או פרטים אישיים.",
   "freeInputNeedsLiveModel": "קלט חופשי דורש את המודל החי, שאינו פעיל בגרסה זו. בחרו תלמיד/ה לדוגמה או נסו בעיה מהרשימה.",
   "toPicker": "למסך הבחירה",
@@ -150,5 +150,12 @@
   "inProgressNoProblem": "השיחה עדיין בתהליך ועדיין לא נסגרה בעיה. תצוגה מלאה תופיע בהמשך.",
   "endedTeacherNotice": "השיחה הסתיימה והנתונים נמחקו. אין מה להציג.",
   "workedExamplePreferenceRow": "התלמיד/ה ביקש/ה ללמוד כך: דוגמאות פתורות",
-  "pickerLoadError": "מסך הבחירה לא נטען - נסו שוב"
+  "pickerLoadError": "מסך הבחירה לא נטען - נסו שוב",
+  "quizCheck": "בדיקה",
+  "quizCorrect": "נכון",
+  "quizNotQuite": "עדיין לא",
+  "quizAnswerLabel": "התשובה שלכם",
+  "quizAnswerHint": "אפשר להקליד מספר או ביטוי",
+  "quizWorkedAnswer": "התשובה הפתורה",
+  "quickQuizName": "שאלה קצרה"
 }

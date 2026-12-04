@@ -755,6 +755,41 @@
       "he": false,
       "en": false,
       "ref": "W1/W14 picker load failure (slice 9 proposal, teacher review pending)"
+    },
+    "quizCheck": {
+      "he": false,
+      "en": false,
+      "ref": "quick-quiz spec (cycle 28); Hebrew new, teacher review pending"
+    },
+    "quizCorrect": {
+      "he": false,
+      "en": false,
+      "ref": "quick-quiz spec (cycle 28); Hebrew new, teacher review pending"
+    },
+    "quizNotQuite": {
+      "he": false,
+      "en": false,
+      "ref": "quick-quiz spec (cycle 28); Hebrew new, teacher review pending"
+    },
+    "quizAnswerLabel": {
+      "he": false,
+      "en": false,
+      "ref": "quick-quiz spec (cycle 28); Hebrew new, teacher review pending"
+    },
+    "quizAnswerHint": {
+      "he": false,
+      "en": false,
+      "ref": "quick-quiz spec (cycle 28); Hebrew new, teacher review pending"
+    },
+    "quizWorkedAnswer": {
+      "he": false,
+      "en": false,
+      "ref": "quick-quiz spec (cycle 28); Hebrew new, teacher review pending"
+    },
+    "quickQuizName": {
+      "he": false,
+      "en": false,
+      "ref": "quick-quiz spec (cycle 28); Hebrew new, teacher review pending"
     }
   }
 }

@@ -366,3 +366,35 @@ button:disabled {
   border-inline-start: 4px solid var(--accent);
   background: var(--tutor-bg);
 }
+
+/* quick-quiz (inline artifact): logical properties only, targets 40px or more, no color-only meaning */
+.quick-quiz {
+  margin-block: 0.75rem;
+  margin-inline: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.quick-quiz fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.5rem;
+}
+.quick-quiz legend {
+  padding: 0;
+  margin-block-end: 0.5rem;
+}
+.quick-quiz .quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 40px;
+}
+.quick-quiz .quiz-feedback {
+  margin-block: 0.5rem 0;
+  min-block-size: 1.5em;
+  font-weight: 600;
+}
+.quick-quiz .quiz-feedback.incorrect {
+  color: var(--danger-fg);
+}

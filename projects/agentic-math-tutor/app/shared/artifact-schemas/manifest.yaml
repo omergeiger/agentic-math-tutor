@@ -1,0 +1,9 @@
+# Artifact template manifest (ADR-0007 section 1, Amendment 1). Single source for modes, rung gating and client event kinds.
+# Entries are added as templates are built; the registry test fails if an entry has no schema file.
+quick-quiz:
+  schema_version: "0.1"
+  modes:
+    - {id: multiple_choice, student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1, min_rung_free_response: 2}
+    - {id: short_answer,    student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 2}
+    - {id: reveal_answer,   student_acts: false, reveals_method: true,  reveals_solution: true,  min_rung: 4}
+  events: [answer_submitted]

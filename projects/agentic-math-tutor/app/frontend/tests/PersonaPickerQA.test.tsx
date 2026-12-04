@@ -1,5 +1,5 @@
 // Slice 9 QA (adversarial): privacy, focus under language switch, data-driven lists, resilience, logical layout.
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -132,12 +132,43 @@ describe("slice 9 QA: data-driven lists (AC-18.1)", () => {
     }
   });
 
-  // Characterises D-S9-01: PersonaPicker builds `grade_${g}` / `track_${k}` keys from server data and t() throws on a
-  // missing key, so a new grade or track in the curriculum blanks the whole picker (uncaught render error). Rendering
-  // it is not tested here because the uncaught error aborts the vitest run. Flip to a render test once fixed.
-  it("DEFECT D-S9-01 (characterisation): t() throws for a grade the string table lacks", () => {
-    expect(() => t("grade_10" as never, "he")).toThrow(/missing string key/);
-    expect(() => t("track_expert" as never, "en")).toThrow(/missing string key/);
+  // D-S9-01 (fixed cycle 28): options and cards whose grade or track has no string are left out, never a render error.
+  it("D-S9-01: an unknown grade or track key is filtered out, the picker still renders", async () => {
+    const api = fakeApi();
+    api.picker = {
+      ...api.picker,
+      personas: [
+        ...api.picker.personas,
+        { id: "PX1", label: "Zed", grade: 10, track: "standard", lang: "en" },
+        { id: "PX2", label: "Yan", grade: 8, track: "expert" as never, lang: "en" },
+      ],
+      options: {
+        grades: [7, 8, 9, 10],
+        tracks: ["basic", "standard", "expert" as never],
+        languages: ["he", "en"],
+      },
+    };
+    const onStart = vi.fn();
+    render(<PersonaPicker api={api} lang="en" onLang={() => undefined} onStart={onStart} />);
+    await screen.findByTestId("persona-cards");
+    expect(screen.getAllByTestId("persona-card")).toHaveLength(3);
+    expect(screen.queryByText("Zed")).toBeNull();
+    expect(screen.queryByText("Yan")).toBeNull();
+    const free = screen.getByTestId("free-try");
+    expect(within(free).queryByRole("radio", { name: "10" })).toBeNull();
+    expect(within(free).getAllByRole("radio")).toHaveLength(3 + 2 + 2); // grades 7-9, tracks basic+standard, languages
+    await userEvent.click(screen.getByTestId("free-start"));
+    expect(onStart).toHaveBeenCalledOnce();
+  });
+
+  it("the mock free-try notice does not point to a problem list (O-S9-01)", async () => {
+    render(<PersonaPicker api={fakeApi()} lang="en" onLang={() => undefined} onStart={() => undefined} />);
+    await screen.findByTestId("persona-cards");
+    expect(screen.getByTestId("free-try-notice").textContent).toBe(
+      "Demo mode has no live model: choose an example student; full free input is not available.",
+    );
+    expect(t("freeTryMockNotice", "he")).not.toContain("רשימ");
+    expect(meta.keys.freeTryMockNotice.he).toBe(false);
   });
 });
 

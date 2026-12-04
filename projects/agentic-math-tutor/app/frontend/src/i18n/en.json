@@ -50,7 +50,7 @@
   "trackLabel": "Track",
   "languageHebrew": "Hebrew",
   "languageEnglish": "English",
-  "freeTryMockNotice": "Demo mode has no live model: choose a problem from the list; full free input is not available.",
+  "freeTryMockNotice": "Demo mode has no live model: choose an example student; full free input is not available.",
   "freeTryLiveNotice": "Your input is sent to an external model service. Do not type names or personal details.",
   "freeInputNeedsLiveModel": "Free input needs the live model, which is not active in this version. Choose an example student or try a problem from the list.",
   "toPicker": "To the start screen",
@@ -150,5 +150,12 @@
   "inProgressNoProblem": "The conversation is still in progress and no problem has been closed yet. The full view will appear later.",
   "endedTeacherNotice": "The conversation ended and the data was deleted. There is nothing to show.",
   "workedExamplePreferenceRow": "The student asked to learn this way: worked examples",
-  "pickerLoadError": "The start screen could not be loaded - try again"
+  "pickerLoadError": "The start screen could not be loaded - try again",
+  "quizCheck": "Check",
+  "quizCorrect": "Correct",
+  "quizNotQuite": "Not quite",
+  "quizAnswerLabel": "Your answer",
+  "quizAnswerHint": "Type a number or an expression",
+  "quizWorkedAnswer": "Worked answer",
+  "quickQuizName": "Quick question"
 }
