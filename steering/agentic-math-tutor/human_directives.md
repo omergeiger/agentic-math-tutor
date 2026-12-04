@@ -41,12 +41,13 @@ D12. Industry-standard agentic development toolset. This project also practices 
 
 APPROVE: PRD
 
-O10. PRD gate delegated to the team (given 2026-12-01). The human approves the PRD in advance; the team iterates on it and decides itself when it is approved, then moves to Architecture without waiting for the human. O6 to O9 are done and removed; O7's freeze on decisions is lifted.
-  (a) PRD v0.4: product-manager adds the UI requirements section per D11, and reconciles the PRD with D10 (grade 8 reference): domains, tracks, scope limits, demo skill subset. Answers already given below apply; for OQ-12 to OQ-16 and the S1/S2 stack choice, adopt the team's recommendation as a working assumption marked "assumed, human may override", unless D6 requires the human (paid service, real data, legal or privacy judgment).
-  (b) learning-designer: skill map v0.3, glossary and misconception catalog updated from D10 for grade 8; the PRD references the new curriculum version.
-  (c) qa-engineer: re-reviews the PRD acceptance criteria for testability and traceability, including the new UI and curriculum requirements, and writes `tests/reports/prd-v0.4-ac-review.md`. The product-manager fixes the gaps; repeat (c) until the review reports no blocking gaps.
-  (d) Exit: when (a) to (c) are done, the product-manager sets the PRD status to "Approved by team" and doc maturity "final", consensus records the approval and its date, and the next cycle starts the Architecture phase (architect leads; wireframes per D11; the Hebrew ASR spike per the Answers below).
-  (e) Do not write `## Loop Signal: stop` at the PRD gate. Stop only at the Architecture gate: when Architecture is ready, say so in Open Questions ("Architecture ready - add `APPROVE: Architecture`") and write `## Loop Signal: stop`.
+APPROVE: Architecture
+
+O11. Build cycle 1 (given 2026-12-04). Architecture is approved by the human (Answers, 2026-12-04). Do these in the first Build cycle, before or alongside the first vertical slice:
+  (a) devops-engineer: write the local check tooling per ADR-0009 and the OQ-29 (c) answer: `Makefile` (`setup`, `check`, `test`, `demo`), pre-commit config with gitleaks, and the CI workflow plus Dependabot config under `projects/agentic-math-tutor/deploy/ci/` (ready to install later, not wired to GitHub).
+  (b) architect: write `tests/spike/asr/RECORDING.md`: a short recording script from the 71-expression list and instructions for the human, target folder `~/asr-spike-audio/` (outside the repo, never committed; one speaker, indicative only).
+  (c) architect: bring the ADRs in line with the 2026-12-04 answers: set ADR-0002, 0005, 0006, 0007, 0008, 0009 and 0011 to Accepted (human, 2026-12-04); ADR-0003 stays Proposed pending OQ-06 and ADR-0010 stays Proposed pending Q-TERMS, both with the demo design accepted; close Q-E in ADR-0007 with the OQ-31 answer; record in ADR-0006 that voice is Next for the MVP build; update the ADR index.
+  (d) Then the first vertical slice as planned in consensus (rendering fixture spike R-1, then the chat shell with RTL rendering), with QA the same cycle. Every slice runs `make check` before it is marked done.
 
 
 ## Answers
@@ -67,7 +68,7 @@ Answers to PRD v0.1 open questions (given 2026-11-28):
   - Build validates the real model on unscripted teacher-style input (Hebrew, off-bank problems, attempts to get the answer) within the OQ-01 budget, logged in `tests/reports/model-experiments.md`.
 - OQ-16 / OQ-22 voice (given 2026-12-01): option (b). Voice moves out of the MVP must-haves to a nice-to-have (AC-09.5): the MVP is typed input. Do not block any other work on voice, and record the decision in the voice ADR.
   - The team may continue the ASR spike at low priority (free, local candidates only) and keep the voice design in the ADR, so voice can be added later if it proves good enough.
-  - Recordings: the human can record the spike list themselves (one adult speaker only), when available. The team prepares a short recording script (from the 71-expression list) and instructions in `tests/spike/asr/RECORDING.md`, with the target folder `~/asr-spike-recordings/` (outside the repo, never committed). One speaker does not meet the 3-speaker pass bar: treat the result as indicative, not a pass. No other recorders will be named for now.
+  - Recordings: the human can record the spike list themselves (one adult speaker only), when available. The team prepares a short recording script (from the 71-expression list) and instructions in `tests/spike/asr/RECORDING.md`, with the target folder `~/asr-spike-audio/` (outside the repo, never committed). One speaker does not meet the 3-speaker pass bar: treat the result as indicative, not a pass. No other recorders will be named for now.
 - OQ-20 content review (given 2026-12-01): option (b). The human reviews the demo content themselves; a spot check by a practicing teacher is a nice-to-have extra and never blocks.
   - Scope: the demo subset only: the 8 demo skills, their problem-bank items and answer keys, the glossary terms they use (guessed terms marked), the misconceptions shown in the teacher view, persona script wording, and the MoE vs grade8-spec conflicts C1-C10.
   - The team prepares a review packet in `docs/review/content-review-packet.md` once Build has stabilized the demo content: one row per item with a tick box, the source, and a place for corrections. Raise it in Open Questions when ready.
@@ -83,8 +84,34 @@ Answers to PRD v0.1 open questions (given 2026-11-28):
 - Observability (given 2026-12-01): use OpenTelemetry (or an equivalent the architect justifies in an ADR) for traces and metrics of tutor turns, model calls, ladder transitions and errors.
   - Privacy first: spans and metrics carry IDs, event types, timings, token counts and cost only, never message content, prompts, completions or transcripts (PR-5, D2). Turn off any GenAI content capture explicitly and test that it stays off.
   - Do not block on the human: start with a free local setup (console or file exporter, or a local collector/viewer such as Jaeger if free and local). A hosted backend (paid or needing an account) is a D6 item: keep a pending instruction for the human in `deploy/OBSERVABILITY_SETUP.md` and list it in Open Questions, then carry on without it.
+- OQ-26 / OQ-27 (given 2026-12-02): hosted tracing and hosted error tracking: no. Local only (local exporters and structured events) through the demo.
+- OQ-28 (given 2026-12-02): mock evals only until the budget guard (OQ-01) is built and tested; then live-model and model-graded evals within the OQ-01 budget, logged in `tests/reports/model-experiments.md`.
+- OQ-31 (given 2026-12-02): (a) for the MVP: `alg-8-inequality-1var` uses the number-line template (the solution as a ray with an open or closed circle); the sign flip when multiplying or dividing by a negative is handled by the tutor's ladder questions. Remove the equation-balancer from that skill's mapping. Record (b), extending the equation-balancer to inequalities with an explicit sign-flip step, as a Next item.
+- Hebrew UI strings (given 2026-12-02):
+  - W8 free-try notice: "שיחת ניסיון - שום מידע לא נשמר" (replaces "סשן ניסיון, ללא שמירה"; use "שיחה" for session across the UI, not "סשן").
+  - Network-error message (E1): replace "ההודעה שלכם נשמרה" with "ההודעה שלכם לא אבדה - נסו שוב", so it does not read as contradicting the no-saving notices. Check the other strings for the same wording.
+- Wireframes v0.3 (given 2026-12-04): accepted as a whole (W1-W16). The learning-designer's proposed Hebrew strings are confirmed by the human and become `verified: human` in the string table:
+  - Support-level names in the teacher view (F-7): Socratic "שאלות מכוונות"; guided walkthrough "הדרכה צעד אחר צעד"; easier question "שאלה קלה יותר"; check question "שאלת תרגול"; full worked solution "פתרון מלא".
+  - Escalation reasons (F-9): `wrong_streak` "טעויות חוזרות באותו צעד"; `long_pause` "הפסקה ארוכה ללא פעולה"; `negative_reply` "תגובות קצרות או שליליות"; `help_request` "בקשת עזרה".
+  - Check-question divider in the student chat (C-9): "עוד שאלה בנושא".
+  - Worked-example mode badge, teacher view only (W15): "מצב דוגמאות פתורות".
+- Architecture review, product-shaping ADRs (given 2026-12-04): accepted by the human as written.
+  - ADR-0011 (teacher view): single-session view from the in-memory event record, no history or class overview in the MVP; the cross-session aggregate view stays designed-in and switched off.
+  - ADR-0005 (RTL and math rendering): Option A, custom segmenter plus KaTeX; the fixture spike R-1 runs before any chat UI work.
+  - ADR-0007 (artifact templates): Option A, all five templates targeted, Tier 1 (quick-quiz, number-line, function-grapher) first; a slipped Tier 2 template falls back to text only. Q-E is closed by the OQ-31 answer above (number line for inequalities); update the ADR text.
+- Architecture review, infrastructure ADRs (given 2026-12-04): accepted by the human as written.
+  - ADR-0003 (student model and privacy): accepted for the demo; formally stays Proposed until the OQ-06 legal review, which gates real-student use only.
+  - ADR-0008 (hosting): local only, bound to 127.0.0.1, no LAN access.
+  - ADR-0009 (toolset): accepted; GitHub-side items wait on OQ-29 (b).
+  - ADR-0002 (agent topology and provider): accepted; mock provider only until the ADR-0010 gate holds.
+  - ADR-0010 (data handling and budget): the $8 reserve is confirmed, live calls stop at $22 cumulative spend of the $30 cap. Real calls stay blocked until the human verifies T1-T5 (Q-TERMS).
+  - ADR-0006 (voice): voice is Next for the MVP build; the spike may continue at low priority if the human records into `~/asr-spike-audio/` (indicative only, one speaker).
+- OQ-29 (given 2026-12-02): option (c) for now, local only. No GitHub repository settings, branch protection, Dependabot or hosted secret scanning yet; the branch is not pushed anywhere (git_sync push failures are expected and harmless).
+  - Local equivalents in Build: `make check` (tests, lint, format, type checks) and pre-commit hooks including a local secret scanner (e.g. gitleaks); every Build slice runs `make check` before it is marked done.
+  - Still author the CI workflow and Dependabot config under `projects/agentic-math-tutor/deploy/ci/` (same steps as `make check`), ready to install later.
+  - Reminder: the human will reconsider option (b), a new private GitHub repo for this project with CI and Dependabot on the free plan. Raise it in Open Questions ("Reconsider OQ-29 (b): private GitHub repo") when the first Build slice passes QA, and again at the Build to QA transition, until the human decides.
 - OQ-03/OQ-04 timing: the Hebrew ASR spike runs during the Architecture phase, not Build, so the voice ADR is based on its result. Pass bar: OQ-04 (a), math expression correct on at least 80 percent of the spike set, with confirm-before-send.
   - Candidates: the browser Web Speech API and a free local model (for example Whisper run locally). A paid managed ASR (OQ-03 (a)) is tested only once approved here. Paid ASR for the spike: not approved; test the free options only.
-  - Test set: the team writes the list of spoken Hebrew math expressions from the demo skill subset. Recordings: superseded by the OQ-16 / OQ-22 voice answer above (the human only, `~/asr-spike-recordings/`, indicative). Until they exist, the architect builds the spike harness and dry-runs it on text-to-speech audio; text-to-speech results do not decide OQ-04.
+  - Test set: the team writes the list of spoken Hebrew math expressions from the demo skill subset. Recordings: superseded by the OQ-16 / OQ-22 voice answer above (the human only, `~/asr-spike-audio/`, indicative). Until they exist, the architect builds the spike harness and dry-runs it on text-to-speech audio; text-to-speech results do not decide OQ-04.
   - The spike recordings are adult-made test fixtures, not student audio, and are never committed to git. D2 and `loop-plugin:minors-privacy` rule 5 still apply to all student audio.
   - If the spike misses the bar, apply AC-09.5 (move US-09 to Next) and record the deferral in the voice ADR.
