@@ -149,7 +149,10 @@ class TutorAgent:
                 e = self._close_problem(state, e)
             record(state.events, e)
         # Every problem starts at rung 1; the boundary is problem_started only, never a 2 -> 1 de-escalation.
-        if step.rung_after != old and "rung_transition" not in names and not new_problem:
+        # Return from a stepping stone (3a, not the state after a full solution) to the stopped guided step is not a
+        # rung_transition (ladder doc section 6a log convention; stepping_stone.outcome records it, D-S5-01).
+        stone_return = old == 3 and not was_after_solution and step.rung_after == 2
+        if step.rung_after != old and "rung_transition" not in names and not new_problem and not stone_return:
             triggers = list(step.trigger_signal_ids)
             if not triggers and step.rung_after < old:
                 # de-escalation: the student's unaided correct step, or for the exit from state 3 (D-S3-03) exactly one of

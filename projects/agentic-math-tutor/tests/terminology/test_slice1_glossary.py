@@ -26,7 +26,7 @@ def _cur() -> Curriculum:
     return Curriculum(ROOT / "curriculum", "0.7")  # pinned to the served curriculum version
 
 
-def test_glossary_is_v06_terms_all_unverified() -> None:
+def test_glossary_is_v07_terms_all_unverified() -> None:
     doc = yaml.safe_load((ROOT / "curriculum" / "v0.7" / "glossary.yaml").read_text(encoding="utf-8"))
     assert len(doc["terms"]) == 177
     assert sum(1 for t in doc["terms"] if t["verified"]) == 0  # agents never flip verified

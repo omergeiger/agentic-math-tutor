@@ -77,3 +77,7 @@ Report: `tests/reports/slice5-v07-check-exit-gate.md`. App pinned to v0.7; QA-su
 | Events carry ids and coded fields only (replay path included) | P05-V1 replay allow-list check; `test_events_are_coded_...` | pass |
 
 Open: the wrong-first-answer is not derived from a live typed answer (no answer-checker on check turns in the mock); re-run P05-V1 against the live engine when it exists.
+
+## Slice 6 traceability (D-S5-01 fix, ladder doc v0.6 section 6b)
+
+Report: `tests/reports/slice6-d-s5-01-gate.md`. Suite: `tests/evals/test_slice6_rulings_6b.py` (P05 replay without 3 to 2; same-step long_pause plus wrong first check answer; result vocabulary incorrect/fail/partial/none/pass/success). Open: D-S6-01 (partial then incorrect, 2 failing tests left red on purpose).

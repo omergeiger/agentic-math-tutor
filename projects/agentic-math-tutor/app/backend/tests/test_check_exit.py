@@ -98,3 +98,23 @@ def test_p05_replay_still_ends_with_unaided_correct_step() -> None:
     moves = _moves(app.state.store.get(sid).tutor)
     assert moves[-1] == (3, 1, ["unaided_correct_step"])
     assert all("check_wrong_first_answer" not in m[2] for m in moves)
+
+
+def test_stone_return_logs_no_transition_even_when_the_stone_is_failed(cur: Curriculum) -> None:
+    """D-S5-01: 3a back to the stopped guided step (rung 2) is not a rung_transition, and never `unaided_correct_step`."""
+    st = TutorState()
+    st.rung, st.problem_open = 3, True  # on the stepping stone, no full solution yet
+    _agent(cur)._apply(st, "P05", _step(2))
+    assert _moves(st) == []
+    assert st.rung == 2
+
+
+def test_p05_replay_has_no_three_to_two_transition() -> None:
+    app = create_app(CFG)
+    c = TestClient(app)
+    sid = c.post("/api/sessions", json={"persona_id": "P05"}).json()["session_id"]
+    for _ in range(12):
+        assert c.post(f"/api/sessions/{sid}/turns", json={"text": "x", "lang": "en"}).status_code == 200
+    moves = _moves(app.state.store.get(sid).tutor)
+    assert [(a, b) for a, b, _ in moves] == [(1, 2), (2, 3), (2, 4), (4, 3), (3, 1)]
+    assert all(m[2] for m in moves)

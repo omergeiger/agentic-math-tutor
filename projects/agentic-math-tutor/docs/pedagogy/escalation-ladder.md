@@ -1,8 +1,8 @@
-# Escalation Ladder Specification v0.5
+# Escalation Ladder Specification v0.6
 
 Owner: learning-designer. Follows `loop-plugin:escalation-ladder`, amended by human directives D9 (easier-question step) and D4 (worked-example mode). Where they differ, D4 and D9 win. Rung order and forbidden behaviors are fixed; thresholds are data (see Config) and are tunable.
 
-Version note: doc v0.5 pairs with ladder config 0.7 (`curriculum/v0.7/ladder-config.yaml`). v0.5 adds the engine-derived reason `check_wrong_first_answer` for the exit 3 to 1 on a wrong first check answer (section 6a, D-S3-03); no threshold value changed and D4/D9 semantics are untouched. Earlier, doc v0.4 paired with ladder config 0.6. v0.4 adds the transition reasons `followup_fail`, `unaided_correct_step`, `full_solution_shown` and the `check` problem role (section 6a), rules the open items D-S2-03/04/05/13/14, and specifies how the four signals are computed from typed text (section 10, D-S2-09). No threshold value changed.
+Version note: doc v0.6 still pairs with ladder config 0.7 (`curriculum/v0.7/ladder-config.yaml`; no data change, so no curriculum bump). v0.6 adds section 6b: rulings D-S5-02 (answer and signal in the same step) and D-S5-03 (result vocabulary, `partial`). Earlier, doc v0.5 added the engine-derived reason `check_wrong_first_answer` for the exit 3 to 1 on a wrong first check answer (section 6a, D-S3-03); no threshold value changed and D4/D9 semantics are untouched. Earlier, doc v0.4 paired with ladder config 0.6. v0.4 adds the transition reasons `followup_fail`, `unaided_correct_step`, `full_solution_shown` and the `check` problem role (section 6a), rules the open items D-S2-03/04/05/13/14, and specifies how the four signals are computed from typed text (section 10, D-S2-09). No threshold value changed.
 
 Status: thresholds are design defaults to be tuned on personas and confirmed with teachers (PRD risk R-3).
 
@@ -112,6 +112,27 @@ Artifact events carry coded fields only: never the student's answer, a coordinat
 
 Check role: the 3b check question, the worked-example follow-up (it is the 3b check) and the stepping-stone item are not main problems. `problem_closed` carries `role`; consumers (teacher view, mastery) filter on it. Checks follow every solve of a main problem and every full solution; a check closing never triggers another check; the one ruled exception is the guided close of a failing follow-up (section 5). Ruled in v0.5 (D-S3-03): the exit from state 3 is exactly one of `unaided_correct_step` (first check answer correct) or `check_wrong_first_answer` (first check answer wrong); a `help_request` or `negative_reply` on the check before any answer leaves state 3 with that signal id. Every 3 to 1 therefore has a trigger id.
 
+### 6b. Rulings from the Slice 5 gate (cycle 23; D-S5-02, D-S5-03)
+
+**D-S5-02 - a signal in the same step as the wrong first check answer.** Ruling: the answer wins. Reasons: (1) section 10 step 2 classifies each typed turn into exactly one class, first match wins, and `answer_attempt` is first, so a typed message that contains a parseable wrong answer plus a help or negative cue ("7, לא יודע") is an `answer_attempt` and fires no other signal; the combination cannot arise inside one typed turn. (2) The only same-step combination is a non-text signal landing on the answering step (a registered `long_pause`, or an artifact `answer_submitted` incorrect arriving in the step where a pause was registered). Rules:
+- If the step carries a first answer evaluated `incorrect`, the 3 to 1 transition has `trigger_signal_ids: [check_wrong_first_answer]` only. Student-signal ids are never mixed into the trigger list of this transition.
+- Any co-occurring student signal is still logged as its own `signal` event with its counter (nothing is dropped); it just does not name the transition.
+- A `help_request` or `negative_reply` that arrived in an EARLIER step (before any answer) has already left state 3 with its own id (section 6a). Then a later wrong answer is an ordinary wrong answer on the check (counts toward `wrong_streak`, no second 3 to 1), because the state was already left.
+- This does not change `unaided_correct_step`: a correct first answer after a `help_request` or `negative_reply` in the step is not unaided and keeps today's rule (6a).
+- Test: wrong first check answer with a registered `long_pause` in the same step yields exactly one 3 to 1 `[check_wrong_first_answer]`, one `signal` event for `long_pause`, `wrong_streak` counter 1, no rung 4.
+
+**D-S5-03 - result vocabulary and `partial`.** Intent confirmed: there is one engine-internal answer-checker outcome `correct | incorrect | partial | none` (the artifact vocabulary, config `artifact_events.result_values`), and the logged check and follow-up fields are derived views of it, not independent vocabularies:
+| Where | Values | Mapping |
+| --- | --- | --- |
+| answer checker, `artifact_event.result` | correct, incorrect, partial, none | canonical |
+| `check_question.result` (and persona `expect`) | pass, fail | pass = correct, fail = incorrect |
+| `followup_result.result` | success, fail (persona files and config; section 6 text says pass/fail) | success = correct, fail = incorrect |
+- "Wrong" for `wrong_streak` and `check_wrong_first_answer` is exactly: checker outcome `incorrect`, equivalently a persona or script `result` of `fail`. Persona `pass`/`success` and checker `correct` are right; nothing else is wrong. The developer normalizes at one boundary (a single mapping function) and the engine only reasons on the canonical value; scripts keep their current words.
+- `partial` is not wrong and not correct: it does not count toward `wrong_streak`, does not fire `check_wrong_first_answer`, and is not an unaided correct step. It is a non-final answer for the ladder (the tutor acknowledges the progress at the current rung and asks for the rest). The first answer evaluated `correct` or `incorrect` decides the state-3 exit. `partial` arises only for multi-part artifact answers; check items with a single typed answer never yield it.
+- `none` (interaction, reset) is never an answer.
+- Doc fix: section 6 `followup_result` row says pass/fail; the data uses success/fail. The data is authoritative; the mapping above reconciles them, no data change.
+- Test: checker outcomes incorrect and script `fail` both fire; `partial` and `none` do not; `pass`/`success` map to correct.
+
 The teacher view's teaching path lists these in order, in teacher-facing language, with the triggering signal for each escalation, each stepping-stone choice and reason, each check result, and the three worked-example events (preference stated, mode on, return to ladder).
 
 ## 7. Config (data, loaded by the tutor; not in prompts)
@@ -144,6 +165,7 @@ Config keys relevant to this doc:
 
 - v0.6: every `rung_transition` has a trigger id in `transition_reasons`; the stone entry 2 to 3 carries `wrong_streak`, a full solution logs 4 to 3 `full_solution_shown` in the same turn, a correct check after it logs 3 to 1 `unaided_correct_step`, a failed first follow-up logs 1 to 2 `followup_fail`; `problem_closed` always has a `role`, and mastery ignores `check` and `stepping_stone`.
 - v0.7: a wrong first answer to the check after a full solution logs 3 to 1 `check_wrong_first_answer` (never `unaided_correct_step`, never no transition); the check continues at rung 1 and is never answered with rung 4 content; a wrong first answer to a worked-example follow-up still logs 1 to 2 `followup_fail`, and to a check after a normal solve logs no transition.
+- v0.6 (6b): a same-step `long_pause` plus a wrong first check answer logs one 3 to 1 `check_wrong_first_answer` and a separate `long_pause` signal event; `partial` fires nothing; wrong = `incorrect`/`fail` only.
 - Student-text signals (section 10): the classifier unit tests use `student_text_signals.test_vectors`; a `negative_reply` or `help_request` cue inside a long message does not fire; the LLM never sets a counter.
 
 ## Open items
