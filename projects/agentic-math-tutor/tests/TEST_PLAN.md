@@ -90,3 +90,12 @@ Report: `tests/reports/slice6-d-s5-01-gate.md`. Suite: `tests/evals/test_slice6_
 | AC-18.5 | Tab order in jsdom; 1280x720 pixel check pending e2e |
 | Privacy (storage, payload) | `PersonaPickerQA.test.tsx`, `test_slice9_picker.py` |
 Report: `tests/reports/slice9-persona-picker-gate.md`.
+
+## Slice 10: quick-quiz wiring (cycle 14 re-gate, 2026-12-05)
+| Item | Test |
+| --- | --- |
+| Ladder diff v0.7 to v0.8 (declared allowances only, no blanket exemption) | `tests/scripts/ladder_diff.py`, `tests/evals/test_ladder_diff.py` (v0.8 section, 19 negative variations) |
+| ADR-0007 Amendment 4: interaction and step_completed yield zero artifact rows | `tests/evals/test_slice10_wiring_qa.py` (pure projection and HTTP) |
+| Privacy: answer text not stored, logged or echoed; no key in payload; worked_example server-side only; session scoping | `tests/evals/test_slice10_wiring_qa.py`, dev suite `app/backend/tests/test_quiz_wiring.py` |
+| Spec tests 2, 3, 7 end to end | blocked: frontend does not mount QuickQuiz or handle the `artifact` SSE part; no mock scenario carries a quick-quiz message |
+Report: `tests/reports/slice10-quick-quiz-wiring-gate.md`.

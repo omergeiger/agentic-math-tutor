@@ -126,6 +126,27 @@ class Curriculum:
             raise CurriculumError(f"unknown item id: {item_id}")
         return _units(str(item["statement"][lang]))
 
+    def item(self, item_id: str, persona_id: str | None = None) -> dict[str, Any]:
+        """A bank item, or a persona's inline item (persona items win), as loaded. Server side only: it holds the answer key."""
+        if persona_id is not None:
+            for p in self._personas_doc:
+                if p["id"] == persona_id:
+                    for it in p.get("inline_problems", []):
+                        if it["id"] == item_id:
+                            return dict(it)
+        found = self._bank.get(item_id)
+        if found is None:
+            raise CurriculumError(f"unknown item id: {item_id}")
+        return dict(found)
+
+    @cached_property
+    def artifact_label_map(self) -> dict[str, str]:
+        """`result_label_map` of the `artifact_interaction` teacher row (ladder-config `teacher_view_row_types`)."""
+        for row in self.ladder.get("teacher_view_row_types", {}).get("rows", []):
+            if row.get("type") == "artifact_interaction" and row.get("result_label_map"):
+                return {str(k): str(v) for k, v in row["result_label_map"].items()}
+        raise CurriculumError("ladder-config has no artifact_interaction result_label_map")
+
     def persona_opening(self, persona_id: str, lang: str) -> str:
         p = self.personas.get(persona_id)
         if p is None:

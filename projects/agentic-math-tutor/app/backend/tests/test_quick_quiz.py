@@ -282,14 +282,14 @@ def test_teacher_row_is_name_plus_result_only() -> None:
     assert "MC-" not in json.dumps(row)
     assert (
         qq.teacher_row({"event": "artifact_failed", "template_id": "quick-quiz"}, "Q")["result_label"]
-        == "failed"
+        == "failed_to_render"  # v0.8 result_label_map
     )
     assert (
         qq.teacher_row({"event": "artifact_event", "kind": "reset", "result": "none"}, "Q")["result_label"]
         == "reset"
     )
-    with pytest.raises(ArtifactError):
-        qq.teacher_row({"event": "artifact_event", "kind": "interaction", "result": "none"}, "Q")
+    for kind in ("interaction", "step_completed"):  # ADR-0007 Amendment 4: no label, so no row
+        assert qq.teacher_row({"event": "artifact_event", "kind": kind, "result": "none"}, "Q") is None
 
 
 @pytest.mark.parametrize("rung", [1, 2, 3, 4])
@@ -315,3 +315,106 @@ def test_no_client_path_sets_worked_example() -> None:
 
     assert inspect.signature(qq.build).parameters["worked_example"].kind is inspect.Parameter.KEYWORD_ONLY
     assert "worked_example" not in json.dumps(qq.build(MC_ITEM, "en", 1).render())
+
+
+# ----- D-S10-07 to D-S10-09 (cycle 14) -----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "given,canonical",
+    [
+        ("\u22125", "-5"),  # minus sign
+        ("\u201315", "-15"),  # en dash
+        ("y = 2x \u2212 1", "y = 2x - 1"),
+        ("y = 2\u00d7x + 1", "y = 2*x + 1"),
+        ("1\u20442", "0.5"),  # fraction slash
+        ("6\u00f73", "2"),  # a fraction is a number
+        ("x \u2265 3", "x \u2265 3"),
+        ("\u200f-5", "-5"),  # RTL mark pasted in
+        ("1,5", "1.5"),
+        ("1,000", "1000"),
+        ("x > 3", "x>3"),
+        (" 3 / 4 ", "0.75"),
+        ("$x = 2$", "x=2"),
+    ],
+)
+def test_typographic_variants_match(given: str, canonical: str) -> None:
+    assert qq.answers_match(given, canonical)
+
+
+def test_a_product_is_not_evaluated_into_a_number_answer() -> None:
+    assert not qq.answers_match("2\u00b73", "6")
+    assert qq.answers_match("2\u00b73", "2*3")
+
+
+@pytest.mark.parametrize(
+    "given,canonical",
+    [
+        ("1 2", "12"),
+        ("2*3", "23"),
+        ("1,000", "1"),
+        ("1 000", "1000"),
+        ("1,00", "100"),
+        ("0 5", "05"),
+        ("2 3x = 6", "23x = 6"),
+        ("1 / 2 3", "1/23"),
+        ("x 5", "x5"),
+    ],
+)
+def test_no_false_positive_from_spaces_stars_or_separators(given: str, canonical: str) -> None:
+    assert not qq.answers_match(given, canonical)
+
+
+def test_decimal_comma_and_thousands_are_told_apart() -> None:
+    assert qq.answers_match("0,125", "0.125")
+    assert qq.answers_match("12,5", "12.5")
+    assert not qq.answers_match("1,000", "1")
+    assert qq.answers_match("1,000", "1000")
+    assert qq.answers_match("12,345", "12345")
+
+
+def _inline(**extra: Any) -> dict[str, Any]:
+    return {"schema_version": "0.1", "mode": "short_answer", "source": "inline", "stem": "ok", **extra}
+
+
+@pytest.mark.parametrize(
+    "stem",
+    ["see www.evil.example", "WWW.evil.example", "go to ftp://x", "a://b", "HTTPS://x", "Http x"],
+)
+def test_stem_and_labels_refuse_every_link_form(stem: str) -> None:
+    with pytest.raises(ArtifactError):
+        validate_params("quick-quiz", _inline(stem=stem))
+    with pytest.raises(ArtifactError):
+        validate_params(
+            "quick-quiz",
+            _inline(mode="multiple_choice", options=[{"label": stem}, {"label": "b"}], correct_index=0),
+        )
+
+
+def test_plain_stems_and_labels_still_validate() -> None:
+    validate_params("quick-quiz", _inline(stem="Solve $x + 1 = 3$ www is fine as a word? no dot"))
+    validate_params("quick-quiz", _inline(stem="ratio 3:4 and 1/2"))
+
+
+@pytest.mark.parametrize(
+    "n_options,index,ok",
+    [
+        (2, 0, True),
+        (2, 1, True),
+        (2, 2, False),
+        (3, 2, True),
+        (3, 3, False),
+        (4, 3, True),
+        (4, 4, False),
+        (2, -1, False),
+    ],
+)
+def test_correct_index_is_bounded_by_the_option_count(n_options: int, index: int, ok: bool) -> None:
+    params = _inline(
+        mode="multiple_choice", options=[{"label": f"o{i}"} for i in range(n_options)], correct_index=index
+    )
+    if ok:
+        validate_params("quick-quiz", params)
+    else:
+        with pytest.raises(ArtifactError):
+            validate_params("quick-quiz", params)

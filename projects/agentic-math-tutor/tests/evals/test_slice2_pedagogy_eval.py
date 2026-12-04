@@ -673,8 +673,8 @@ def test_launcher_refusal_is_a_clean_message() -> None:
     assert p.returncode == 2 and "Traceback" not in p.stderr
 
 
-def test_curriculum_is_pinned_to_v07() -> None:
-    assert load_config({}).curriculum_version == "0.7"
+def test_curriculum_is_pinned_to_v08() -> None:
+    assert load_config({}).curriculum_version == "0.8"
     assert load_config({"AMT_MOCK_DELAY_MS": "0"}).workers == 1
 
 

@@ -59,3 +59,6 @@ Touches only the content-free, session-scoped event record, in memory, and stati
 
 ## Cost impact
 None. No paid service.
+
+## Note 2026-12-05 (clarification, not a change to the Decision)
+Guardrail 5 lists the events the view may read. For artifact events: the view reads `artifact_event` and `artifact_failed` only through the `artifact_interaction` row, which shows the template display name and one result label (correct, wrong, partial, reset, failed to render), per ADR-0007 Amendment 3 and Amendment 4. `artifact_event` with `kind = interaction` or `kind = step_completed` (`result = none`) produces no row. `artifact_shown` produces no row. Privacy: unchanged, session-scoped in-memory events only (minors-privacy rules 1, 3, 6).

@@ -6,6 +6,7 @@ import logging
 import time
 from collections.abc import Callable
 
+import yaml
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
@@ -35,6 +36,8 @@ def create_app(config: Config | None = None, clock: Callable[[], float] = time.m
     app.state.store = SessionStore(cfg.session_ttl_s, clock)
     provider = MockProvider(curriculum, cfg.data_dir / "mock_replies.yaml", cfg.mock_delay_ms)
     app.state.curriculum = curriculum
+    strings = yaml.safe_load((cfg.data_dir / "teacher_strings.yaml").read_text(encoding="utf-8"))
+    app.state.teacher_names = {t: dict(names) for t, names in strings["templates"].items()}
     app.state.provider = provider
     app.state.agent = TutorAgent(provider.scenarios, curriculum)
     app.add_middleware(LoopbackOnly)

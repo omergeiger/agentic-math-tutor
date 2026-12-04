@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import signal
 import time
 from typing import Any
@@ -235,7 +236,12 @@ def test_worked_example_gate_is_server_side_only() -> None:
         for p in root.rglob("*.py")
         if "worked_example=" in p.read_text(encoding="utf-8") and "artifacts" not in p.parts
     ]
-    assert users == [], users  # no API, tutor or model path can set the flag yet
+    # Cycle 14: the quiz is wired. The one caller is the gateway step in the API route, which derives the flag from the
+    # server-side tutor mode only; no request model has a field for it (see test_quiz_wiring.py).
+    assert users == ["routes.py"], users
+    routes = (root / "api" / "routes.py").read_text(encoding="utf-8")
+    assert re.findall(r"worked_example=([^,\n#]+)", routes) == ["in_worked_example"]
+    assert re.findall(r"in_worked_example = ([^#\n]+)", routes) == ["state.mode == WORKED_EXAMPLE  "]
     for rung in (1, 2, 3):
         with pytest.raises(ArtifactError):
             qq.build(MC_ITEM, "en", rung, mode="reveal_answer")
@@ -251,27 +257,19 @@ def test_worked_example_does_not_unlock_unknown_modes_or_skip_validation() -> No
         qq.build(bad, "en", 1, mode="reveal_answer", worked_example=True)
 
 
-# Open defects found in the cycle 29 re-gate (strict xfail until fixed).
+# Cycle 29 re-gate defects D-S10-07 to D-S10-09, fixed in cycle 14 (formerly strict xfail).
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D-S10-07: unicode minus/cdot from RTL or phone keyboards marks a correct answer wrong",
-)
 def test_unicode_minus_is_accepted() -> None:
     assert qq.answers_match("−5", "-5")
     assert qq.answers_match("y = 2x − 1", "y = 2x - 1")
 
 
-@pytest.mark.xfail(
-    strict=True, reason="D-S10-08: normalisation strips inner whitespace and '*' so wrong answers match"
-)
 @pytest.mark.parametrize("given,canonical", [("1 2", "12"), ("2*3", "23"), ("1,000", "1")])
 def test_normalisation_does_not_create_false_positives(given: str, canonical: str) -> None:
     assert not qq.answers_match(given, canonical)
 
 
-@pytest.mark.xfail(strict=True, reason="D-S10-09: schema URL check misses non-http links")
 def test_stem_rejects_www_and_other_link_forms() -> None:
     with pytest.raises(ArtifactError):
         validate_params(

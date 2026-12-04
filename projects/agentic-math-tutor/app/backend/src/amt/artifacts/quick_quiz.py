@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 import secrets
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from random import Random
@@ -32,13 +32,42 @@ def _label(raw: Mapping[str, str], lang: str) -> str:
     return str(raw[lang])
 
 
+# Typographic glyphs from paste, phones and RTL keyboards, folded to ASCII before any comparison (D-S10-07).
+_FOLD = str.maketrans(
+    {
+        "\u2212": "-",  # minus sign
+        "\u2010": "-",  # hyphen
+        "\u2011": "-",  # non-breaking hyphen
+        "\u2012": "-",  # figure dash
+        "\u2013": "-",  # en dash
+        "\u2014": "-",  # em dash
+        "\u05be": "-",  # Hebrew maqaf
+        "\u00d7": "*",  # multiplication sign
+        "\u00b7": "*",  # middle dot
+        "\u22c5": "*",  # dot operator
+        "\u2217": "*",  # asterisk operator
+        "\u00f7": "/",  # division sign
+        "\u2044": "/",  # fraction slash
+        "\u2215": "/",  # division slash
+    }
+)
+
+
+def _fold(text: str) -> str:
+    return text.lower().replace("$", "").translate(_FOLD).replace("\u200f", "").replace("\u200e", "")
+
+
 def _norm(text: str) -> str:
-    return re.sub(r"\s+", "", text.strip().lower().replace("$", "")).replace("*", "")
+    """Plain-text comparison form: whitespace collapses to one space and is dropped only next to a non-word character,
+    so `x > 3` equals `x>3` but `1 2` never equals `12` and `2*3` never equals `23` (D-S10-08)."""
+    s = re.sub(r"\s+", " ", _fold(text).strip())
+    return re.sub(r"\s*([^\w\s])\s*", r"\1", s)
 
 
 _PLAIN_NUMBER = re.compile(
     r"^[+-]?\d{1,30}(\.\d{1,30})?(/\d{1,30}(\.\d{1,30})?)?$"
 )  # no exponent, no underscores
+_THOUSANDS = re.compile(r"^[+-]?[1-9]\d{0,2}(,\d{3})+$")  # 1,000 is a thousand, never a decimal one
 _MAX_BITS = 4096  # bound on any intermediate value in the equation check (D-S10-01 class of stalls)
 _MAX_POW = 4
 _TOKEN_RE = re.compile(r"\d+(?:\.\d+)?|[a-z]|[-+*/^()]")
@@ -51,8 +80,13 @@ _SAMPLES = [
 
 
 def _number(text: str) -> Fraction | None:
-    norm = _norm(text).replace(",", ".")
-    if len(norm) > 64 or not _PLAIN_NUMBER.match(norm):
+    """A plain number or fraction. Inner spaces between digits are refused (`1 2` is not 12); `1,000` is a thousand and
+    a lone comma otherwise a decimal point (`1,5`)."""
+    norm = re.sub(r"\s*/\s*", "/", _fold(text).strip())
+    if len(norm) > 64 or re.search(r"\s", norm):
+        return None
+    norm = norm.replace(",", "") if _THOUSANDS.match(norm) else norm.replace(",", ".")
+    if not _PLAIN_NUMBER.match(norm):
         return None
     try:
         return Fraction(norm)
@@ -153,8 +187,15 @@ class _Expr:
 
 
 def _sides(text: str) -> tuple[str, str] | None:
-    parts = _norm(text).replace(",", ".").split("=")
-    return (parts[0], parts[1]) if len(parts) == 2 and all(parts) and len(text) <= 200 else None
+    """Split an equation into its two sides with whitespace removed, but only when no digit groups are separated by a
+    space (`2 3x` is not `23x`)."""
+    if len(text) > 200:
+        return None
+    folded = _fold(text).replace(",", ".")
+    if re.search(r"[\d.]\s+[\d.]", folded):
+        return None
+    parts = re.sub(r"\s+", "", folded).split("=")
+    return (parts[0], parts[1]) if len(parts) == 2 and all(parts) else None
 
 
 def _equations_equivalent(given: str, canonical: str) -> bool | None:
@@ -331,20 +372,68 @@ def build(
 
 
 _RESULT_LABELS = {"correct": "correct", "incorrect": "wrong", "partial": "partial"}
+# ladder-config `teacher_view_row_types` `result_label_map` (v0.8): internal label -> string-table label. The loader passes the
+# curriculum's own map; this default only mirrors v0.8 for direct callers.
+DEFAULT_LABEL_MAP = {
+    "correct": "correct",
+    "wrong": "wrong",
+    "partial": "partial",
+    "reset": "reset",
+    "failed": "failed_to_render",
+}
+ROW_CAP_PER_PROBLEM = 8  # ladder-config `artifact_row_cap.max_artifact_rows_per_problem`
 
 
-def teacher_row(event: Mapping[str, Any], display_name: str) -> dict[str, str]:
-    """Teacher-view projection (Amendment 3, Q-C): template display name and ONE result label, nothing else.
+def teacher_row(
+    event: Mapping[str, Any], display_name: str, label_map: Mapping[str, str] | None = None
+) -> dict[str, str] | None:
+    """Teacher-view projection (Amendment 3 and 4, Q-C): template display name and ONE result label, nothing else.
 
-    `kind`, `attempt_n`, `step_index` and `mc_id` are not rendered here; a misconception shows only through its own row.
-    `display_name` comes from the string table. Labels: correct, wrong, partial, reset, failed (for `artifact_failed`).
+    A row exists only for an `answer_submitted` with result correct, incorrect or partial, a `reset`, or an `artifact_failed`.
+    `interaction` and `step_completed` (result none) have no label, so they yield None (no row). `kind`, `attempt_n`,
+    `step_index` and `mc_id` are never rendered here; a misconception shows only through its own row. `display_name` comes
+    from the string table; `label_map` is the curriculum `result_label_map`.
     """
-    if event.get("event") == "artifact_failed":
+    name = event.get("event")
+    if name == "artifact_failed":
         label = "failed"
-    elif event.get("kind") == "reset":
+    elif name == "artifact_event" and event.get("kind") == "reset":
         label = "reset"
-    else:
+    elif name == "artifact_event" and event.get("kind") == "answer_submitted":
         label = _RESULT_LABELS.get(str(event.get("result")), "")
-    if not label:
-        raise ArtifactError("params_invalid")
-    return {"row": "artifact_interaction", "template": display_name, "result_label": label}
+    else:
+        label = ""
+    shown = (label_map or DEFAULT_LABEL_MAP).get(label) if label else None
+    if not shown:
+        return None
+    return {"row": "artifact_interaction", "template": display_name, "result_label": shown}
+
+
+def teacher_rows(
+    events: Sequence[Mapping[str, Any]],
+    names: Mapping[str, str],
+    label_map: Mapping[str, str] | None = None,
+    cap: int = ROW_CAP_PER_PROBLEM,
+) -> list[dict[str, Any]]:
+    """The artifact rows of a session's events, in order. `names` maps template_id to its display name (an unknown template
+    has no row). More than `cap` labelled rows in one problem collapse into one row with a count."""
+    rows: list[dict[str, Any]] = []
+    count = 0
+    overflow: dict[str, Any] | None = None
+    for e in events:
+        if e.get("event") == "problem_started":
+            count, overflow = 0, None
+            continue
+        name = names.get(str(e.get("template_id")))
+        row = None if name is None else teacher_row(e, name, label_map)
+        if row is None:
+            continue
+        count += 1
+        if count <= cap:
+            rows.append(row)
+        elif overflow is None:
+            overflow = {"row": row["row"], "template": row["template"], "count": 1}
+            rows.append(overflow)
+        else:
+            overflow["count"] += 1
+    return rows

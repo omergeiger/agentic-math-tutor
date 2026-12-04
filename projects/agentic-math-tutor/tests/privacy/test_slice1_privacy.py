@@ -82,7 +82,8 @@ def test_store_holds_no_content_and_is_empty_after_end(client: TestClient) -> No
     # while alive, a session object has only coarse attributes
     s = store.create(8, "standard", "he")
     assert set(vars(s)) == {
-        "id", "grade", "track", "lang", "last_seen", "turns", "ended", "persona_id", "tutor"
+        "id", "grade", "track", "lang", "last_seen", "turns", "ended", "persona_id", "tutor",
+        "artifacts",  # cycle 14: shown quizzes (server-side key, in memory, empty for an unscripted session)
     }
 
 

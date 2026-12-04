@@ -8,7 +8,7 @@ import { parse } from "yaml";
 const here = dirname(fileURLToPath(import.meta.url));
 const curriculum = join(here, "..", "..", "..", "curriculum");
 // D-S1-07: pinned, never "highest directory". Keep in step with PINNED_CURRICULUM_VERSION in backend config.py.
-const PINNED = "0.7";
+const PINNED = "0.8";
 const wanted = process.env.AMT_CURRICULUM_VERSION || PINNED;
 const doc = parse(readFileSync(join(curriculum, `v${wanted}`, "glossary.yaml"), "utf8"));
 const terms = {};

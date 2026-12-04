@@ -9,17 +9,21 @@ from __future__ import annotations
 import copy
 import json
 from collections.abc import AsyncIterator
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from amt.curriculum.loader import Curriculum
+from amt.artifacts import quick_quiz
+from amt.artifacts.registry import ArtifactError
+from amt.curriculum.loader import Curriculum, CurriculumError
 from amt.llm.base import LLMProvider
 from amt.privacy.logging_filter import log_event
 from amt.session.store import Session, SessionStore
 from amt.tutor.agent import TutorAgent
+from amt.tutor.events import make_event, record
+from amt.tutor.state import WORKED_EXAMPLE
 
 router = APIRouter(prefix="/api")
 
@@ -80,7 +84,7 @@ def _curriculum(request: Request) -> Curriculum:
     return cur
 
 
-def _sse(event: str, data: dict[str, str]) -> bytes:
+def _sse(event: str, data: dict[str, Any]) -> bytes:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
 
 
@@ -139,12 +143,88 @@ def create_session(body: CreateSession, request: Request, response: Response) ->
 
 
 @router.get("/sessions/{sid}/events")
-def session_events(sid: str, request: Request) -> Response:
-    """Coded tutor events of this session (names and coded fields only, never message text). Feeds the teacher view later."""
+def session_events(sid: str, request: Request, lang: Lang | None = None) -> Response:
+    """Coded tutor events of this session (names and coded fields only, never message text) and the artifact rows of the
+    teacher view: template display name plus one result label per row (ADR-0007 Amendments 3 and 4)."""
     session = _store(request).get(sid)
     if session is None:
         raise HTTPException(status_code=410, detail="session_gone")
-    return JSONResponse({"events": session.tutor.events}, headers={"Cache-Control": "no-store"})
+    shown = lang or session.lang
+    names = {t: n.get(shown) or n["en"] for t, n in request.app.state.teacher_names.items()}
+    rows = quick_quiz.teacher_rows(session.tutor.events, names, _curriculum(request).artifact_label_map)
+    return JSONResponse(
+        {"events": session.tutor.events, "teacher_rows": rows}, headers={"Cache-Control": "no-store"}
+    )
+
+
+class QuizAnswer(BaseModel):
+    """One committed quiz answer. A selection is an opaque option token issued for this artifact; free text is 200 chars max."""
+
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["answer_submitted"]
+    option_id: str | None = Field(default=None, pattern=r"^o_[0-9a-f]{6}$")
+    answer: str | None = Field(default=None, max_length=200)
+
+
+@router.post("/sessions/{sid}/artifacts/{artifact_id}/answer")
+def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Request) -> Response:
+    """Check one committed answer on the server (the key never reaches the client). Records the content-free artifact_event;
+    the client gets only `correct` or `incorrect`."""
+    session = _store(request).get(sid)
+    if session is None:
+        raise HTTPException(status_code=410, detail="session_gone")
+    art = session.artifacts.get(artifact_id)
+    if art is None:
+        raise HTTPException(status_code=404, detail="artifact_gone")
+    agent = _agent(request)
+    try:
+        result, event = art.submit(
+            _curriculum(request).event_allow_list, option_id=body.option_id, answer=body.answer
+        )
+    except ArtifactError:
+        raise HTTPException(status_code=422, detail="params_invalid") from None
+    record(session.tutor.events, event)
+    if (
+        session.persona_id is None
+    ):  # a scripted persona's signal events live in its script (logging them twice is wrong)
+        agent.engine(session.tutor.track).on_artifact_answer(session.tutor, result == "correct")
+    log_event("artifact_answer", result=result)
+    return JSONResponse(
+        {"result": "correct" if result == "correct" else "incorrect"}, headers={"Cache-Control": "no-store"}
+    )
+
+
+def _quiz_part(
+    session: Session, cur: Curriculum, persona_id: str, lang: str, spec: dict[str, Any]
+) -> bytes | None:
+    """The SSE part for a scripted quick-quiz message, or None for any other template (not rendered yet). A refused build
+    logs `artifact_failed` with its reason code and tells the client to fall back to text."""
+    if spec.get("template") != quick_quiz.TEMPLATE_ID:
+        return None
+    state = session.tutor
+    in_worked_example = state.mode == WORKED_EXAMPLE  # server-side session state only, never a request field
+    try:
+        item = cur.item(str(spec.get("from_problem", "")), persona_id)
+        art = quick_quiz.build(
+            item,
+            lang,
+            state.rung,
+            mode=spec.get("mode"),
+            worked_example=in_worked_example,
+        )
+    except (ArtifactError, CurriculumError, KeyError) as exc:
+        code = exc.reason_code if isinstance(exc, ArtifactError) else "params_invalid"
+        record(
+            state.events,
+            make_event(
+                cur.event_allow_list,
+                "artifact_failed",
+                {"template_id": quick_quiz.TEMPLATE_ID, "reason_code": code},
+            ),
+        )
+        return _sse("artifact_failed", {"reason_code": code})
+    session.add_artifact(art)
+    return _sse("artifact", art.render())
 
 
 @router.post("/sessions/{sid}/turns")
@@ -181,6 +261,10 @@ async def turn(sid: str, body: TurnIn, request: Request) -> StreamingResponse:
                 yield _sse("message_start", {"kind": m.kind})
                 async for tok in provider.stream_text(m.text):
                     yield _sse("token", {"t": tok})
+                if m.artifact:
+                    part = _quiz_part(s, _curriculum(request), persona_id, body.lang, m.artifact)
+                    if part is not None:
+                        yield part
         except Exception:
             s.tutor = before
             raise

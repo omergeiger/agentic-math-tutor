@@ -129,7 +129,7 @@ def _ok(value: Any, sch: dict[str, Any]) -> bool:
         return (
             isinstance(value, list)
             and sch.get("minItems", 0) <= len(value) <= sch.get("maxItems", len(value))
-            and all(_ok(v, sch["items"]) for v in value)
+            and all(_ok(v, sch["items"]) for v in value if "items" in sch)
         )
     if t == "object":
         if not isinstance(value, dict):

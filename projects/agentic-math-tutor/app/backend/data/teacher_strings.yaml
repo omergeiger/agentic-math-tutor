@@ -1,0 +1,7 @@
+# Teacher-view display names per artifact template (string table, ADR-0007 Amendment 3). Display text only; no student data.
+# Same wording as the frontend string table (`quickQuizName` in src/i18n/{en,he}.json); a test keeps the two in step.
+# Hebrew is unverified (same status as the frontend strings); add a template here when its artifact is wired.
+templates:
+  quick-quiz:
+    he: "שאלה קצרה"
+    en: "Quick question"

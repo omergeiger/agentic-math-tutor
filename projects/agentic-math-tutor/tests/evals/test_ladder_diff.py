@@ -138,3 +138,76 @@ def test_p05_v1_wrong_first_check_answer_scenario() -> None:
         assert set(e) - {"event"} <= set(allow[e["event"]]) | {"ts", "seq"}, e
     blob = repr(st.events)
     assert "x > -3" not in blob and "x >= 4" not in blob
+
+
+# ----- v0.7 to v0.8 (ADR-0007 Amendment 3): exactly the declared allowances, no blanket exemption ---------------------
+
+
+@pytest.fixture
+def v08() -> dict:
+    return _load("v0.8")
+
+
+def _row(d: dict) -> dict:
+    return next(r for r in d["teacher_view_row_types"]["rows"] if r["type"] == "artifact_interaction")
+
+
+def test_v07_to_v08_passes_with_only_the_declared_changes(v07: dict, v08: dict) -> None:
+    assert diff_ladder(v08, v07) == []
+    assert v08["ladder_config_version"] == v08["bound_curriculum_version"] == "0.8"
+    a, b = copy.deepcopy(v07), copy.deepcopy(v08)
+    for d in (a, b):
+        d.pop("ladder_config_version"), d.pop("bound_curriculum_version")
+        d["artifact_events"]["rung_policy"].pop("worked_example_flag", None)
+        r = _row(d)
+        r["detail"] = ["template_id", "result_label"]
+        r.pop("result_label_map", None)
+        r["never_show"] = ["anything_not_in_the_allow_list"]
+    assert a == b  # nothing outside the declared allowances differs
+
+
+def test_v06_to_v08_still_checks_the_v07_addition_only_once(v06: dict, v08: dict) -> None:
+    assert diff_ladder(v08, v06) == []  # the v0.7 id plus the v0.8 allowances, still nothing undeclared
+
+
+@pytest.mark.parametrize(
+    "mutate, needle",
+    [
+        (lambda d: d["artifact_events"]["rung_policy"].update(extra_flag=True), "undeclared keys ['extra_flag']"),
+        (
+            lambda d: d["artifact_events"]["rung_policy"]["student_acting_modes_allowed_at_rungs"].append(4),
+            "student_acting_modes_allowed_at_rungs",
+        ),
+        (lambda d: d["artifact_events"]["rung_policy"].pop("on_violation"), "on_violation"),
+        (lambda d: d["artifact_events"].update(new_key=1), "undeclared key new_key"),
+        (lambda d: d["artifact_events"]["forbidden_fields"].remove("answer"), "forbidden_fields"),
+        (lambda d: d["artifact_events"]["kind_values"].append("hint"), "kind_values"),
+        (lambda d: _row(d).update(detail=["template_id", "result_label", "attempt_n"]), "detail must change"),
+        (lambda d: _row(d).update(detail=["template_id", "result"]), "detail must change"),
+        (lambda d: _row(d)["never_show"].append("template_id"), "never_show gained undeclared items ['template_id']"),
+        (lambda d: _row(d)["never_show"].remove("mc_id"), "never_show"),
+        (lambda d: _row(d)["never_show"].remove("anything_not_in_the_allow_list"), "never_show lost"),
+        (lambda d: _row(d).update(extra_key=1), "undeclared keys ['extra_key']"),
+        (lambda d: _row(d).update(from_events=["artifact_event"]), "from_events changed"),
+        (lambda d: d["teacher_view_row_types"]["rows"][0].update(from_events=["x"]), "rows[problem_start] changed"),
+        (lambda d: d["teacher_view_row_types"]["rows"].pop(0), "added, removed or reordered"),
+        (lambda d: d["teacher_view_row_types"]["rows"].reverse(), "reordered or retyped"),
+        (lambda d: d["teacher_view_row_types"].update(artifact_row_cap={"max_artifact_rows_per_problem": 9}), "artifact_row_cap"),
+        (lambda d: d["teacher_view_row_types"].update(new_top=1), "undeclared key new_top"),
+        (lambda d: d["teacher_view_row_types"]["not_rows"].remove("signal"), "not_rows"),
+    ],
+)
+def test_v08_undeclared_variations_fail(v07: dict, v08: dict, mutate, needle: str) -> None:
+    bad = copy.deepcopy(v08)
+    mutate(bad)
+    errs = diff_ladder(bad, v07)
+    assert any(needle in e for e in errs), (needle, errs)
+
+
+def test_worked_example_flag_must_not_become_a_blanket_exemption(v07: dict, v08: dict) -> None:
+    bad = copy.deepcopy(v08)
+    bad["artifact_events"]["result_values"] = ["correct"]  # a sibling of rung_policy: still compared
+    assert any("result_values" in e for e in diff_ladder(bad, v07))
+    bad = copy.deepcopy(v08)
+    bad["artifact_events"]["field_rules"]["attempt_n"] = "x"
+    assert any("field_rules" in e for e in diff_ladder(bad, v07))
