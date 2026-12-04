@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from amt.curriculum.loader import Curriculum
 from amt.tutor.events import make_event, record
 from amt.tutor.mastery import CHECK, MAIN, counted_closed_problems
+from amt.tutor.results import is_non_final, is_wrong
 from amt.tutor.script import ScenarioBook, Step
 from amt.tutor.signals import SignalEngine, SignalRules, TurnResult
 from amt.tutor.state import LADDER, WORKED_EXAMPLE, TutorState
@@ -29,7 +30,6 @@ FULL_SOLUTION_SIGNAL = "full_solution_shown"
 CHECK_WRONG_FIRST_SIGNAL = (
     "check_wrong_first_answer"  # v0.7 (D-S3-03): exit 3 -> 1 on a wrong first check answer
 )
-CHECK_WRONG_RESULTS = frozenset({"incorrect", "fail"})
 CHECK_EXIT_SIGNALS = (
     "help_request",
     "negative_reply",
@@ -137,14 +137,17 @@ class TutorAgent:
         names = {e["event"] for e in step.expect}
         was_after_solution = state.after_solution
         old = 3 if was_after_solution else state.rung  # after a full solution the log is already at 3 (3b)
-        state.after_solution = False
+        # A non-final check outcome (partial/none) at rung 3 keeps the post-solution state; the first correct or incorrect
+        # answer, or a signal exit, decides the exit (6b, D-S6-01).
+        keeps_state = was_after_solution and step.rung_after == 3 and self._non_final_check(step)
+        state.after_solution = keeps_state
         new_problem = {"problem_started", "problem_closed"} <= names  # a close then a start: a boundary
         for e in step.expect:
             if e["event"] == "problem_started":
                 self._start_problem(state, persona_id, e, first=False)
                 continue
             if e["event"] == "followup_result":
-                state.followup_pending = e.get("result") == "fail"
+                state.followup_pending = is_wrong(e.get("result"))
             if e["event"] == "problem_closed":
                 e = self._close_problem(state, e)
             record(state.events, e)
@@ -183,11 +186,16 @@ class TutorAgent:
         for sid in CHECK_EXIT_SIGNALS:
             if any(e["event"] == "signal" and e.get("signal_id") == sid for e in step.expect):
                 return sid
-        if any(
-            e["event"] == "check_question" and e.get("result") in CHECK_WRONG_RESULTS for e in step.expect
-        ):
+        if any(e["event"] == "check_question" and is_wrong(e.get("result")) for e in step.expect):
             return CHECK_WRONG_FIRST_SIGNAL
         return DE_ESCALATION_SIGNAL
+
+    @staticmethod
+    def _non_final_check(step: Step) -> bool:
+        """True when the step's check outcome is partial/none and no student signal leaves state 3 in the same step."""
+        checks = [e for e in step.expect if e["event"] == "check_question"]
+        left = any(e["event"] == "signal" and e.get("signal_id") in CHECK_EXIT_SIGNALS for e in step.expect)
+        return bool(checks) and not left and all(is_non_final(e.get("result")) for e in checks)
 
     @staticmethod
     def _logged(step: Step, old: int, new: int) -> bool:
