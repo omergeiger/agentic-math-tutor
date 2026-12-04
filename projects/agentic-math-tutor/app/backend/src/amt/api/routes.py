@@ -121,6 +121,7 @@ def create_session(body: CreateSession, request: Request, response: Response) ->
     if pid is not None:
         opening = _agent(request).open(s.tutor, pid, s.grade, s.track, s.lang)
     else:
+        s.tutor.grade, s.tutor.track = s.grade, s.track
         opening = provider.opening(s.lang)
     log_event("session_created", grade=s.grade, track=s.track, lang=s.lang, scripted_persona=pid is not None)
     return SessionOut(
@@ -155,6 +156,9 @@ async def turn(sid: str, body: TurnIn, request: Request) -> StreamingResponse:
     agent = _agent(request)
 
     async def default_stream() -> AsyncIterator[bytes]:
+        agent.observe(
+            session.tutor, body.text, body.trigger == "idle"
+        )  # coded signal events only; text discarded
         async for tok in provider.stream_reply(index, body.lang):
             yield _sse("token", {"t": tok})
 

@@ -57,6 +57,21 @@ class TutorAgent:
         """Classify one typed turn (section 10), update counters, log signal events. The text is discarded here."""
         return self.engine(state.track).on_text(state, text, expected)
 
+    def observe(
+        self, state: TutorState, text: str, idle: bool, expected: tuple[str, ...] = ()
+    ) -> TurnResult | None:
+        """Signals for a live (unscripted) session turn; the text is classified and discarded. A scripted persona session
+        never comes here: its signal events are in the script, so the engine would log them twice.
+        With no expected answer a bare answer cannot be marked wrong, so it is not counted (only help or negative replies are)."""
+        eng = self.engine(state.track)
+        if idle:  # the client sends the check-in after its own threshold; it reports no timestamp
+            eng.on_idle(state, eng.long_pause_s)
+            return None
+        if not expected and eng.classify(text)[0] == "answer_attempt":
+            eng.end_pause(state)
+            return TurnResult("answer_attempt", None, False)
+        return eng.on_text(state, text, expected)
+
     def knows(self, persona_id: str) -> bool:
         return self._book.has(persona_id)
 

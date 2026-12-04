@@ -1,4 +1,4 @@
-# Synthetic Student Personas v0.3 (v0.2 content; trigger ids and roles aligned with ladder config 0.6, machine-readable form `curriculum/v0.6/personas.yaml`)
+# Synthetic Student Personas v0.3 (v0.2 content; trigger ids and roles aligned with ladder config 0.6, machine-readable form `curriculum/v0.7/personas.yaml`)
 
 All personas are fictional and synthetic. Names are invented labels; none models a real or identifiable student. Used for the demo, the teacher view and pedagogical evals. Aligned with `curriculum/v0.2/skill-map.yaml`, `misconceptions.md` and `escalation-ladder.md`. No student audio or real data is involved.
 
@@ -44,3 +44,7 @@ Each persona is scripted as: opening problem, wrong answers (matching the primar
 ## v0.6 alignment (cycle 21)
 
 No persona, skill, grade, track or outcome changed. The machine-readable file `curriculum/v0.6/personas.yaml` now expects the v0.6 transition reasons and roles (`escalation-ladder.md` section 6a): P05 logs 2 to 3 `wrong_streak` (stepping stone), 4 to 3 `full_solution_shown` in the turn the solution is shown, and 3 to 1 `unaided_correct_step` when the check is answered; P08 logs 1 to 2 `followup_fail` after the first failed follow-up, and its last turn closes a role `check` item (guided close, no second check, not a mastery problem). Every other `problem_closed` has role `main`. P03 and P09-style `help_request` text and the `negative_reply` entries come from `student_text_signals` (section 10); the personas' typed utterances are the synthetic test inputs.
+
+## v0.7 alignment (cycle 22)
+
+No persona, skill, grade, track, script or outcome changed; `curriculum/v0.7/personas.yaml` is the v0.6 file with version fields set to 0.7. P05 answers its check correctly (3 to 1 `unaided_correct_step`), so the new reason `check_wrong_first_answer` (`escalation-ladder.md` section 6a) is not exercised by any persona; QA covers it with a mock scenario (suggested: P05 variant with a wrong first check answer, expect 3 to 1 `check_wrong_first_answer`, then rung 1 on the check). The v0.7 file is the machine-readable source.

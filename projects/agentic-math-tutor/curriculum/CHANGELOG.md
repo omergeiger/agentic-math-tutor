@@ -2,6 +2,15 @@
 
 Rules: released versions are never edited in place. Changes go into a new `curriculum/vX.Y/` directory and are logged here, including yearly MoE emphasis/pacing updates.
 
+## v0.7 - 2026-12-04 (draft)
+
+Cycle 22 (QA Slice 3 gate defect D-S3-03). Created `v0.7/` by copying v0.6 (all files, version fields set to "0.7"); v0.6 is untouched. Nothing is released.
+
+- Ladder config 0.7 (`bound_curriculum_version: "0.7"`): every threshold, rule and event field unchanged. Adds ONE id to `transition_reasons.engine_derived`: `check_wrong_first_answer` (rung 3 to 1 when the first answer to the check posed after a full solution is wrong). The exit from state 3 is now exactly `unaided_correct_step` (correct) or `check_wrong_first_answer` (wrong); the check continues at rung 1, never rung 4. D4 (worked-example mode, `followup_fail` 1 to 2) and D9 (3a/3b, check required after every solve and full solution) are unchanged.
+- Skill map, glossary (177 terms, 0 verified), misconceptions, demo subset, problems, personas: content unchanged, version fields only.
+- Docs: `docs/pedagogy/escalation-ladder.md` v0.5 (version note, sections 3, 6a, 8); `docs/pedagogy/personas.md` v0.7 alignment note (no persona change).
+- Not done: app and tests pinned to v0.6 until the developer and QA move them; a persona scenario that exercises the new id; teacher verification of any term.
+
 ## v0.6 - 2026-12-04 (draft)
 
 Cycle 21 (QA Slice 2 gate defects D-S2-03, 04, 05, 12, 13, 14 and the Slice 3 spec for D-S2-09). Created `v0.6/` by copying v0.5 (all files, version fields set to "0.6"); v0.5 is untouched and still served by the app (pinned). Nothing is released. Skill map, misconceptions, demo subset and problem bank: no content change.

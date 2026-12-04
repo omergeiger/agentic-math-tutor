@@ -191,6 +191,10 @@ class SignalEngine:
         self._rules, self._allow = rules, allow
         self._checker: AnswerChecker = checker or SimpleAnswerChecker()
 
+    @property
+    def long_pause_s(self) -> float:
+        return float(self._rules.long_pause_s)
+
     # ---- classification (pure: no state) ----------------------------------------------------------------------------
     def classify(self, text: str, expected: Sequence[str] = ()) -> tuple[str, AnswerResult]:
         """First match wins: answer_attempt, help_request, negative_reply, other (section 10.2)."""

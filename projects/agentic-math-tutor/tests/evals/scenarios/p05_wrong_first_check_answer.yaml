@@ -1,0 +1,23 @@
+# P05 variant (QA cycle 22, D-S3-03): the first answer to the check after the full solution is WRONG.
+# SPEC ONLY. Not replayable until the app is bumped to curriculum v0.7 and the tutor uses check_wrong_first_answer (next cycle).
+# Baseline: curriculum/v0.7/personas.yaml P05 up to the turn where rung 4 full_solution_shown (4 to 3) is logged; then diverge.
+id: P05-V1
+base_persona: P05
+curriculum_version: "0.7"
+diverges_after: "rung_transition from 4 to 3 trigger full_solution_shown, and the check question is posed"
+turns:
+  - seq: A
+    student: {kind: answer_attempt, correct: false}     # a wrong first answer to the check (typed or artifact answer_submitted incorrect)
+    expect:
+      - {event: check_question, fields: {result: incorrect, attempt_number: 1}}
+      - {event: rung_transition, fields: {from: 3, to: 1, trigger_signal_ids: [check_wrong_first_answer]}}
+      - {event: signal, fields: {signal_id: wrong_streak, counter_value: 1}}   # counted, but does not by itself escalate (threshold 2)
+  - seq: B
+    student: {kind: answer_attempt, correct: true}      # second attempt at rung 1
+    expect:
+      - {event: check_question, fields: {result: correct, attempt_number: 2}}
+assertions:
+  - no rung_transition to 4 on the check (never rung 4 on the check)
+  - exactly one rung_transition with trigger check_wrong_first_answer (once per check)
+  - no unaided_correct_step transition on this check (exclusive exit)
+  - no student content in any event; event fields within the ladder logging allow-list
