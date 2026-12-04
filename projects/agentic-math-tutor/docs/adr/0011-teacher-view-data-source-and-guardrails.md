@@ -10,7 +10,7 @@ Related: US-10, US-19, US-15, AC-10.4, AC-10.5, AC-13.1, AC-18.4, AC-19.1 to AC-
 - The demo view reads synthetic persona sessions, plus a free try typed by an adult presenter (ADR-0008). Real-class use is out of scope (OQ-07 answered a); any design for real classes is an Open Question for the human (minors-privacy rule 4).
 - The view must exist while a session is in progress or completed and must not exist after it ended (AC-19.6), with no per-session record kept after the end (PR-3).
 - NFR-5 and D-11 ask for guardrails around what the product shows and handles about a minor's input. For the teacher view this means: nothing a student typed or said may reach a teacher screen, and nothing in the view may single out a person.
-- The ladder config v0.4 already carries the event allow-list (`logging.events`), the row types (`teacher_view_row_types`) and the artifact `forbidden_fields`.
+- The ladder config v0.5 already carries the event allow-list (`logging.events`), the row types (`teacher_view_row_types`) and the artifact `forbidden_fields`.
 
 ## Options considered
 ### Option A: View model built on request from the in-memory event record and the curriculum (chosen)

@@ -59,6 +59,23 @@ export function TutorChat({ api, initialLang = "he" }: Props) {
     void start();
   }, [start]);
 
+  // D-S1-02 / OQ-24: leaving the page ends the session, so warn while the conversation has started. The browser shows its own
+  // generic text (custom text is ignored), which is why there is no string-table entry. Nothing is read from the content.
+  const activeRef = useRef(false);
+  activeRef.current =
+    session !== null &&
+    (phase === "chat" || phase === "confirm-end") &&
+    (input.trim() !== "" || messages.some((m) => m.role === "student"));
+  useEffect(() => {
+    const onBeforeUnload = (ev: BeforeUnloadEvent) => {
+      if (!activeRef.current) return;
+      ev.preventDefault();
+      ev.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
+
   // reload or tab close counts as "ended" (ADR-0003)
   useEffect(() => {
     const onHide = () => {
@@ -79,21 +96,33 @@ export function TutorChat({ api, initialLang = "he" }: Props) {
     async (text: string, turnLang: Lang) => {
       const s = sessionRef.current;
       if (!s) return;
-      const id = nextId.current++;
+      const created: number[] = []; // every bubble or divider this turn added, dropped together on failure
+      let current: number | null = null; // the bubble tokens are streaming into, null until the next token
       setPending(true);
       setRetry(null);
-      let started = false;
       try {
-        for await (const tok of api.streamTurn(s.sessionId, text, turnLang)) {
-          if (!started) {
-            started = true;
-            setMessages((m) => [...m, { id, role: "tutor", text: tok, lang: turnLang }]);
+        for await (const part of api.streamTurn(s.sessionId, text, turnLang)) {
+          if (typeof part !== "string") {
+            if (part.marker === "message") current = null;
+            else {
+              const did = nextId.current++;
+              created.push(did);
+              setMessages((m) => [...m, { id: did, role: "divider", text: "", lang: turnLang }]);
+            }
+            continue;
+          }
+          if (current === null) {
+            const id = nextId.current++;
+            current = id;
+            created.push(id);
+            setMessages((m) => [...m, { id, role: "tutor", text: part, lang: turnLang }]);
           } else {
-            setMessages((m) => m.map((x) => (x.id === id ? { ...x, text: x.text + tok } : x)));
+            const id = current;
+            setMessages((m) => m.map((x) => (x.id === id ? { ...x, text: x.text + part } : x)));
           }
         }
       } catch (e) {
-        setMessages((m) => m.filter((x) => x.id !== id)); // drop the partial reply; the student's message stays
+        setMessages((m) => m.filter((x) => !created.includes(x.id))); // drop the partial reply; the student's message stays
         if (e instanceof SessionGoneError) setPhase("ended");
         else setRetry({ text, lang: turnLang });
       } finally {
@@ -169,6 +198,13 @@ export function TutorChat({ api, initialLang = "he" }: Props) {
         </button>
       </header>
 
+      {session && (
+        <div className="disclosure" data-testid="ai-disclosure">
+          <p>{L("aiDisclosure")}</p>
+          {session.scripted && <p data-testid="ai-disclosure-scripted">{L("aiDisclosureScripted")}</p>}
+        </div>
+      )}
+
       {retry ? (
         <div className="banner" role="alert" data-testid="error-banner">
           <span>{L("errorBanner")}</span>
@@ -190,13 +226,19 @@ export function TutorChat({ api, initialLang = "he" }: Props) {
       ) : (
         <div className="messages" ref={listRef} role="log" aria-live="polite">
           <div className="messages-inner">
-            {messages.map((m) => (
-              <MessageBubble
-                key={m.id}
-                message={m}
-                who={L(m.role === "tutor" ? "tutorLabel" : "studentLabel")}
-              />
-            ))}
+            {messages.map((m) =>
+              m.role === "divider" ? (
+                <div key={m.id} className="check-divider" role="separator" data-testid="check-divider">
+                  {L("checkDividerLabel")}
+                </div>
+              ) : (
+                <MessageBubble
+                  key={m.id}
+                  message={m}
+                  who={L(m.role === "tutor" ? "tutorLabel" : "studentLabel")}
+                />
+              ),
+            )}
             {pending && (
               <div className="thinking" role="status" data-testid="thinking">
                 {L("thinking")}

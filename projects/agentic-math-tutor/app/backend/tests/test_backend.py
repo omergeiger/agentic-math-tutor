@@ -108,9 +108,10 @@ def test_no_message_content_in_logs_or_session_state(caplog: pytest.LogCaptureFi
     assert SECRET not in caplog.text
     assert SECRET not in r.text
     assert "turn" in caplog.text  # events are logged, content is not
-    session_fields = {"id", "grade", "track", "lang", "last_seen", "turns", "ended"}
+    session_fields = {"id", "grade", "track", "lang", "last_seen", "turns", "ended", "persona_id", "tutor"}
     s = app.state.store.create(8, "standard", "he")
     assert set(vars(s)) == session_fields  # no transcript or text field exists
+    assert set(vars(s.tutor)) == {"rung", "mode", "cursor", "check_pending", "problem_seq", "events"}
 
 
 def test_store_ttl_and_random_ids() -> None:
@@ -139,6 +140,11 @@ def test_config_locks() -> None:
             load_config(env)
     with pytest.raises(ConfigError):
         check_locks(replace(Config(), host="192.168.1.5"))
+    for env in ({"WEB_CONCURRENCY": "2"}, {"WEB_CONCURRENCY": "many"}):
+        with pytest.raises(ConfigError):
+            load_config(env)
+    assert load_config({"WEB_CONCURRENCY": "1"}).workers == 1
+    assert load_config({}).curriculum_version == "0.5"
     assert load_config({"AMT_PORT": "9000", "AMT_MOCK_DELAY_MS": "0"}).port == 9000
 
 
@@ -154,8 +160,9 @@ def test_log_event_allow_list() -> None:
 
 
 def test_curriculum_loader(tmp_path: Path) -> None:
-    cur = Curriculum(CFG.curriculum_dir)
-    assert cur.version == pick_version(CFG.curriculum_dir, None)
+    cur = Curriculum(CFG.curriculum_dir, CFG.curriculum_version)
+    assert cur.version == "0.5"  # pinned (D-S1-07), not the highest directory
+    assert pick_version(CFG.curriculum_dir, None) >= cur.version
     assert cur.term("equation", "en") == "equation"
     with pytest.raises(CurriculumError):
         cur.term("made-up", "he")

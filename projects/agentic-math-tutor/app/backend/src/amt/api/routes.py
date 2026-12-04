@@ -6,17 +6,20 @@ content reaches a log (access log is disabled at startup; handlers log only type
 
 from __future__ import annotations
 
+import copy
 import json
 from collections.abc import AsyncIterator
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from amt.curriculum.loader import Curriculum
 from amt.llm.base import LLMProvider
 from amt.privacy.logging_filter import log_event
-from amt.session.store import SessionStore
+from amt.session.store import Session, SessionStore
+from amt.tutor.agent import TutorAgent
 
 router = APIRouter(prefix="/api")
 
@@ -26,9 +29,12 @@ Track = Literal["basic", "standard", "advanced"]
 
 class CreateSession(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    grade: Literal[7, 8, 9] = 8
-    track: Track = "standard"
-    lang: Lang = "he"
+    grade: Literal[7, 8, 9] | None = None  # defaults: 8, standard, he; a persona fixes all three
+    track: Track | None = None
+    lang: Lang | None = None
+    persona_id: str | None = Field(
+        default=None, pattern=r"^[A-Za-z0-9_-]{1,16}$"
+    )  # synthetic persona script id
 
 
 class SessionOut(BaseModel):
@@ -38,12 +44,20 @@ class SessionOut(BaseModel):
     lang: str
     scripted: bool
     opening: str
+    persona_id: str | None = None
 
 
 class TurnIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    text: str = Field(max_length=2000)
+    text: str = Field(default="", max_length=2000)
     lang: Lang
+    trigger: Literal["idle"] | None = None  # a client-side long-pause check-in carries no student text
+
+    @model_validator(mode="after")
+    def _text_unless_idle(self) -> TurnIn:
+        if self.trigger is None and not self.text.strip():
+            raise ValueError("text required")
+        return self
 
 
 def _store(request: Request) -> SessionStore:
@@ -56,6 +70,16 @@ def _provider(request: Request) -> LLMProvider:
     return provider
 
 
+def _agent(request: Request) -> TutorAgent:
+    agent: TutorAgent = request.app.state.agent
+    return agent
+
+
+def _curriculum(request: Request) -> Curriculum:
+    cur: Curriculum = request.app.state.curriculum
+    return cur
+
+
 def _sse(event: str, data: dict[str, str]) -> bytes:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
 
@@ -65,19 +89,58 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@router.get("/personas")
+def personas(request: Request) -> Response:
+    """Synthetic demo personas that have a script (labels are invented first names, no real student)."""
+    cur, agent = _curriculum(request), _agent(request)
+    rows = [
+        {"id": p.id, "label": p.label, "grade": p.grade, "track": p.track, "lang": p.language}
+        for p in cur.personas.values()
+        if agent.knows(p.id)
+    ]
+    return JSONResponse({"personas": rows}, headers={"Cache-Control": "no-store"})
+
+
 @router.post("/sessions", response_model=SessionOut)
-def create_session(body: CreateSession, request: Request) -> SessionOut:
-    s = _store(request).create(body.grade, body.track, body.lang)
+def create_session(body: CreateSession, request: Request, response: Response) -> SessionOut:
+    response.headers["Cache-Control"] = (
+        "no-store"  # the body holds the session id and the opening problem (D-S1-04)
+    )
     provider = _provider(request)
-    log_event("session_created", grade=s.grade, track=s.track, lang=s.lang)
+    grade: int = body.grade or 8
+    track: str = body.track or "standard"
+    lang: str = body.lang or "he"
+    pid = body.persona_id
+    if pid is not None:
+        agent = _agent(request)
+        if not agent.knows(pid):
+            raise HTTPException(status_code=422, detail="unknown_persona")
+        p = _curriculum(request).personas[pid]
+        grade, track, lang = p.grade, p.track, body.lang or p.language
+    s = _store(request).create(grade, track, lang, pid)
+    if pid is not None:
+        opening = _agent(request).open(s.tutor, pid, s.grade, s.track, s.lang)
+    else:
+        opening = provider.opening(s.lang)
+    log_event("session_created", grade=s.grade, track=s.track, lang=s.lang, scripted_persona=pid is not None)
     return SessionOut(
         session_id=s.id,
         grade=s.grade,
         track=s.track,
         lang=s.lang,
         scripted=provider.is_scripted,
-        opening=provider.opening(s.lang),
+        opening=opening,
+        persona_id=pid,
     )
+
+
+@router.get("/sessions/{sid}/events")
+def session_events(sid: str, request: Request) -> Response:
+    """Coded tutor events of this session (names and coded fields only, never message text). Feeds the teacher view later."""
+    session = _store(request).get(sid)
+    if session is None:
+        raise HTTPException(status_code=410, detail="session_gone")
+    return JSONResponse({"events": session.tutor.events}, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/sessions/{sid}/turns")
@@ -89,11 +152,37 @@ async def turn(sid: str, body: TurnIn, request: Request) -> StreamingResponse:
     session.turns += 1
     provider = _provider(request)
     log_event("turn", n=session.turns, lang=body.lang)  # the student's text is never logged or stored
+    agent = _agent(request)
+
+    async def default_stream() -> AsyncIterator[bytes]:
+        async for tok in provider.stream_reply(index, body.lang):
+            yield _sse("token", {"t": tok})
+
+    async def persona_stream(s: Session, persona_id: str) -> AsyncIterator[bytes]:
+        before = copy.deepcopy(
+            s.tutor
+        )  # a failed turn must not advance the script, so a retry gets the same reply
+        try:
+            out = agent.respond(s.tutor, persona_id, body.lang, idle=body.trigger == "idle")
+            if out is None:
+                if body.trigger != "idle":
+                    yield _sse("scripted_end", {})  # the persona's script is over; nothing is invented
+                return
+            for m in out:
+                if m.divider_before:
+                    yield _sse("divider", {"key": "checkDividerLabel"})
+                yield _sse("message_start", {"kind": m.kind})
+                async for tok in provider.stream_text(m.text):
+                    yield _sse("token", {"t": tok})
+        except Exception:
+            s.tutor = before
+            raise
 
     async def body_stream() -> AsyncIterator[bytes]:
         try:
-            async for tok in provider.stream_reply(index, body.lang):
-                yield _sse("token", {"t": tok})
+            source = persona_stream(session, session.persona_id) if session.persona_id else default_stream()
+            async for chunk in source:
+                yield chunk
             yield _sse("done", {})
         except Exception:  # noqa: BLE001 - surface a content-free error event, never exception text
             log_event("provider_error")

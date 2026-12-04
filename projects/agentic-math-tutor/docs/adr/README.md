@@ -5,8 +5,8 @@
 | 0001 | Technology stack (S1: Python FastAPI + TypeScript React/Vite) | Accepted |
 | 0002 | Agent topology, deterministic orchestrator and LLM provider abstraction with mock | Accepted (human, 2026-12-04) |
 | 0003 | Student model and privacy (session-scoped, no PII, no audio, anonymized aggregates) | Proposed (demo design accepted 2026-12-04; pending OQ-06 legal review) |
-| 0004 | Curriculum storage, validation and version selection (Amendments 1-2: ladder config versioned per curriculum; v0.4 blocks and checks) | Accepted |
-| 0005 | RTL/LTR and math rendering (segmenter, KaTeX, isolates, fixture spike) | Accepted (human, 2026-12-04) |
+| 0004 | Curriculum storage, validation and version selection (Amendments 1-3: ladder config versioned per curriculum; v0.4 blocks and checks; v0.5 is the active reference) | Accepted |
+| 0005 | RTL/LTR and math rendering (segmenter, KaTeX, isolates, fixture spike; Amendment 1: symmetric student-language rule) | Accepted (human, 2026-12-04) |
 | 0006 | Voice pipeline (push-to-talk, free Hebrew ASR candidates, spike gate, live voice out of MVP; Amendment 1: voice is Next for the MVP build) | Accepted (human, 2026-12-04) |
 | 0007 | Artifact template library (SVG/React templates, parameters-only insertion, content-free events; Amendment 1: event names, reason codes, `reveals_method`; Amendment 2: Q-E closed, OQ-31) | Accepted (human, 2026-12-04) |
 | 0008 | Hosting and deployment (local run, offline mock fallback, real model only for the free try) | Accepted (human, 2026-12-04) |

@@ -34,7 +34,7 @@ def _snapshot(*dirs: Path) -> dict[str, float]:
 
 @pytest.fixture()
 def client() -> TestClient:
-    return TestClient(create_app(load_config({"AMT_MOCK_DELAY_MS": "0", "AMT_CURRICULUM_VERSION": "0.4"})))
+    return TestClient(create_app(load_config({"AMT_MOCK_DELAY_MS": "0", "AMT_CURRICULUM_VERSION": "0.5"})))
 
 
 def _run_session(c: TestClient, lang: str = "he") -> tuple[str, str]:
@@ -81,7 +81,9 @@ def test_store_holds_no_content_and_is_empty_after_end(client: TestClient) -> No
     assert r.status_code == 410
     # while alive, a session object has only coarse attributes
     s = store.create(8, "standard", "he")
-    assert set(vars(s)) == {"id", "grade", "track", "lang", "last_seen", "turns", "ended"}
+    assert set(vars(s)) == {
+        "id", "grade", "track", "lang", "last_seen", "turns", "ended", "persona_id", "tutor"
+    }
 
 
 def test_session_ids_random_unique_not_reused(client: TestClient) -> None:
@@ -154,8 +156,8 @@ def test_validation_error_does_not_log_content(client: TestClient, caplog: pytes
     assert "SENTINEL" in r.text
 
 
-def test_workers_check_is_absent() -> None:
-    """ADR-0003 says the demo build refuses to start with more than one worker (config check). Documented gap."""
-    import amt.config as cfg
-
-    assert not hasattr(cfg, "workers") and "workers" not in Config.__dataclass_fields__
+def test_workers_check_is_present() -> None:
+    """ADR-0003: the demo build refuses more than one worker (D-S1-01 closed in build cycle 3)."""
+    assert "workers" in Config.__dataclass_fields__
+    with pytest.raises(ConfigError):
+        load_config({"WEB_CONCURRENCY": "4"})

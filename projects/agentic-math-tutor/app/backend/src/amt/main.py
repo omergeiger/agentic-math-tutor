@@ -8,11 +8,13 @@ from collections.abc import Callable
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from amt.api.loopback import LoopbackOnly
 from amt.api.routes import router
 from amt.config import Config, load_config
 from amt.curriculum.loader import Curriculum
 from amt.llm.mock import MockProvider
 from amt.session.store import SessionStore
+from amt.tutor.agent import TutorAgent
 
 
 def create_app(config: Config | None = None, clock: Callable[[], float] = time.monotonic) -> FastAPI:
@@ -28,7 +30,11 @@ def create_app(config: Config | None = None, clock: Callable[[], float] = time.m
     curriculum = Curriculum(cfg.curriculum_dir, cfg.curriculum_version)
     app.state.config = cfg
     app.state.store = SessionStore(cfg.session_ttl_s, clock)
-    app.state.provider = MockProvider(curriculum, cfg.data_dir / "mock_replies.yaml", cfg.mock_delay_ms)
+    provider = MockProvider(curriculum, cfg.data_dir / "mock_replies.yaml", cfg.mock_delay_ms)
+    app.state.curriculum = curriculum
+    app.state.provider = provider
+    app.state.agent = TutorAgent(provider.scenarios, curriculum)
+    app.add_middleware(LoopbackOnly)
     app.include_router(router)
     if cfg.frontend_dist.is_dir():
         app.mount("/", StaticFiles(directory=cfg.frontend_dist, html=True), name="spa")

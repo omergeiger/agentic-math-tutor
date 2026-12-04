@@ -15,9 +15,13 @@ export interface SessionInfo {
 export class ProviderError extends Error {}
 export class SessionGoneError extends Error {}
 
+/** Structure markers in a turn stream: a new tutor bubble starts, or the C-9 check divider is shown. Never carries text. */
+export type TurnMarker = { marker: "message" } | { marker: "divider" };
+export type TurnPart = string | TurnMarker;
+
 export interface TutorApi {
-  createSession(p: { grade: 7 | 8 | 9; track: Track; lang: Lang }): Promise<SessionInfo>;
-  streamTurn(sessionId: string, text: string, lang: Lang): AsyncGenerator<string>;
+  createSession(p: { grade: 7 | 8 | 9; track: Track; lang: Lang; personaId?: string }): Promise<SessionInfo>;
+  streamTurn(sessionId: string, text: string, lang: Lang): AsyncGenerator<TurnPart>;
   endSession(sessionId: string): Promise<void>;
 }
 
@@ -32,7 +36,8 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
     });
   return {
     async createSession(p) {
-      const r = await post("/api/sessions", p);
+      const { personaId, ...rest } = p;
+      const r = await post("/api/sessions", personaId ? { ...rest, persona_id: personaId } : rest);
       if (!r.ok) throw new ProviderError("create_failed");
       const j = (await r.json()) as {
         session_id: string;
@@ -62,6 +67,8 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
       if (!r.ok || !r.body) throw new ProviderError("http");
       for await (const e of readSse(r.body)) {
         if (e.event === "token") yield (JSON.parse(e.data) as { t: string }).t;
+        else if (e.event === "message_start") yield { marker: "message" };
+        else if (e.event === "divider") yield { marker: "divider" };
         else if (e.event === "error") throw new ProviderError("provider");
         else if (e.event === "done") return;
       }

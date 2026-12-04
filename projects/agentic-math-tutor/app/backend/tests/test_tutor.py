@@ -1,0 +1,521 @@
+"""Tutor agent on the scripted mock: persona selection, multi-message steps, {item:} resolution, C-9 divider, D9, D4, events."""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+from dataclasses import replace
+from typing import Any
+
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+
+from amt.api.loopback import LoopbackOnly
+from amt.config import Config
+from amt.curriculum.loader import Curriculum, CurriculumError
+from amt.main import create_app
+from amt.tutor.events import MAX_EVENTS_PER_SESSION, EventError, make_event, record
+from amt.tutor.script import ScenarioBook, ScriptError
+
+CFG = replace(Config(), mock_delay_ms=0)
+SECRET = "SECRETSTUDENTTEXT-asdf"
+PERSONAS = [f"P0{i}" for i in range(1, 10)]
+
+
+@pytest.fixture(scope="module")
+def cur() -> Curriculum:
+    return Curriculum(CFG.curriculum_dir, CFG.curriculum_version)
+
+
+@pytest.fixture(scope="module")
+def doc() -> dict[str, Any]:
+    d = yaml.safe_load((CFG.data_dir / "mock_replies.yaml").read_text(encoding="utf-8"))
+    assert isinstance(d, dict)
+    return d
+
+
+@pytest.fixture
+def client() -> TestClient:
+    return TestClient(create_app(CFG))
+
+
+def sse(text: str) -> list[tuple[str, dict[str, Any]]]:
+    out = []
+    for block in text.strip().split("\n\n"):
+        if not block:
+            continue
+        lines = block.split("\n")
+        out.append((lines[0].removeprefix("event: "), json.loads(lines[1].removeprefix("data: "))))
+    return out
+
+
+def bubbles(events: list[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Fold a turn's SSE events into [{'kind', 'text', 'divider_before'}]."""
+    out: list[dict[str, Any]] = []
+    divider = False
+    for name, data in events:
+        if name == "divider":
+            divider = True
+        elif name == "message_start":
+            out.append({"kind": data["kind"], "text": "", "divider_before": divider})
+            divider = False
+        elif name == "token":
+            out[-1]["text"] += data["t"]
+    return out
+
+
+def start(client: TestClient, persona: str, **kw: Any) -> str:
+    r = client.post("/api/sessions", json={"persona_id": persona, **kw})
+    assert r.status_code == 200, r.text
+    return str(r.json()["session_id"])
+
+
+def turn(
+    client: TestClient, sid: str, lang: str = "he", text: str = "x=1", **kw: Any
+) -> list[tuple[str, dict[str, Any]]]:
+    r = client.post(f"/api/sessions/{sid}/turns", json={"text": text, "lang": lang, **kw})
+    assert r.status_code == 200
+    ev = sse(r.text)
+    assert ev[-1][0] in {"done", "error"}
+    return ev
+
+
+def events_of(client: TestClient, sid: str) -> list[dict[str, Any]]:
+    return list(client.get(f"/api/sessions/{sid}/events").json()["events"])
+
+
+# ---- Part A: bind, cache header ------------------------------------------------------------------------------------------
+def test_remote_clients_are_refused_even_if_bound_wide() -> None:
+    remote = TestClient(create_app(CFG), client=("203.0.113.9", 5555))
+    assert remote.get("/api/health").status_code == 403
+    assert TestClient(create_app(CFG), client=("127.0.0.1", 5555)).get("/api/health").status_code == 200
+    assert TestClient(create_app(CFG), client=("::1", 5555)).get("/api/health").status_code == 200
+
+
+@pytest.mark.anyio
+async def test_loopback_middleware_closes_remote_websockets_and_passes_lifespan() -> None:
+    sent: list[dict[str, Any]] = []
+    called: list[str] = []
+
+    async def inner(scope: Any, receive: Any, send: Any) -> None:
+        called.append(scope["type"])
+
+    async def receive() -> dict[str, Any]:
+        return {}
+
+    async def send(m: dict[str, Any]) -> None:
+        sent.append(m)
+
+    mw = LoopbackOnly(inner)
+    await mw({"type": "websocket", "client": ("198.51.100.1", 1)}, receive, send)
+    assert sent == [{"type": "websocket.close", "code": 1008}] and called == []
+    await mw({"type": "lifespan"}, receive, send)
+    await mw({"type": "http", "client": None}, receive, send)
+    assert called == ["lifespan"]
+
+
+def test_launcher_refuses_arguments_and_unsafe_config(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import amt.__main__ as launcher
+
+    assert launcher.main(["--host", "0.0.0.0"]) == 2  # noqa: S104 - proves a command line cannot widen the bind
+    monkeypatch.setenv("AMT_HOST", "0.0.0.0")  # noqa: S104
+    assert launcher.main([]) == 2
+    monkeypatch.delenv("AMT_HOST")
+    monkeypatch.setenv("WEB_CONCURRENCY", "3")
+    assert launcher.main([]) == 2
+    assert "refusing to start" in capsys.readouterr().out
+
+
+def test_launcher_passes_only_locked_values_to_uvicorn(monkeypatch: pytest.MonkeyPatch) -> None:
+    import amt.__main__ as launcher
+
+    seen: dict[str, Any] = {}
+    monkeypatch.setattr(launcher.uvicorn, "run", lambda app, **kw: seen.update(kw))
+    monkeypatch.delenv("AMT_HOST", raising=False)
+    monkeypatch.delenv("WEB_CONCURRENCY", raising=False)
+    assert launcher.main([]) == 0
+    assert seen == {"host": "127.0.0.1", "port": 8000, "workers": 1, "access_log": False}
+
+
+def test_session_create_is_not_cacheable(client: TestClient) -> None:
+    r = client.post("/api/sessions", json={})
+    assert r.headers["cache-control"] == "no-store"
+    assert client.post("/api/sessions", json={"persona_id": "P01"}).headers["cache-control"] == "no-store"
+
+
+# ---- scripts ---------------------------------------------------------------------------------------------------------------
+def test_all_nine_persona_scripts_load_and_resolve_in_both_languages(
+    cur: Curriculum, doc: dict[str, Any]
+) -> None:
+    book = ScenarioBook(doc, cur)
+    assert book.persona_ids() == PERSONAS
+    for pid in PERSONAS:
+        for lang in ("he", "en"):
+            assert "{item:" not in book.opening(pid, lang)
+            n = 1
+            while (step := book.step(pid, n, lang)) is not None:
+                for m in step.messages:
+                    assert not re.search(r"\{(term|item|problem)", m.text)
+                    assert not re.search(r"\brung\b|MC-", m.text, re.I)
+                    if m.kind == "check_question":  # the divider is the only cue (wireframe review C-9)
+                        assert not re.search(r"\bcheck\b|\btest\b|בדיקה|מבחן", m.text, re.I)
+                n += 1
+            assert n > 3
+
+
+def test_item_placeholders_resolve_from_bank_and_persona_inline_items(
+    cur: Curriculum, doc: dict[str, Any]
+) -> None:
+    book = ScenarioBook(doc, cur)
+    # P01 step 2 check question is the persona's inline item; P08 step 1 uses a bank item.
+    assert "$x + 4 = 9$" in book.step("P01", 2, "en").messages[-1].text  # type: ignore[union-attr]
+    assert book.step("P08", 1, "he").messages[0].text.count("$") >= 4  # type: ignore[union-attr]
+    assert cur.item_statement("prob-rt-c5", "en") in book.step("P08", 1, "en").messages[0].text  # type: ignore[union-attr]
+    with pytest.raises(CurriculumError):
+        cur.item_statement("pinline-p01-check", "en")  # persona items are not global
+    with pytest.raises(CurriculumError):
+        cur.persona_opening("P99", "he")
+
+
+def mutated(doc: dict[str, Any], fn: Any) -> dict[str, Any]:
+    d = copy.deepcopy(doc)
+    fn(d)
+    return d
+
+
+def sc(d: dict[str, Any], pid: str) -> dict[str, Any]:
+    return next(s for s in d["scenarios"] if s["persona_id"] == pid)
+
+
+@pytest.mark.parametrize(
+    ("persona", "edit", "needle"),
+    [
+        ("P01", lambda s: s["steps"][1]["messages"].pop(), "check question"),  # D9 3b missing after success
+        (
+            "P05",
+            lambda s: s["steps"][7]["messages"].pop(),
+            "check question",
+        ),  # no check after the full solution
+        ("P07", lambda s: s["steps"][0]["messages"].pop(), "check question"),  # D4 follow-up is the check
+        (
+            "P01",
+            lambda s: s["steps"][1]["messages"].append(dict(s["steps"][1]["messages"][0])),
+            "last message",
+        ),
+        ("P01", lambda s: s["steps"][0].update(rung_after=3), "skips the ladder"),
+        ("P01", lambda s: s["steps"][0].update(rung_after=9), "out of range"),
+        ("P03", lambda s: s["steps"][0]["messages"][0].update(kind="stepping_stone"), "rung 3"),
+        ("P01", lambda s: s["steps"][0]["messages"][0].update(kind="hint"), "unknown message kind"),
+        (
+            "P02",
+            lambda s: s["steps"][1]["messages"][0]["artifact"].update(mode="show_solution"),
+            "before rung 4",
+        ),
+        ("P01", lambda s: s["steps"][0]["messages"][0].update(he="{term:made-up}"), "made-up"),
+        ("P01", lambda s: s["steps"][1]["messages"][1].update(en="{item:nope}"), "nope"),
+    ],
+)
+def test_script_rules_are_enforced_at_load(
+    cur: Curriculum, doc: dict[str, Any], persona: str, edit: Any, needle: str
+) -> None:
+    bad = mutated(doc, lambda d: edit(sc(d, persona)))
+    with pytest.raises(ScriptError, match=needle):
+        ScenarioBook(bad, cur)
+
+
+def test_unknown_persona_scenario_is_refused(cur: Curriculum, doc: dict[str, Any]) -> None:
+    bad = mutated(doc, lambda d: sc(d, "P01").update(persona_id="P77"))
+    with pytest.raises(ScriptError, match="unknown persona"):
+        ScenarioBook(bad, cur)
+
+
+# ---- selection, multi-message, divider -------------------------------------------------------------------------------------
+def test_persona_selects_its_own_script_grade_track_and_language(client: TestClient) -> None:
+    r = client.post("/api/sessions", json={"persona_id": "P05"}).json()
+    assert (r["grade"], r["track"], r["lang"], r["persona_id"]) == (8, "standard", "en", "P05")
+    assert "x" in r["opening"] and "{" not in r["opening"]
+    r2 = client.post("/api/sessions", json={"persona_id": "P02"}).json()
+    assert (r2["grade"], r2["track"], r2["lang"]) == (7, "basic", "he")
+    assert r["opening"] != r2["opening"]
+    first = lambda pid, lang: bubbles(turn(client, start(client, pid, lang=lang), lang))[0]["text"]  # noqa: E731
+    assert first("P01", "en") != first("P02", "en")
+    assert first("P01", "he") != first("P01", "en")  # follows the turn language
+
+
+def test_without_a_persona_the_default_script_is_unchanged(client: TestClient) -> None:
+    sid = client.post("/api/sessions", json={"lang": "en"}).json()["session_id"]
+    ev = turn(client, sid, "en")
+    assert {e for e, _ in ev} == {"token", "done"}  # no message_start, no divider: single stream
+
+
+def test_unknown_or_malformed_persona_is_refused(client: TestClient) -> None:
+    assert client.post("/api/sessions", json={"persona_id": "P99"}).status_code == 422
+    assert client.post("/api/sessions", json={"persona_id": "../x"}).status_code == 422
+
+
+def test_personas_endpoint_lists_scripted_synthetic_personas(client: TestClient) -> None:
+    r = client.get("/api/personas")
+    assert r.headers["cache-control"] == "no-store"
+    rows = r.json()["personas"]
+    assert [p["id"] for p in rows] == PERSONAS
+    assert set(rows[0]) == {"id", "label", "grade", "track", "lang"}
+
+
+def test_multi_message_step_streams_bubbles_in_order_with_the_c9_divider(client: TestClient) -> None:
+    sid = start(client, "P01")
+    turn(client, sid)  # step 1
+    ev = turn(client, sid)  # step 2: acknowledgement, then the check question
+    names = [e for e, _ in ev]
+    assert names.count("message_start") == 2
+    assert names.index("divider") < names.index("message_start", names.index("divider"))
+    assert ev[names.index("divider")][1] == {"key": "checkDividerLabel"}
+    b = bubbles(ev)
+    assert [m["kind"] for m in b] == ["tutor", "check_question"]
+    assert [m["divider_before"] for m in b] == [False, True]
+    assert "$x + 4 = 9$" in b[1]["text"]  # {item:...} resolved from the persona's inline item
+    assert "7" in b[0]["text"]
+    # the divider is the only cue: no bubble says check or test
+    assert not re.search(r"בדיקה|מבחן|check|test", b[1]["text"], re.I)
+
+
+def test_divider_precedes_every_check_question_for_every_persona(client: TestClient) -> None:
+    for pid in PERSONAS:
+        sid = start(client, pid)
+        for _ in range(12):
+            ev = turn(client, sid)
+            if not [e for e, _ in ev if e == "message_start"]:
+                break
+            for i, (name, data) in enumerate(ev):
+                if name == "message_start" and data["kind"] == "check_question":
+                    assert ev[i - 1][0] == "divider", pid
+                elif name == "divider":
+                    assert ev[i + 1][1]["kind"] == "check_question", pid
+
+
+def test_streamed_text_has_no_internal_names(client: TestClient) -> None:
+    for pid in PERSONAS:
+        sid = start(client, pid)
+        for _ in range(12):
+            for m in bubbles(turn(client, sid)):
+                assert not re.search(r"\brung\b|MC-|signal_id|worked_example|escalat", m["text"], re.I), pid
+
+
+# ---- ladder: P05 (full ladder with stepping stone, rung 4, check) ----------------------------------------------------------
+def test_p05_walks_the_full_ladder_and_poses_the_check_after_the_full_solution(client: TestClient) -> None:
+    sid = start(client, "P05")
+    kinds, rungs = [], []
+    sess = client.app.state.store.get(sid)  # type: ignore[attr-defined]
+    for _ in range(9):
+        kinds.append([m["kind"] for m in bubbles(turn(client, sid, "en"))])
+        rungs.append(sess.tutor.rung)
+    assert rungs == [1, 2, 2, 2, 3, 2, 2, 4, 1]
+    assert kinds[4] == ["stepping_stone"]  # 3a
+    assert kinds[7] == ["tutor", "check_question"]  # full solution, then 3b
+    ev = events_of(client, sid)
+    transitions = [(e["from"], e["to"]) for e in ev if e["event"] == "rung_transition"]
+    assert (1, 2) in transitions and (2, 4) in transitions
+    assert [e for e in ev if e["event"] == "stepping_stone"]
+    assert {e["event"] for e in ev} >= {
+        "problem_started",
+        "rung_transition",
+        "artifact_shown",
+        "check_question",
+    }
+
+
+def test_no_final_answer_before_rung_four_in_p05(client: TestClient) -> None:
+    sid = start(client, "P05")
+    for n in range(1, 10):
+        text = " ".join(m["text"] for m in bubbles(turn(client, sid, "en")))
+        if n < 8:
+            assert not re.search(r"x\s*<\s*-\s*3", text), n
+        if n == 8:
+            assert re.search(r"x\s*<\s*-\s*3", text)
+
+
+def test_check_after_success_state_tracks_the_pending_check(client: TestClient) -> None:
+    sid = start(client, "P01")
+    sess = client.app.state.store.get(sid)  # type: ignore[attr-defined]
+    turn(client, sid)
+    assert sess.tutor.check_pending is False
+    turn(client, sid)  # solved alone: the check question was posed
+    assert sess.tutor.check_pending is True
+    turn(client, sid)  # the student answers it
+    assert sess.tutor.check_pending is False
+
+
+# ---- D4 worked-example mode --------------------------------------------------------------------------------------------------
+def test_worked_example_mode_p07_stays_in_mode_with_the_followup_as_the_check(client: TestClient) -> None:
+    sid = start(client, "P07")
+    sess = client.app.state.store.get(sid)  # type: ignore[attr-defined]
+    b = bubbles(turn(client, sid))
+    assert sess.tutor.mode == "worked_example"
+    assert [m["kind"] for m in b] == ["tutor", "check_question"] and b[1]["divider_before"]
+    assert "$$" in b[0]["text"] and "{" not in b[0]["text"]  # a solved example of a different problem
+    turn(client, sid)
+    assert sess.tutor.mode == "worked_example"
+    names = [e["event"] for e in events_of(client, sid)]
+    assert "mode_switch" in names and "worked_example_shown" in names and "followup_result" in names
+
+
+def test_worked_example_mode_p08_returns_to_the_ladder_after_two_failed_followups(client: TestClient) -> None:
+    sid = start(client, "P08")
+    sess = client.app.state.store.get(sid)  # type: ignore[attr-defined]
+    turn(client, sid)
+    turn(client, sid)
+    assert sess.tutor.mode == "worked_example"
+    assert sess.tutor.rung == 2
+    b = bubbles(turn(client, sid))
+    assert sess.tutor.mode == "ladder" and sess.tutor.rung == 2  # mode_return, guided step, one message
+    assert [m["kind"] for m in b] == ["tutor"]
+    assert "mode_return" in [e["event"] for e in events_of(client, sid)]
+
+
+def test_p03_help_request_never_reaches_rung_four(client: TestClient) -> None:
+    sid = start(client, "P03")
+    sess = client.app.state.store.get(sid)  # type: ignore[attr-defined]
+    seen = []
+    turn(client, sid)
+    turn(client, sid, trigger="idle", text="")  # long pause check-in
+    seen.append(sess.tutor.rung)
+    turn(client, sid)  # the help request
+    seen.append(sess.tutor.rung)
+    assert seen == [1, 2]
+
+
+# ---- idle trigger, script end, retry --------------------------------------------------------------------------------------------
+def test_idle_check_in_is_served_only_when_due_and_a_normal_turn_skips_it(client: TestClient) -> None:
+    sid = start(client, "P03")
+    sess = client.app.state.store.get(sid)  # type: ignore[attr-defined]
+    assert [e for e, _ in turn(client, sid, trigger="idle", text="")] == [
+        "done"
+    ]  # not due: nothing said, cursor kept
+    assert sess.tutor.cursor == 1
+    turn(client, sid)
+    check_in = bubbles(turn(client, sid, trigger="idle", text=""))
+    assert len(check_in) == 1 and sess.tutor.cursor == 3
+    # a second session where the student answers instead of waiting: the idle step is skipped, not replayed
+    sid2 = start(client, "P03")
+    s2 = client.app.state.store.get(sid2)  # type: ignore[attr-defined]
+    turn(client, sid2)
+    b = bubbles(turn(client, sid2))
+    assert s2.tutor.cursor == 4 and b[0]["text"] != check_in[0]["text"]
+
+
+def test_text_is_required_unless_idle(client: TestClient) -> None:
+    sid = start(client, "P01")
+    assert client.post(f"/api/sessions/{sid}/turns", json={"text": "  ", "lang": "he"}).status_code == 422
+    assert client.post(f"/api/sessions/{sid}/turns", json={"lang": "he"}).status_code == 422
+    assert client.post(f"/api/sessions/{sid}/turns", json={"lang": "he", "trigger": "nap"}).status_code == 422
+
+
+def test_script_end_is_reported_without_inventing_content(client: TestClient) -> None:
+    sid = start(client, "P01")
+    for _ in range(3):
+        turn(client, sid)
+    ev = turn(client, sid)
+    assert [e for e, _ in ev] == ["scripted_end", "done"]
+
+
+def test_a_failed_turn_does_not_advance_the_script(client: TestClient) -> None:
+    sid = start(client, "P01")
+    sess = client.app.state.store.get(sid)  # type: ignore[attr-defined]
+    provider = client.app.state.provider  # type: ignore[attr-defined]
+    good = provider.stream_text
+
+    async def boom(text: str):  # type: ignore[no-untyped-def]
+        raise RuntimeError(SECRET)
+        yield ""
+
+    provider.stream_text = boom
+    ev = turn(client, sid)
+    assert ev[-1] == ("error", {"key": "provider_error"})
+    assert sess.tutor.cursor == 1 and sess.tutor.events[-1]["event"] == "problem_started"
+    provider.stream_text = good
+    assert turn(client, sid)[-1][0] == "done" and sess.tutor.cursor == 2  # the retry gets the same step
+
+
+# ---- events carry no content ------------------------------------------------------------------------------------------------------
+def test_events_are_allow_listed_and_coded(client: TestClient, cur: Curriculum) -> None:
+    allow = cur.event_allow_list
+    for pid in PERSONAS:
+        sid = start(client, pid)
+        for _ in range(12):
+            turn(client, sid, text=SECRET)
+        ev = events_of(client, sid)
+        assert ev[0]["event"] == "problem_started" and ev[0]["problem_seq"] == 1
+        for e in ev:
+            assert e["event"] in allow
+            assert set(e) - {"event"} <= allow[e["event"]]
+            assert SECRET not in json.dumps(e)
+            for v in e.values():
+                assert not (isinstance(v, str) and re.search(r"\s", v))
+
+
+def test_student_text_reaches_neither_events_nor_session_state(client: TestClient) -> None:
+    sid = start(client, "P02")
+    sess = client.app.state.store.get(sid)  # type: ignore[attr-defined]
+    for _ in range(4):
+        r = client.post(f"/api/sessions/{sid}/turns", json={"text": SECRET, "lang": "he"})
+        assert SECRET not in r.text
+    assert SECRET not in repr(vars(sess)) and SECRET not in json.dumps(events_of(client, sid))
+
+
+def test_event_rules_reject_free_text_and_unknown_names(cur: Curriculum) -> None:
+    allow = cur.event_allow_list
+    assert make_event(allow, "signal", {"signal_id": "wrong_streak", "counter_value": 2}) == {
+        "event": "signal",
+        "signal_id": "wrong_streak",
+        "counter_value": 2,
+    }
+    assert make_event(
+        allow, "rung_transition", {"from": 1, "to": 2, "trigger_signal_ids_include": ["help_request"]}
+    )["trigger_signal_ids"] == ["help_request"]
+    for bad in (
+        ("signal", {"signal_id": "my name is Dana"}),  # free text
+        ("signal", {"signal_id": "שלום"}),  # Hebrew text is not a coded token
+        ("signal", {"signal_id": "x" * 65}),
+        ("signal", {"message": "hi"}),  # field not on the allow-list
+        ("chat_message", {}),  # event not on the allow-list
+        ("signal", {"signal_id": {"nested": "x"}}),
+    ):
+        with pytest.raises(EventError):
+            make_event(allow, *bad)
+    assert make_event(allow, "preference_stated", {"preference_type": None}) == {
+        "event": "preference_stated",
+        "preference_type": None,
+    }
+
+
+def test_event_list_is_bounded() -> None:
+    events: list[dict[str, Any]] = []
+    for i in range(MAX_EVENTS_PER_SESSION + 25):
+        record(events, {"event": "signal", "counter_value": i})
+    assert (
+        len(events) == MAX_EVENTS_PER_SESSION and events[-1]["counter_value"] == MAX_EVENTS_PER_SESSION + 24
+    )
+
+
+def test_events_endpoint_requires_a_live_session(client: TestClient) -> None:
+    assert client.get("/api/sessions/" + "0" * 32 + "/events").status_code == 410
+    sid = start(client, "P01")
+    r = client.get(f"/api/sessions/{sid}/events")
+    assert r.headers["cache-control"] == "no-store"
+    client.post(f"/api/sessions/{sid}/end")
+    assert client.get(f"/api/sessions/{sid}/events").status_code == 410
+
+
+def test_no_content_in_logs_on_a_persona_session(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    import logging
+
+    with caplog.at_level(logging.DEBUG):
+        sid = start(client, "P01")
+        turn(client, sid, text=SECRET)
+        turn(client, sid, text=SECRET)
+    assert SECRET not in caplog.text and sid not in caplog.text.replace("/api/sessions/" + sid, "")

@@ -59,7 +59,7 @@ button:disabled {
 
 .chat {
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto auto 1fr auto;
   block-size: 100vh;
   block-size: 100dvh;
   max-inline-size: 100%;
@@ -114,6 +114,29 @@ button:disabled {
   gap: 12px;
   background: var(--danger-bg);
   color: var(--danger-fg);
+}
+.disclosure {
+  padding: 6px 16px;
+  background: var(--tutor-bg);
+  color: var(--fg);
+  font-size: 0.875rem;
+}
+.disclosure p {
+  margin: 0;
+}
+.check-divider {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--fg-muted);
+  font-size: 0.875rem;
+}
+.check-divider::before,
+.check-divider::after {
+  content: "";
+  flex: 1;
+  border-block-start: 1px solid var(--border);
 }
 .banner.info {
   background: var(--tutor-bg);

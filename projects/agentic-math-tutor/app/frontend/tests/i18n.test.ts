@@ -16,9 +16,16 @@ describe("string tables", () => {
   it("interpolates params", () =>
     expect(t("gradeTrack", "en", { grade: "8", track: "Standard" })).toBe("Grade 8 · Standard"));
   it("throws on a missing key", () => expect(() => t("nope" as never, "he")).toThrow());
-  it("marks itself as placeholder, not confirmed", () => {
-    expect(he._status).toMatch(/PLACEHOLDER/);
-    expect(en._status).toMatch(/PLACEHOLDER/);
+  it("marks itself as a draft table, not teacher-verified", () => {
+    expect(he._status).toMatch(/^DRAFT string table/);
+    expect(en._status).toMatch(/^DRAFT string table/);
+    expect(he._status).toMatch(/verified: false/);
+  });
+  it("carries the human-confirmed AI disclosure strings in both languages", () => {
+    for (const k of ["aiDisclosure", "aiDisclosureScripted"] as const) {
+      expect(he[k].length).toBeGreaterThan(20);
+      expect(en[k].length).toBeGreaterThan(20);
+    }
   });
   it("chrome strings contain no glossary Hebrew math term typed by hand", () => {
     const hebrewTerms = Object.values(TERMS)

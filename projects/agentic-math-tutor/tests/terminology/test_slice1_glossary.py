@@ -17,17 +17,18 @@ from amt.llm.mock import MockProvider
 
 ROOT = Path(__file__).resolve().parents[2]
 HEB = re.compile(r"[֐-׿][֐-׿\"'\-]*")
-# Hebrew math vocabulary that is NOT in the v0.4 glossary but appears in student-facing text (reported, see report D-S1-03).
-KNOWN_UNLISTED_MATH_WORDS = {"אגפים", "לבודד", "מחסרים"}
+# Hebrew math vocabulary that is NOT in the glossary but appears in student-facing text. D-S1-03 closed in build cycle 3: empty.
+# (Words checked so far: אגפים, לבודד, מחסרים. The default script no longer types them.)
+CHECKED_WORDS = {"אגפים", "לבודד", "מחסרים"}
 
 
 def _cur() -> Curriculum:
-    return Curriculum(ROOT / "curriculum", "0.4")  # pinned: v0.5 is being authored in parallel
+    return Curriculum(ROOT / "curriculum", "0.5")  # pinned to the served curriculum version
 
 
-def test_glossary_is_v04_168_terms_all_unverified() -> None:
-    doc = yaml.safe_load((ROOT / "curriculum" / "v0.4" / "glossary.yaml").read_text(encoding="utf-8"))
-    assert len(doc["terms"]) == 168
+def test_glossary_is_v05_170_terms_all_unverified() -> None:
+    doc = yaml.safe_load((ROOT / "curriculum" / "v0.5" / "glossary.yaml").read_text(encoding="utf-8"))
+    assert len(doc["terms"]) == 170
     assert sum(1 for t in doc["terms"] if t["verified"]) == 0  # agents never flip verified
 
 
@@ -44,7 +45,7 @@ def test_every_term_placeholder_in_scripts_and_ui_resolves() -> None:
 
 
 def test_forbidden_variants_never_shown() -> None:
-    cur_doc = yaml.safe_load((ROOT / "curriculum" / "v0.4" / "glossary.yaml").read_text(encoding="utf-8"))
+    cur_doc = yaml.safe_load((ROOT / "curriculum" / "v0.5" / "glossary.yaml").read_text(encoding="utf-8"))
     forb = [v for t in cur_doc["terms"] for v in (t.get("forbidden_variants") or [])]
     shown = " ".join(
         [
@@ -52,7 +53,7 @@ def test_forbidden_variants_never_shown() -> None:
             (ROOT / "app" / "frontend" / "src" / "i18n" / "he.json").read_text(encoding="utf-8"),
         ]
     )
-    assert not [v for v in forb if v in shown]  # list is empty in v0.4: vacuous, recorded as a gap in the report
+    assert not [v for v in forb if v in shown]  # list is empty in v0.5: vacuous, recorded as a gap in the report
 
 
 def test_rendered_hebrew_math_vocabulary_is_in_glossary_or_reported() -> None:
@@ -65,13 +66,11 @@ def test_rendered_hebrew_math_vocabulary_is_in_glossary_or_reported() -> None:
         s = re.sub(r"\$\$.*?\$\$|\$.*?\$", " ", s, flags=re.S)
         words |= set(HEB.findall(s))
     # Hebrew prefixes (ה, ל, ו, ...) attach to words, so match by substring on the stem
-    unlisted_math = {k for k in KNOWN_UNLISTED_MATH_WORDS if any(k.lstrip("הלוב") in w or k in w for w in words)}
+    unlisted_math = {k for k in CHECKED_WORDS if any(k.lstrip("הלוב") in w or k in w for w in words)}
     # the mechanism works for terms: those from the glossary are present verbatim
     assert "אי-שוויון" in rendered[0] and "ציר המספרים" in rendered[0]
     assert "ציר המספרים" in glossary_text
-    # DEFECT D-S1-03: math words typed inline, not in the glossary
-    assert unlisted_math == KNOWN_UNLISTED_MATH_WORDS, f"scripts changed, re-audit: {unlisted_math}"
-    assert not any(w in glossary_text for w in unlisted_math)
+    assert unlisted_math == set(), f"math words typed inline instead of {{term:id}}: {unlisted_math}"
 
 
 def test_no_curriculum_hardcoded_in_backend_or_frontend_code() -> None:

@@ -10,6 +10,8 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from amt.tutor.state import TutorState
+
 LANGS = {"he", "en"}
 TRACKS = {"basic", "standard", "advanced"}
 
@@ -23,6 +25,8 @@ class Session:
     last_seen: float
     turns: int = 0
     ended: bool = field(default=False)
+    persona_id: str | None = None  # synthetic demo persona (a script id such as P05), never a real student
+    tutor: TutorState = field(default_factory=TutorState)  # ladder position and coded events, no text
 
 
 class SessionStore:
@@ -31,10 +35,12 @@ class SessionStore:
         self._clock = clock
         self._sessions: dict[str, Session] = {}
 
-    def create(self, grade: int, track: str, lang: str) -> Session:
+    def create(self, grade: int, track: str, lang: str, persona_id: str | None = None) -> Session:
         self._sweep()
         sid = secrets.token_hex(16)
-        s = Session(id=sid, grade=grade, track=track, lang=lang, last_seen=self._clock())
+        s = Session(
+            id=sid, grade=grade, track=track, lang=lang, last_seen=self._clock(), persona_id=persona_id
+        )
         self._sessions[sid] = s
         return s
 

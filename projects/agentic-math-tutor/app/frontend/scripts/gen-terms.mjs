@@ -1,21 +1,15 @@
 // Generates src/i18n/terms.generated.ts from curriculum/vX.Y/glossary.yaml (ADR-0005 rule 6).
 // Hebrew math terms exist in the SPA only through this file; nothing is typed by hand.
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const curriculum = join(here, "..", "..", "..", "curriculum");
-const versions = readdirSync(curriculum, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && /^v\d+\.\d+$/.test(d.name))
-  .map((d) => d.name.slice(1))
-  .sort((a, b) => {
-    const [a1, a2] = a.split(".").map(Number);
-    const [b1, b2] = b.split(".").map(Number);
-    return a1 - b1 || a2 - b2;
-  });
-const wanted = process.env.AMT_CURRICULUM_VERSION || versions[versions.length - 1];
+// D-S1-07: pinned, never "highest directory". Keep in step with PINNED_CURRICULUM_VERSION in backend config.py.
+const PINNED = "0.5";
+const wanted = process.env.AMT_CURRICULUM_VERSION || PINNED;
 const doc = parse(readFileSync(join(curriculum, `v${wanted}`, "glossary.yaml"), "utf8"));
 const terms = {};
 for (const t of doc.terms) {

@@ -75,3 +75,6 @@ Rendering is client-side and touches message text only in memory. No data is sto
 
 ## Cost impact
 None. KaTeX (MIT) and Heebo (OFL) are free. No Open Question needed.
+
+## Amendment 1 (2026-12-04, cycle 19): student-language rule is symmetric (confirmed)
+Clarifies the wording of section 1, "Direction and language"; the Decision is unchanged. The rule for the `lang` and `dir` of a student bubble is symmetric: count the letters outside math spans; more than half Hebrew gives `lang="he"` and `dir="rtl"`; more than half Latin gives `lang="en"` and `dir="ltr"`; otherwise (a tie, or no letters, for example a bare `2x+3=7`) the session language applies. Hebrew typed into an English session is therefore rendered RTL, and English typed into a Hebrew session LTR. Tutor messages keep the session language stamp. This confirms the implementation recorded in `tests/reports/r1-rendering-spike.md` (item 3); the one-sided wording in section 1 is read as this rule. Existing bubbles keep their `dir` on a language switch (AC-17.2). Test: the rendering fixtures include a Hebrew message in an English session, an English message in a Hebrew session and a math-only message.

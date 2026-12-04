@@ -90,6 +90,38 @@ describe("httpApi", () => {
     expect(toks).toEqual(["a", "b"]);
     expect((f.mock.calls[0] as unknown as [string])[0]).toBe("/api/sessions/s/turns");
   });
+  it("yields structure markers for multi-message turns and sends the persona id", async () => {
+    const f = vi.fn(async (_u: string, init?: RequestInit) =>
+      init?.body && String(init.body).includes("persona_id")
+        ? Response.json({
+            session_id: "p",
+            grade: 8,
+            track: "standard",
+            lang: "en",
+            scripted: true,
+            opening: "o",
+          })
+        : new Response(
+            streamOf([
+              'event: message_start\ndata: {"kind":"tutor"}\n\nevent: token\ndata: {"t":"a"}\n\n',
+              'event: divider\ndata: {"key":"checkDividerLabel"}\n\nevent: message_start\ndata: {"kind":"check_question"}\n\n',
+              'event: token\ndata: {"t":"b"}\n\nevent: done\ndata: {}\n\n',
+            ]),
+          ),
+    );
+    const api = httpApi(f as unknown as typeof fetch);
+    await api.createSession({ grade: 8, track: "standard", lang: "en", personaId: "P05" });
+    expect(JSON.parse(String((f.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toMatchObject({
+      persona_id: "P05",
+    });
+    expect(await collect(api.streamTurn("s", "x", "en"))).toEqual([
+      { marker: "message" },
+      "a",
+      { marker: "divider" },
+      { marker: "message" },
+      "b",
+    ]);
+  });
   it("maps an error event, 410, HTTP failure and network failure to typed errors without content", async () => {
     const api = (f: unknown) => httpApi(f as typeof fetch);
     await expect(

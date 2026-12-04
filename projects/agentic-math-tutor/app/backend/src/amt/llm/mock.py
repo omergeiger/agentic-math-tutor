@@ -15,6 +15,7 @@ from typing import Any
 import yaml
 
 from amt.curriculum.loader import Curriculum
+from amt.tutor.script import ScenarioBook
 
 _TERM = re.compile(r"\{term:([a-z0-9-]+)\}")
 
@@ -32,6 +33,7 @@ class MockProvider:
         self._delay = delay_ms / 1000
         doc: dict[str, Any] = yaml.safe_load(script_path.read_text(encoding="utf-8"))
         self._doc = doc
+        self.scenarios = ScenarioBook(doc, curriculum)  # persona scripts, validated at startup
 
     def _fill(self, template: str, lang: str) -> str:
         return _TERM.sub(lambda m: self._cur.term(m.group(1), lang), template)
@@ -44,8 +46,11 @@ class MockProvider:
         replies: list[str] = self._doc["replies"][lang]
         return self._fill(replies[turn_index % len(replies)], lang)
 
-    async def stream_reply(self, turn_index: int, lang: str) -> AsyncIterator[str]:
-        for tok in tokenize(self.reply(turn_index, lang)):
+    async def stream_text(self, text: str) -> AsyncIterator[str]:
+        for tok in tokenize(text):
             if self._delay:
                 await asyncio.sleep(self._delay)
             yield tok
+
+    def stream_reply(self, turn_index: int, lang: str) -> AsyncIterator[str]:
+        return self.stream_text(self.reply(turn_index, lang))

@@ -70,3 +70,6 @@ Touches off-device transfer of typed content, the one egress path in the product
 
 ## Cost impact
 Paid service: the Anthropic API, capped at $30 for the whole demo period with an $8 reserve (OQ-01 answered 2026-12-01). The mock provider remains the default so cost is zero unless the gate above is passed.
+
+## Amendment 1 (2026-12-04, cycle 19): Q-AI-DISCLOSURE confirmed
+The human confirmed the AI-disclosure wording as written (Q-AI-DISCLOSURE, 2026-12-04, `human_directives.md`): UI strings `aiDisclosure` and `aiDisclosureScripted` in `app/frontend/src/i18n/he.json` and `en.json`, `verified: human` in `strings.meta.json`. The student chat shows the disclosure notice (W2, W3 in `docs/ui/wireframes.md`), and the scripted variant when the mock provider answers. This supports T5 (use by minors) as a product safeguard but does not close it: T1-T5 and the legal review (OQ-06) stay with the human, and the Status of this ADR is unchanged (Proposed, pending Q-TERMS).

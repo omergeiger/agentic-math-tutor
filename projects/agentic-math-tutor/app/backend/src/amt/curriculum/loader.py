@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -48,12 +49,76 @@ class Term:
     en: str
 
 
+@dataclass(frozen=True)
+class Persona:
+    id: str
+    label: str
+    grade: int
+    track: str
+    language: str
+    skill_id: str
+    opening: dict[str, str]  # {"ref": bank item id} or {"inline": persona item id}
+
+
 class Curriculum:
     def __init__(self, root: Path, version: str | None = None) -> None:
         self.version = pick_version(root, version)
         self._dir = root / f"v{self.version}"
         doc = _load(self._dir / "glossary.yaml")
         self.terms: dict[str, Term] = {t["id"]: Term(t["id"], t["he"], t["en"]) for t in doc["terms"]}
+
+    @cached_property
+    def _personas_doc(self) -> list[dict[str, Any]]:
+        doc = _load(self._dir / "personas.yaml")
+        return list(doc["personas"])
+
+    @cached_property
+    def personas(self) -> dict[str, Persona]:
+        return {
+            p["id"]: Persona(
+                id=p["id"],
+                label=p["label"],
+                grade=int(p["grade"]),
+                track=p["track"],
+                language=p["language"],
+                skill_id=p["skill_id"],
+                opening=dict(p["scenario"]["opening"]),
+            )
+            for p in self._personas_doc
+        }
+
+    @cached_property
+    def _bank(self) -> dict[str, dict[str, Any]]:
+        out: dict[str, dict[str, Any]] = {}
+        for f in sorted((self._dir / "problems").glob("*.yaml")):
+            for item in _load(f)["problems"]:
+                out[item["id"]] = item
+        return out
+
+    def item_statement(self, item_id: str, lang: str, persona_id: str | None = None) -> str:
+        """Statement of a bank item, or of a persona's inline item (persona items win). Never invented."""
+        if persona_id is not None:
+            for p in self._personas_doc:
+                if p["id"] == persona_id:
+                    for it in p.get("inline_problems", []):
+                        if it["id"] == item_id:
+                            return str(it["statement"][lang])
+        item = self._bank.get(item_id)
+        if item is None:
+            raise CurriculumError(f"unknown item id: {item_id}")
+        return str(item["statement"][lang])
+
+    def persona_opening(self, persona_id: str, lang: str) -> str:
+        p = self.personas.get(persona_id)
+        if p is None:
+            raise CurriculumError(f"unknown persona id: {persona_id}")
+        return self.item_statement(p.opening.get("ref") or p.opening["inline"], lang, persona_id)
+
+    @cached_property
+    def event_allow_list(self) -> dict[str, frozenset[str]]:
+        """Event names and their coded field names, from ladder-config `logging.events` (no content fields exist)."""
+        doc = _load(self._dir / "ladder-config.yaml")
+        return {name: frozenset(fields) for name, fields in doc["logging"]["events"].items()}
 
     def term(self, term_id: str, lang: str) -> str:
         t = self.terms.get(term_id)

@@ -1,6 +1,6 @@
 # Agentic Math Tutor - Low-fidelity wireframes
 
-Version: 0.3 (cycle 15: voice control position, W7 and W15 changes from the learning-designer review; W12-W16 added in cycle 14; started cycle 13) · Date: 2026-12-01 · Owner: architect · Reviewer: learning-designer (teacher view and ladder flow, AC-22.5)
+Version: 0.4 (cycle 19: AI disclosure strip J in W2 and W3, W8 trial notice wording "שיחת ניסיון - שום מידע לא נשמר", "שיחה" and never "סשן" in Hebrew text, curriculum paths repointed to v0.5; v0.3, cycle 15: voice control position, W7 and W15 changes from the learning-designer review; W12-W16 added in cycle 14; started cycle 13) · Date: 2026-12-01 · Owner: architect · Reviewer: learning-designer (teacher view and ladder flow, AC-22.5)
 Directive: D11. Stories: US-16 to US-22 (`docs/PRD.md` section 5, "UI requirements"). Rules: `loop-plugin:hebrew-math-rtl`. Artifacts: `docs/adr/0007-artifact-template-library.md`. Rendering: `docs/adr/0005-rtl-and-math-rendering.md`. Voice: `docs/adr/0006-voice-pipeline-and-asr-spike.md`.
 
 ## How to read these wireframes
@@ -20,13 +20,13 @@ Directive: D11. Stories: US-16 to US-22 (`docs/PRD.md` section 5, "UI requiremen
 | ID | Screen / state | PRD screen | Status |
 | --- | --- | --- | --- |
 | W1 | Persona picker and session start (he) | UI-1 | Done v0.1 |
-| W2 | Student chat, Hebrew RTL, with number-line artifact, formula preview, thumbs | UI-2 | Done v0.3 (voice control moved to the end of the input row) |
-| W3 | Student chat, English LTR variant | UI-2, UI-4 | Done v0.1 |
+| W2 | Student chat, Hebrew RTL, with number-line artifact, formula preview, thumbs | UI-2 | Done v0.4 (v0.3: voice control moved to the end of the input row; v0.4: AI disclosure strip J) |
+| W3 | Student chat, English LTR variant | UI-2, UI-4 | Done v0.2 (AI disclosure strip J) |
 | W4 | Language and direction switch, before and after | UI-4 | Done v0.1 |
 | W5 | Voice input states (idle, recording, transcript confirm, unavailable) | UI-3 | Done v0.3 (nice-to-have, AC-09.5; not in the MVP build; design for later) |
 | W6 | Artifact states: function grapher in chat, artifact failure text fallback | UI-2, UI-6 | Done v0.1 |
 | W7 | Teacher view, completed session (summary, misconceptions, teaching path with ladder escalation) | UI-5 | Done v0.3 (review F-1 to F-6, F-8, F-9 applied; sample is P05) |
-| W8 | Teacher view, in-progress and ended states | UI-5, UI-8 | Done v0.1, awaiting learning-designer review |
+| W8 | Teacher view, in-progress and ended states | UI-5, UI-8 | Done v0.2 (free-try notice wording `trialNotice`, human-confirmed); learning-designer review applied |
 | W9 | Error and fallback states: provider error banner, scripted-mode indicator | UI-6 | Done v0.1 |
 | W10 | End session confirmation and return to the picker | UI-8 | Done v0.1 |
 | W11 | Projector legibility: layout grid and size proposals at 1280x720 | UI-7 | Done v0.1 (numbers are proposals for QA, D-10) |
@@ -85,6 +85,10 @@ Serves: UI-2, US-16 (AC-16.1, AC-16.2, AC-16.3, AC-16.4, AC-16.5), US-03 (AC-03.
 | <A> [סיום שיחה]        <B> [מדומה: מצב הדגמה]            <C> כיתה ח · רמה רגילה   [EN | עב] |
 |     end-session           scripted-mode badge (W9)         grade/track indicator   language |
 +--------------------------------------------------------------------------------------------+
+| <J> (i) זהו מורה וירטואלי המופעל על ידי בינה מלאכותית, לא אדם. הוא עלול לטעות, ולכן אם       |
+|     משהו לא נראה לכם הגיוני אפשר לשאול אותו שוב או לשאול מורה.                              |
+|     [מצב הדגמה בלבד: בגרסת ההדגמה הזאת התשובות כתובות מראש ואינן נוצרות בזמן אמת.]           |
++--------------------------------------------------------------------------------------------+
 |                                                    <D> message list (single column, centered|
 |                                                         ~ 860 px max, scrolls inside)       |
 |                                                                                            |
@@ -119,7 +123,7 @@ Serves: UI-2, US-16 (AC-16.1, AC-16.2, AC-16.3, AC-16.4, AC-16.5), US-03 (AC-03.
 +--------------------------------------------------------------------------------------------+
 ```
 
-Legend: A end-session (UI-8, W10); B scripted-mode badge, present only when the mock or scripted provider answers (AC-20.2); C grade and track indicator; D message list (scroll stays when an artifact appears, AC-16.2); formulas appear as isolated LTR units in bubbles and in the preview I (AC-03.1, AC-16.3); E the artifact container, inline at its message position (AC-16.2), fits the column without internal clipping (AC-21.3); F thumbs (AC-07.2); H voice control (nice-to-have, AC-09.5; not in the MVP build), at the end of the input row in the page direction (the left end in Hebrew RTL, the right end in English LTR): the primary row is always input then send, so the input and the send button sit in the same place whether voice exists or not and nothing shifts when it is absent; present only when `voice.enabled`, absent otherwise with no disabled placeholder (AC-16.1); I formula preview under the input.
+Legend: A end-session (UI-8, W10); B scripted-mode badge, present only when the mock or scripted provider answers (AC-20.2); C grade and track indicator; D message list (scroll stays when an artifact appears, AC-16.2); formulas appear as isolated LTR units in bubbles and in the preview I (AC-03.1, AC-16.3); E the artifact container, inline at its message position (AC-16.2), fits the column without internal clipping (AC-21.3); F thumbs (AC-07.2); H voice control (nice-to-have, AC-09.5; not in the MVP build), at the end of the input row in the page direction (the left end in Hebrew RTL, the right end in English LTR): the primary row is always input then send, so the input and the send button sit in the same place whether voice exists or not and nothing shifts when it is absent; present only when `voice.enabled`, absent otherwise with no disabled placeholder (AC-16.1); I formula preview under the input; J the AI disclosure notice (string keys `aiDisclosure`, shown always, and `aiDisclosureScripted`, the bracketed second line, shown only while the mock or scripted provider answers, the same condition as B). J is a persistent strip between the top bar and the message list: it states that the tutor is an AI and not a person and may make mistakes, uses plain text with no math, follows the page `dir` and `lang` (rule 1 of `hebrew-math-rtl`), cannot be dismissed in the demo, and holds a fixed string with no student text, counts or ids. Wording human-confirmed (Q-AI-DISCLOSURE, 2026-12-04; `verified: human`). If the banner W9a is also shown, J stays above it.
 Ladder path: not shown to the student (AC-16.5). The student sees only the tutor's behavior (here a rung 1 Socratic question). Misconception list: not shown to the student; it is a teacher view region (W7). Error banner position: a banner strip between the top bar and the message list (W9).
 Notes: (1) Bubble alignment in RTL: the tutor bubble is anchored to the right edge and the student bubble to the left, mirrored in W3; the proposal keeps tutor and student on opposite sides in both languages. (2) The artifact canvas shows ticks and the negative sign left to right in Hebrew, exactly as in W3. (3) The balancer and quiz use the same container E; the "check" control submits an `answer_submitted` event, not a chat message (ADR-0007). (4) While the tutor reply is pending, a thinking indicator appears in the message list within 200 ms (AC-16.4).
 
@@ -132,6 +136,11 @@ Serves: UI-2, UI-4, US-17 (AC-17.1, AC-17.3), US-16 (AC-16.1, AC-16.2, AC-16.3, 
 ```
 +--------------------------------------------------------------------------------------------+
 | <C> Grade 8 · Standard      <B> [Scripted demo mode]                     [EN | עב]  [End]  <A>|
++--------------------------------------------------------------------------------------------+
+| <J> (i) This is a virtual tutor powered by artificial intelligence, not a person. It can   |
+|     make mistakes, so if something does not look right, ask it again or ask a teacher.     |
+|     [Scripted mode only: In this demo version the replies are written in advance and are   |
+|     not generated live.]                                                                   |
 +--------------------------------------------------------------------------------------------+
 |  <D>                                                                                       |
 |  +-----------------------------------------------------+                                   |
@@ -163,7 +172,7 @@ Serves: UI-2, UI-4, US-17 (AC-17.1, AC-17.3), US-16 (AC-16.1, AC-16.2, AC-16.3, 
 +--------------------------------------------------------------------------------------------+
 ```
 
-Differences from W2 (AC-17.3): the bar and the input row are mirrored (end-session, switch and indicator swap sides; the whole row mirrors, with voice staying at the end of the row); tutor and student bubble sides swap; all `{{ ... }}` units and the canvas are identical to W2. Same regions A to I; same legend and the same rule that rung, signal and MC IDs do not appear (AC-16.5).
+Differences from W2 (AC-17.3): the bar and the input row are mirrored (end-session, switch and indicator swap sides; the whole row mirrors, with voice staying at the end of the row); tutor and student bubble sides swap; all `{{ ... }}` units and the canvas are identical to W2. Same regions A to J (J is the English `aiDisclosure` and `aiDisclosureScripted` text, same position and rules as W2); same legend and the same rule that rung, signal and MC IDs do not appear (AC-16.5).
 
 ---
 
@@ -322,7 +331,7 @@ Learning-designer review requested (see "Items for learning-designer review").
 ```
 
 Legend: formulas: none appear in the teacher view by design (no message content); a skill name or a catalog name is plain text; catalog IDs sit in `<bdi dir="ltr">` isolates (ADR-0005). Misconception list: region M. Ladder path (escalations, de-escalation, stepping stone, check, worked-example events): region P, rows 3, 5, 6, 7, 8 (AC-19.2). Rung names ("rung 1 to 2") are shown in teacher language from a string table, not as signal or event ids (AC-10.3, AC-10.5). Three labelled regions S, M, P with headings visible without scrolling at 1280x720; the table body of P scrolls inside its region if long; no horizontal overflow (AC-19.1, AC-21.1).
-Row types in P (`teacher_view_row_types` in the v0.4 ladder config): problem start, misconception detected, escalation (labelled "move to more support" in the string table, reason), de-escalation ("move to less support"), stepping stone (reason code, only when used), check question (result, attempt number, level easier or equal), problem closed (outcome, skill not secured), threshold adjustment (parameter, old to new, cause: track or stated preference; AC-07.5), worked-example event (preference stated, mode on, example shown, follow-up result, mode return), artifact interaction (template name, kind, result, attempt only, never values; collapses into one counted row after `artifact_row_cap` per problem; needs the PM's AC-19.2 patch). The version line shows the loaded curriculum and ladder config versions (now 0.4).
+Row types in P (`teacher_view_row_types` in the v0.5 ladder config): problem start, misconception detected, escalation (labelled "move to more support" in the string table, reason), de-escalation ("move to less support"), stepping stone (reason code, only when used), check question (result, attempt number, level easier or equal), problem closed (outcome, skill not secured), threshold adjustment (parameter, old to new, cause: track or stated preference; AC-07.5), worked-example event (preference stated, mode on, example shown, follow-up result, mode return), artifact interaction (template name, kind, result, attempt only, never values; collapses into one counted row after `artifact_row_cap` per problem; needs the PM's AC-19.2 patch). The version line shows the loaded curriculum and ladder config versions (now 0.4).
 
 ---
 
@@ -341,7 +350,7 @@ Serves: UI-5, UI-8, US-19 (AC-19.5, AC-19.6), US-13 (AC-13.1, AC-13.6), US-20 (A
 
 8b. in progress, some problems closed: regions S, M, P as in W7 with the label "בתהליך - אירועים עד כה"
     (same header as W7: persona sessions carry the "synthetic data" notice; a free try shows instead the chosen grade, track and
-    language and the notice "סשן ניסיון, ללא שמירה" (string key), never typed text; no session ID, no clock time, no counts across sessions)
+    language and the notice "שיחת ניסיון - שום מידע לא נשמר" (string `trialNotice`) (string key), never typed text; no session ID, no clock time, no counts across sessions)
 
 8c. ended session, requested by its former route (AC-19.6)
 +--------------------------------------------------------------------------------------------+
@@ -462,7 +471,7 @@ Serves: NFR-1 (mobile width), US-16 (AC-16.1, AC-16.2), US-08 (AC-08.1), US-21 (
 +---------------------------------+
 ```
 
-Legend: same regions as W2 (A end-session, B scripted badge, C grade and track, D message list, E artifact, F thumbs, H voice, I preview), stacked in one column; message bubbles use up to 90 percent of the width; the artifact never scrolls horizontally inside the page (it scales); the preview sits above the input row. Ladder path, misconception list and error banner: as in W2 and W9 (banner full width under the top bar). Teacher view on mobile is not wireframed (the presenter uses the laptop).
+Legend: same regions as W2 (J the AI disclosure strip sits under the top bar, full width, wrapping to as many lines as needed; A end-session, B scripted badge, C grade and track, D message list, E artifact, F thumbs, H voice, I preview), stacked in one column; message bubbles use up to 90 percent of the width; the artifact never scrolls horizontally inside the page (it scales); the preview sits above the input row. Ladder path, misconception list and error banner: as in W2 and W9 (banner full width under the top bar). Teacher view on mobile is not wireframed (the presenter uses the laptop).
 
 ---
 
@@ -657,14 +666,14 @@ Reviewer: learning-designer · Scope: teacher view (W7, W8) and student flow on 
 
 Reviewer: learning-designer · Date: 2026-12-02 · Cycle 14 · AC-22.5 · Skills applied: escalation-ladder, hebrew-math-rtl, minors-privacy · Directives checked: D4, D9, D11.
 Status: **accepted with changes**. The wireframes are the architect's and are not rewritten here; each change below is for the architect (wireframe v0.2), the PM (AC text) or the developer (string table and rendering). Hebrew strings proposed here are placeholders for the string table: `verified: false`, a teacher must confirm them (nothing is added to the glossary; see F-7).
-Data produced for this review: `curriculum/v0.4/ladder-config.yaml` (blocks `artifact_events`, `teacher_view_row_types`, `long_pause_rules`).
+Data produced for this review: `curriculum/v0.5/ladder-config.yaml` (blocks `artifact_events`, `teacher_view_row_types`, `long_pause_rules`).
 
 ### A. Must change (ladder correctness)
 
 - **F-1 (W7 row 8, "4 -> 1").** The sample path ends a rung 4 solution with "de-escalation 4 to 1". The ladder has no such transition: after rung 4 the state goes to rung 3 immediately (the check question), and the check starts a new problem cycle at rung 1 (`check_after_success.starts_at_rung: 1`). De-escalation is only "one rung lower after an unaided correct step inside a problem". Fix: after the "2 -> 4" row show (a) a problem-closed row with outcome "solution shown", then (b) a check-question row (attempt, level easier or equal, result). Delete the "4 -> 1" row. The row text "correct answer without help in the next problem" describes a new problem at rung 1, not a de-escalation.
-- **F-2 (W7 summary vs path).** The summary shows 1 solved alone, 1 solved with guidance, 0 solution shown, while the path shows a rung 4 escalation and only one problem. A QA fixture built from this frame would fail. Make the sample consistent with the P05 script in `curriculum/v0.4/personas.yaml` (rung 1 to 4 with a stepping stone, outcome "solution shown 1").
+- **F-2 (W7 summary vs path).** The summary shows 1 solved alone, 1 solved with guidance, 0 solution shown, while the path shows a rung 4 escalation and only one problem. A QA fixture built from this frame would fail. Make the sample consistent with the P05 script in `curriculum/v0.5/personas.yaml` (rung 1 to 4 with a stepping stone, outcome "solution shown 1").
 - **F-3 (W7 rows 3 and 6, numbers in the reasons).** "Two wrong answers in a row" and "after 3 guided steps" must be rendered from the logged counter value and the active threshold (`signal` counter, `min_guided_steps` of the active track or preference), not typed into the string. Otherwise a track or stated-preference adjustment (`threshold_adjusted`) makes the teacher view lie. The string table keeps parameterized keys (`{n}`).
-- **F-4 (long_pause fairness, W2, W5, W9).** A pause must not count while the tutor reply is pending, while the provider error banner (W9a) is shown, while the student is recording or editing a transcript (W5 states 2 and 3), or while an artifact interaction is in progress. Otherwise a slow model or a slow microphone escalates the student. Specified as data in `long_pause_rules` (v0.4). The developer implements it in the timer; QA adds a fake-clock case per suspension reason (extends AC-05.4 and N-1).
+- **F-4 (long_pause fairness, W2, W5, W9).** A pause must not count while the tutor reply is pending, while the provider error banner (W9a) is shown, while the student is recording or editing a transcript (W5 states 2 and 3), or while an artifact interaction is in progress. Otherwise a slow model or a slow microphone escalates the student. Specified as data in `long_pause_rules` (v0.5). The developer implements it in the timer; QA adds a fake-clock case per suspension reason (extends AC-05.4 and N-1).
 - **F-5 (W7 row types).** AC-07.5 says `threshold_adjusted` appears in the teaching path, and W7 shows no such row. Add the row "threshold adjusted" (parameter, old to new, cause: track or stated preference) as plain teacher text. Also keep a "problem closed" row (outcome, and "skill not secured" when the check attempts ran out). Both are in `teacher_view_row_types`.
 - **F-6 (W7 row 5 stepping stone and row 7 check).** Show the stone row only when it was used (reason in teacher language for `step_failing`, `prerequisite_gap`, `low_confidence_pattern`). A skipped stone is logged and checked by QA (D9: QA must not fail either choice) but is not a teacher-view row, to avoid noise. The check row must show attempt number and level (easier or equal), which row 7 lacks (AC-10.7). When both attempts fail the problem-closed row says "skill not secured".
 
@@ -680,7 +689,7 @@ Data produced for this review: `curriculum/v0.4/ladder-config.yaml` (blocks `art
 1. **Region order (summary, misconceptions, path): accepted.** Keep the summary first (one line per skill answers "how did it go"), misconceptions second, path third. Add a per-misconception detection count (aggregate, no content), not only presence.
 2. **Row labels and reasons:** see F-7 to F-9.
 3. **Outcome columns: accepted** (solved alone, with guidance, solution shown, not secured). **Mastery indicator: include one text state per skill** from `mastery.states` (new, in progress, not secured, struggling, mastered); no score, no percentage, no grading (PRD scope). Label it "indicator, design defaults" while `mastery.status` is proposed. If the demo is short, a session with fewer than `min_problems_for_mastered` closed problems shows "in progress", which the config already gives.
-4. **Artifact interaction row: show it**, at the level of template name, event kind, result and attempt number only (no values, no option text). Collapse after `artifact_row_cap` rows per problem into one row with a count. PRD AC-19.2 needs the extra row type (and threshold adjusted, F-5). Allow-list events are in the v0.4 config.
+4. **Artifact interaction row: show it**, at the level of template name, event kind, result and attempt number only (no values, no option text). Collapse after `artifact_row_cap` rows per problem into one row with a count. PRD AC-19.2 needs the extra row type (and threshold adjusted, F-5). Allow-list events are in the v0.5 config.
 5. **Source labels:** three short badges (MoE program, to be confirmed by a teacher; reference summary for grade 8, unofficial; unverified), with the full text as a footnote under the table, not a hover tooltip (projector, keyboard, touch). The MoE badge never reads as verified: the MoE source on every skill still says "teacher to confirm". A spec-only or unverified skill never shows the MoE badge (AC-10.9).
 6. **Stone and check rows:** see F-6.
 7. **Presenter toggle for rung labels: no.** Keep AC-16.5 absolute in the student chat. A presenter who wants to show the ladder opens the teacher view (one action, AC-18.4; W8b for a live session). A visible ladder next to a student's chat would turn support into a label for the student, which is the wrong signal even for synthetic demo students.
@@ -697,9 +706,9 @@ Data produced for this review: `curriculum/v0.4/ladder-config.yaml` (blocks `art
 
 ### E. Follow-ups by owner
 
-- Architect: update W7 (F-1, F-2, F-5, F-6), add the threshold and problem-closed rows, W15 content (F-10), and decide the `reveals_method` flag (C-11). Confirm the artifact `reason_code_values` list in the v0.4 config.
+- Architect: update W7 (F-1, F-2, F-5, F-6), add the threshold and problem-closed rows, W15 content (F-10), and decide the `reveals_method` flag (C-11). Confirm the artifact `reason_code_values` list in the v0.5 config.
 - PM: AC-19.2 add artifact interaction, threshold adjusted and problem closed rows; AC-10.5 state the UI-label exemption (F-7); repoint AC-11.9 and section 7 to `curriculum/vX.Y/ladder-config.yaml` (QA N-2; the root file is now removed).
-- Developer: parameterized reason strings (F-3), `long_pause_rules` (F-4), validator for the v0.4 artifact blocks.
+- Developer: parameterized reason strings (F-3), `long_pause_rules` (F-4), validator for the v0.5 artifact blocks.
 - QA: fake-clock cases for each suspension reason (F-4); a fixture of P05's expected teaching path to replace the W7 sample (F-1, F-2).
 - Teacher (human): confirm every proposed Hebrew label in F-7 to F-9 and the divider text in C-9.
 
@@ -709,7 +718,7 @@ Data produced for this review: `curriculum/v0.4/ladder-config.yaml` (blocks `art
 | --- | --- |
 | F-1, F-2 (W7 4 -> 1 row; summary inconsistent with the path) | Done in W7: sample is persona P05; "4 -> 1" row removed; problem-closed row then check-question row; summary shows solution shown 1 |
 | F-3 (numbers in reason strings) | Done in W7: `{n}`, `{k}` parameterized from the logged counter and the active threshold |
-| F-4 (long_pause fairness) | Specified in `long_pause_rules` (ladder config v0.4); referenced in W5 notes; developer and QA own the timer and fake-clock cases |
+| F-4 (long_pause fairness) | Specified in `long_pause_rules` (ladder config v0.5); referenced in W5 notes; developer and QA own the timer and fake-clock cases |
 | F-5, F-6 (threshold row, problem-closed row, stone and check rows) | Done in W7 notes and row-type list; no sample line for a threshold adjustment because P05 has none (QA fixture instead) |
 | F-7 to F-9 (teacher language) | Applied as placeholders in W7 and W15 (neutral "move to more support / less support", behavior-only reasons); all Hebrew strings stay `verified: false` and go to the human's content review (D6) |
 | F-10 (W15) | Done, see the W15 resolution |

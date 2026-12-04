@@ -1,15 +1,15 @@
-import type { SessionInfo, TutorApi } from "../src/api";
+import type { SessionInfo, TurnPart, TutorApi } from "../src/api";
 import type { Lang } from "../src/rendering/language";
 
 export interface FakeApi extends TutorApi {
   calls: { text: string; lang: Lang }[];
   ended: string[];
   created: number;
-  script: (string[] | Error)[]; // one entry per turn; an Error rejects the turn
+  script: (TurnPart[] | Error)[]; // one entry per turn; an Error rejects the turn
   gate?: Promise<void>; // when set, the stream waits for it after the first token
 }
 
-export function fakeApi(script: (string[] | Error)[] = [["הנה ", "תשובה"]]): FakeApi {
+export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשובה"]]): FakeApi {
   const api: FakeApi = {
     calls: [],
     ended: [],
@@ -27,7 +27,7 @@ export function fakeApi(script: (string[] | Error)[] = [["הנה ", "תשובה"
       };
       return info;
     },
-    async *streamTurn(_id, text, lang) {
+    async *streamTurn(_id, text, lang): AsyncGenerator<TurnPart> {
       api.calls.push({ text, lang });
       const step = api.script[Math.min(api.calls.length - 1, api.script.length - 1)]!;
       if (step instanceof Error) throw step;

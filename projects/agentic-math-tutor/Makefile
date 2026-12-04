@@ -112,5 +112,5 @@ else
 	$(need_npm)
 	cd $(FRONTEND) && npm run build
 	@echo "Starting mock-provider demo on http://127.0.0.1:8000 (Ctrl-C to stop; sessions vanish on exit)"
-	AMT_PROVIDER=mock AMT_HOST=127.0.0.1 $(UV) uvicorn amt.main:app --host 127.0.0.1 --port 8000 --no-access-log
+	AMT_PROVIDER=mock AMT_HOST=127.0.0.1 $(UV) python -m amt
 endif

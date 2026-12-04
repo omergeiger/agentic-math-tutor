@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+PINNED_CURRICULUM_VERSION = "0.5"  # D-S1-07: the served curriculum is pinned, never "highest directory"
 PROJECT_ROOT = Path(__file__).resolve().parents[4]  # projects/agentic-math-tutor
 
 
@@ -22,7 +23,8 @@ class Config:
     log_content: bool = False
     persistence: str = "off"
     curriculum_dir: Path = PROJECT_ROOT / "curriculum"
-    curriculum_version: str | None = None
+    curriculum_version: str = PINNED_CURRICULUM_VERSION
+    workers: int = 1  # ADR-0003: sessions live in one process, so more than one worker is refused
     data_dir: Path = Path(__file__).resolve().parents[2] / "data"
     frontend_dist: Path = PROJECT_ROOT / "app" / "frontend" / "dist"
     mock_delay_ms: int = 20
@@ -31,6 +33,15 @@ class Config:
 
 def _flag(value: str | None) -> bool:
     return (value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _workers(raw: str | None) -> int:
+    if not raw or not raw.strip():
+        return 1
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise ConfigError("WEB_CONCURRENCY must be an integer") from exc
 
 
 def load_config(env: dict[str, str] | None = None) -> Config:
@@ -44,7 +55,8 @@ def load_config(env: dict[str, str] | None = None) -> Config:
         curriculum_dir=Path(e["AMT_CURRICULUM_DIR"])
         if e.get("AMT_CURRICULUM_DIR")
         else Config.curriculum_dir,
-        curriculum_version=e.get("AMT_CURRICULUM_VERSION") or None,
+        curriculum_version=e.get("AMT_CURRICULUM_VERSION") or PINNED_CURRICULUM_VERSION,
+        workers=_workers(e.get("WEB_CONCURRENCY")),
         mock_delay_ms=int(e.get("AMT_MOCK_DELAY_MS", "20")),
     )
     check_locks(cfg)
@@ -55,6 +67,8 @@ def check_locks(cfg: Config) -> None:
     """Demo-build locks: loopback only, mock provider only, no content logging, no persistence."""
     if cfg.host not in LOOPBACK_HOSTS:
         raise ConfigError("AMT_HOST must be a loopback address in the demo build")
+    if cfg.workers != 1:
+        raise ConfigError("the demo build runs a single worker (in-memory sessions, ADR-0003)")
     if cfg.provider != "mock":
         raise ConfigError(
             "only AMT_PROVIDER=mock is implemented; a live provider needs the ADR-0010 gate (Q-TERMS)"

@@ -162,6 +162,89 @@ describe("formula preview", () => {
   });
 });
 
+describe("AI disclosure strip (W2, W3)", () => {
+  it("shows the confirmed Hebrew disclosure and the scripted line from the string table", async () => {
+    await ready();
+    expect(screen.getByTestId("ai-disclosure").textContent).toContain(
+      "זהו מורה וירטואלי המופעל על ידי בינה מלאכותית, לא אדם.",
+    );
+    expect(screen.getByTestId("ai-disclosure-scripted").textContent).toBe(
+      "בגרסת ההדגמה הזאת התשובות כתובות מראש ואינן נוצרות בזמן אמת.",
+    );
+  });
+  it("follows the UI language and is not a chat bubble", async () => {
+    const { container } = await ready(fakeApi(), "en");
+    expect(screen.getByTestId("ai-disclosure").textContent).toContain(
+      "This is a virtual tutor powered by artificial intelligence",
+    );
+    expect(screen.getByTestId("ai-disclosure-scripted").textContent).toContain("written in advance");
+    expect(bubbles(container).length).toBe(1);
+  });
+});
+
+describe("leave-page warning (D-S1-02, OQ-24)", () => {
+  const fire = () => {
+    const ev = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+  it("does not warn before the student has done anything", async () => {
+    await ready();
+    expect(fire()).toBe(false);
+  });
+  it("warns once the student has typed or sent something", async () => {
+    await ready();
+    await userEvent.type(input(), "x");
+    expect(fire()).toBe(true);
+    await userEvent.type(input(), "{Enter}");
+    await waitFor(() => expect(input().value).toBe(""));
+    expect(fire()).toBe(true);
+  });
+  it("does not warn after the session ended", async () => {
+    await ready();
+    await userEvent.type(input(), "x=1{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "סיום שיחה" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "סיום" }));
+    await screen.findByTestId("ended");
+    expect(fire()).toBe(false);
+  });
+});
+
+describe("multi-message turns and the check divider (C-9)", () => {
+  it("renders each message as its own bubble with the divider only before the check question", async () => {
+    const api = fakeApi([
+      [{ marker: "message" }, "נכון. ", "כל הכבוד", { marker: "divider" }, { marker: "message" }, "שאלה $x$"],
+    ]);
+    const { container } = await ready(api);
+    await userEvent.type(input(), "x=1{Enter}");
+    await waitFor(() => expect(bubbles(container).length).toBe(4));
+    const kids = Array.from(container.querySelector(".messages-inner")!.children).map((c) =>
+      c.matches('[data-testid="check-divider"]')
+        ? "divider"
+        : c.className.includes("tutor")
+          ? "tutor"
+          : c.className.includes("student")
+            ? "student"
+            : "other",
+    );
+    expect(kids.slice(0, 5)).toEqual(["tutor", "student", "tutor", "divider", "tutor"]);
+    expect(screen.getByTestId("check-divider").textContent).toBe("עוד שאלה בנושא");
+    expect(bubbles(container)[2]!.textContent).toContain("נכון. כל הכבוד");
+    expect(bubbles(container)[2]!.textContent).not.toContain("שאלה");
+  });
+  it("a failed turn drops every bubble and divider it added but keeps the student message", async () => {
+    const api = fakeApi([[{ marker: "message" }, "א", { marker: "divider" }, { marker: "message" }, "ב"]]);
+    api.script.push(new ProviderError("x"));
+    const { container } = await ready(api);
+    await userEvent.type(input(), "x=1{Enter}");
+    await waitFor(() => expect(bubbles(container).length).toBe(4));
+    await userEvent.type(input(), "y=2{Enter}");
+    await screen.findByTestId("error-banner");
+    expect(screen.getAllByTestId("check-divider").length).toBe(1);
+    expect(bubbles(container).filter((b) => b.className.includes("student")).length).toBe(2);
+  });
+});
+
 describe("language switch (AC-17.1, AC-17.2)", () => {
   it("updates root lang and dir, keeps existing bubbles, and new tutor turns follow the new language", async () => {
     const api = fakeApi();
@@ -194,7 +277,7 @@ describe("errors (W9)", () => {
     const { container } = await ready(api);
     await userEvent.type(input(), "x=1{Enter}");
     const banner = await screen.findByTestId("error-banner");
-    expect(banner.textContent).toContain("לא הצלחנו לקבל תשובה כרגע. ההודעה שלכם נשמרה.");
+    expect(banner.textContent).toContain("ההודעה שלכם לא אבדה - נסו שוב");
     expect(container.textContent).not.toContain("SECRET");
     expect(bubbles(container).filter((b) => b.className.includes("student")).length).toBe(1); // message kept
     expect(input().disabled).toBe(false);

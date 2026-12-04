@@ -98,7 +98,7 @@ The teacher view's teaching path lists these in order, in teacher-facing languag
 
 ## 7. Config (data, loaded by the tutor; not in prompts)
 
-**Source of truth for all numbers: `curriculum/vX.Y/ladder-config.yaml` (the file in the selected curriculum version directory; currently `curriculum/v0.4/ladder-config.yaml`, ladder config 0.4; ADR-0004 Amendment 1). The unversioned root file was removed in cycle 14.** This doc states behavior only and repeats no thresholds; if a value is needed, read the config key. Until OQ-12 is answered, the data file applies one default to all tracks (the per-track proposals sit inactive in `proposed_track_overrides_inactive`).
+**Source of truth for all numbers: `curriculum/vX.Y/ladder-config.yaml` (the file in the selected curriculum version directory; currently `curriculum/v0.5/ladder-config.yaml`, ladder config 0.5; ADR-0004 Amendment 1). The unversioned root file was removed in cycle 14.** This doc states behavior only and repeats no thresholds; if a value is needed, read the config key. Until OQ-12 is answered, the data file applies one default to all tracks (the per-track proposals sit inactive in `proposed_track_overrides_inactive`).
 
 Config keys relevant to this doc:
 
