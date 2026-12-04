@@ -16,6 +16,8 @@ Usage:
 Stdlib only. Ctrl-C to quit.
 """
 
+from __future__ import annotations  # `X | None` annotations on Python 3.9 (macOS system python3)
+
 import argparse
 import json
 import sys
@@ -121,37 +123,39 @@ def loop_log_events(fol: "Follower | None") -> list[tuple[datetime, str, str]]:
     """New loop.log lines (cycle start, result, signal), stamped with the current time."""
     if fol is None:
         return []
-    try:
-        with fol.path.open(encoding="utf-8") as f:
-            f.seek(fol.offset)
-            chunk = f.read()
-            fol.offset = f.tell()
-    except OSError:
-        return []
     now = datetime.now().astimezone()
-    return [(now, "loop", "🔁 " + line.split("] ", 1)[-1]) for line in chunk.splitlines() if "Cycle #" in line]
+    return [(now, "loop", "🔁 " + line.split("] ", 1)[-1]) for line in fol.read_lines() if "Cycle #" in line]
 
 
 class Follower:
     def __init__(self, path: Path, label: str):
         self.path = path
         self.label = label
-        self.offset = 0
-        self.buffer = ""
+        self.offset = 0  # bytes
+        self.buffer = b""
 
-    def read_new(self) -> list[dict]:
+    def read_lines(self) -> list[str]:
+        """Complete lines appended since the last read.
+
+        Reads bytes and decodes only whole lines: a poll can land while the
+        writer is mid-line, and possibly mid-character (Hebrew is 2 bytes per
+        letter), which would make a text-mode read raise UnicodeDecodeError.
+        """
         try:
-            with self.path.open(encoding="utf-8") as f:
+            with self.path.open("rb") as f:
                 f.seek(self.offset)
                 chunk = f.read()
-                self.offset = f.tell()
+                self.offset += len(chunk)
         except OSError:
             return []
         self.buffer += chunk
-        lines = self.buffer.split("\n")
+        lines = self.buffer.split(b"\n")
         self.buffer = lines.pop()  # keep a partial last line for the next read
+        return [line.decode("utf-8", errors="replace") for line in lines]
+
+    def read_new(self) -> list[dict]:
         recs = []
-        for line in lines:
+        for line in self.read_lines():
             try:
                 recs.append(json.loads(line))
             except json.JSONDecodeError:
