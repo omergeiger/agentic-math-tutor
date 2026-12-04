@@ -1,6 +1,6 @@
 # ADR-0008: Hosting and deployment (MVP runs locally, offline mock fallback, real model only for the free try)
 
-Status: Proposed
+Status: Accepted (accepted by human, 2026-12-04; live model mode stays gated by ADR-0010)
 Date: 2026-12-02
 Deciders: architect (proposal), devops-engineer (runbook and later `HOSTING_PLAN.md`), product-manager (scope); human (OQ-01 and paid hosting stay with the human, D6)
 Related: PRD OQ-02 (placement answered: teacher laptop, scripted or mock fallback), OQ-01, OQ-06, OQ-10, OQ-23, US-01, US-13, US-14, US-20 (AC-14.2, AC-20.1, AC-20.2), NFR-1, NFR-4, NFR-6, PR-6, R-7, R-9; ADR-0001, ADR-0002, ADR-0003

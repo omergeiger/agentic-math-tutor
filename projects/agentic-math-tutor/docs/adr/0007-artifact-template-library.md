@@ -1,7 +1,7 @@
 # ADR-0007: Artifact template library (pre-built SVG/React templates, parameters-only insertion, content-free events)
 
-Status: Proposed
-Date: 2026-12-01 (Amendment 1: 2026-12-02)
+Status: Accepted (accepted by human, 2026-12-04; Amendment 2 closes Q-E)
+Date: 2026-12-01 (Amendment 1: 2026-12-02; Amendment 2: 2026-12-04)
 Deciders: architect (proposal), learning-designer (skill-to-template mapping, Selection hints), product-manager (scope)
 Related: PRD US-08 (AC-08.1 to AC-08.5), AC-03.3, AC-05.1, AC-06.5, AC-11.8, AC-16.2, AC-20.4, AC-21.3, AC-23.x, D-9, OQ-08; skill `loop-plugin:artifact-template-spec`; ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005
 
@@ -137,5 +137,7 @@ Status of this ADR is still Proposed, so the manifest example above was edited i
    - The gateway rule: refuse when `mode.reveals_solution` and rung is not 4 and not worked-example mode; refuse when `mode.reveals_method` and rung is 1; refuse when rung is below the effective `min_rung`. All refusals store `mode_not_allowed_at_rung`.
    - Feedback inside an artifact at rungs 1 to 3 says only correct or incorrect, never the reason or the corrected value (Selection and feedback hooks in each spec; no change of the event shape).
    - Data owner request: add `rung_policy.reveals_method_min_rung: 2` to the ladder config (v0.5) so the threshold is data, not code; until it exists the gateway constant is 2 and the validator warns.
-4. **Q-E (equation-balancer listed for `alg-8-inequality-1var`).** Recommendation (b), recorded as the architect's proposal pending the human's answer: inequalities use `number-line` (mode `mark_solution`); template v0.1 of `equation-balancer` does not support inequalities and is not extended. The `equation-balancer` entry for `alg-8-inequality-1var` in `curriculum/v0.4/skill-map.yaml` (`artifact_templates`) and `demo-subset.yaml` (`artifact_template_coverage`) should be removed by the learning-designer; until then the spec README and the specs say the listing is not served, and the validator reports a skill listing a template whose spec does not list the skill as a warning. If the human chooses (a), a superseding amendment adds an inequality mode (sign-flip rule, `reveals_method: true`) and a new `schema_version`.
+4. **Q-E (equation-balancer listed for `alg-8-inequality-1var`): closed, human answer OQ-31 (2026-12-04), option (a).** `alg-8-inequality-1var` uses the `number-line` template (mode `mark_solution`). `equation-balancer` is removed from that skill's mapping: the learning-designer deletes the entry from `curriculum/v0.4/skill-map.yaml` (`artifact_templates`) and `demo-subset.yaml` (`artifact_template_coverage`) in the next curriculum revision; until then the validator warning (skill lists a template whose spec does not list the skill) stands and is expected. Extending `equation-balancer` to inequalities with an explicit sign-flip step (`reveals_method: true`, `min_rung: 2`, new `schema_version`) is recorded as a Next item, not MVP scope.
 
+## Amendment 2 (2026-12-04)
+Accepted by the human. Q-E closed as above (OQ-31: number line for inequalities; equation-balancer inequality mode with a sign-flip step is a Next item). No change to the template contract, event names or schemas.

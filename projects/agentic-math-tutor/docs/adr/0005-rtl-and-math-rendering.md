@@ -1,6 +1,6 @@
 # ADR-0005: RTL/LTR and math rendering (segmenter, KaTeX, isolates, fixture spike)
 
-Status: Proposed (nothing in it needs a paid service, real student data or a legal judgment; it stays Proposed until the human approves the Architecture phase and the fixture spike R-1 has run)
+Status: Accepted (accepted by human, 2026-12-04, with the Architecture phase; the R-1 fixture spike runs before any chat UI work)
 Date: 2026-12-01
 Deciders: architect (proposal); learning-designer (glossary and terminology rules); qa-engineer (testability)
 Related: PRD US-02, US-03, US-08, US-17, US-19, US-21; AC-03.1 to AC-03.3, AC-14.3, AC-16.1, AC-17.1 to AC-17.3, AC-19.4, AC-21.1 to AC-21.3; D-10; R-1; skill `hebrew-math-rtl`; ADR-0001 (S1: React/Vite, KaTeX), ADR-0002 (tutor output contract), ADR-0006 (voice transcript preview)
@@ -68,7 +68,7 @@ Verification (fixture spike R-1, before the chat UI): about 30 fixtures in `test
 ## Consequences
 - Positive: one small module owns direction and isolation; rules are testable without eyeballing; streaming never shows broken math; offline; no new paid or third-party dependency; typed and spoken input share one preview.
 - Negative / trade-offs: custom segmenter and `asciiToTex` converter are code we maintain; KaTeX lacks some LaTeX (no problem for the grade 7-9 subset, to be confirmed by the fixture set); bundled Heebo and KaTeX fonts add about 1 MB to the build; screenshot baselines depend on the pinned Chromium.
-- Follow-ups: (1) developer builds the 30-fixture spike before any chat UI work (R-1); (2) qa-engineer owns the fixture list and the geometry assertions; (3) learning-designer confirms the typed ASCII math syntax for students is acceptable for ages 12-15 (PRD gap, see report); (4) D-10 font thresholds fixed by QA with the architect after the spike; (5) revisit the decision if more than 3 fixtures need a MathJax-only construct.
+- Follow-ups: (1) developer builds the 30-fixture spike before any chat UI work (R-1; human-confirmed order, 2026-12-04: the R-1 fixture spike is the first Build task touching the frontend and the chat UI starts only after it has run); (2) qa-engineer owns the fixture list and the geometry assertions; (3) learning-designer confirms the typed ASCII math syntax for students is acceptable for ages 12-15 (PRD gap, see report); (4) D-10 font thresholds fixed by QA with the architect after the spike; (5) revisit the decision if more than 3 fixtures need a MathJax-only construct.
 
 ## Privacy impact
 Rendering is client-side and touches message text only in memory. No data is stored; no third-party scripts, fonts or CDNs (PR-6). `render_fallback` events carry a segment length and a reason code, never content (PR-2, rule 6). Test fixtures are synthetic. No audio involved.

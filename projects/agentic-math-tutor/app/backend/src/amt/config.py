@@ -1,0 +1,65 @@
+"""Runtime configuration (deploy/config/.env.example). Privacy-safe defaults; demo-build locks (ADR-0003, ADR-0008, ADR-0010)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+PROJECT_ROOT = Path(__file__).resolve().parents[4]  # projects/agentic-math-tutor
+
+
+class ConfigError(RuntimeError):
+    """Startup refused: a locked setting was changed. Messages never include content."""
+
+
+@dataclass(frozen=True)
+class Config:
+    host: str = "127.0.0.1"
+    port: int = 8000
+    provider: str = "mock"
+    log_content: bool = False
+    persistence: str = "off"
+    curriculum_dir: Path = PROJECT_ROOT / "curriculum"
+    curriculum_version: str | None = None
+    data_dir: Path = Path(__file__).resolve().parents[2] / "data"
+    frontend_dist: Path = PROJECT_ROOT / "app" / "frontend" / "dist"
+    mock_delay_ms: int = 20
+    session_ttl_s: int = 30 * 60
+
+
+def _flag(value: str | None) -> bool:
+    return (value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def load_config(env: dict[str, str] | None = None) -> Config:
+    e = dict(os.environ if env is None else env)
+    cfg = Config(
+        host=e.get("AMT_HOST", "127.0.0.1"),
+        port=int(e.get("AMT_PORT", "8000")),
+        provider=e.get("AMT_PROVIDER", "mock"),
+        log_content=_flag(e.get("AMT_LOG_CONTENT")),
+        persistence=e.get("AMT_PERSISTENCE", "off") or "off",
+        curriculum_dir=Path(e["AMT_CURRICULUM_DIR"])
+        if e.get("AMT_CURRICULUM_DIR")
+        else Config.curriculum_dir,
+        curriculum_version=e.get("AMT_CURRICULUM_VERSION") or None,
+        mock_delay_ms=int(e.get("AMT_MOCK_DELAY_MS", "20")),
+    )
+    check_locks(cfg)
+    return cfg
+
+
+def check_locks(cfg: Config) -> None:
+    """Demo-build locks: loopback only, mock provider only, no content logging, no persistence."""
+    if cfg.host not in LOOPBACK_HOSTS:
+        raise ConfigError("AMT_HOST must be a loopback address in the demo build")
+    if cfg.provider != "mock":
+        raise ConfigError(
+            "only AMT_PROVIDER=mock is implemented; a live provider needs the ADR-0010 gate (Q-TERMS)"
+        )
+    if cfg.log_content:
+        raise ConfigError("AMT_LOG_CONTENT cannot be enabled in the demo build")
+    if cfg.persistence != "off":
+        raise ConfigError("AMT_PERSISTENCE must be off in the demo build")

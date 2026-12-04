@@ -1,0 +1,61 @@
+# Same steps as `make check` (ADR-0009). NOT wired: copy to .github/workflows/ci.yml (see README.md).
+# Mock provider only, no secrets, no paid calls (NFR-6, PR-5).
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main, "domain/**"]
+permissions:
+  contents: read
+env:
+  AMT_PROVIDER: mock
+defaults:
+  run:
+    working-directory: projects/agentic-math-tutor
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: . } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: gitleaks (binary, no account or license key)
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks detect --source . --redact --no-banner
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - id: be
+        run: echo "has=$([ -f app/backend/pyproject.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.be.outputs.has == 'true'
+        run: make setup lint format-check typecheck test audit
+      - if: steps.be.outputs.has != 'true'
+        run: echo "No backend yet; nothing to check."
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: fe
+        run: echo "has=$([ -f app/frontend/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.fe.outputs.has == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: projects/agentic-math-tutor/.nvmrc
+          cache: npm
+          cache-dependency-path: projects/agentic-math-tutor/app/frontend/package-lock.json
+      - if: steps.fe.outputs.has == 'true'
+        run: |
+          npm ci --prefix app/frontend
+          make lint format-check typecheck test audit
+      - if: steps.fe.outputs.has != 'true'
+        run: echo "No frontend yet; nothing to check."
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          f=tests/scripts/adr_index_check.py
+          if [ -f "$f" ]; then python3 "$f"; else echo "adr_index_check.py not present yet, skipped"; fi

@@ -1,8 +1,8 @@
 # Agentic Math Tutor - Architecture
 
-Version: 0.5 (draft for review) · Date: 2026-12-02 · Phase: Architecture, cycles 11-16 (v0.5 adds ADR-0010 and ADR-0011, aligns the 30-day provider retention wording in ADR-0002 and ADR-0008 and moves ADR-0001 and ADR-0004 to Accepted; v0.4 adds ADR-0008 hosting and deployment, the five template specs in `docs/artifacts/` and wireframes W12-W15 with the three template frames; v0.2 added ADR-0005 rendering, ADR-0006 voice and the ASR spike harness; v0.3 adds ADR-0007 artifact library, the ADR-0004 amendment (versioned ladder config) and the wireframes start `docs/ui/wireframes.md`)
+Version: 0.6 (Architecture approved by the human, 2026-12-04; Build next) · Date: 2026-12-04 · Phase: Architecture, cycles 11-16 (v0.6 records the 2026-12-04 human answers: ADRs 0002, 0005-0009 and 0011 Accepted, 0003 and 0010 Proposed, voice is Next, Q-E closed; v0.5 adds ADR-0010 and ADR-0011, aligns the 30-day provider retention wording in ADR-0002 and ADR-0008 and moves ADR-0001 and ADR-0004 to Accepted; v0.4 adds ADR-0008 hosting and deployment, the five template specs in `docs/artifacts/` and wireframes W12-W15 with the three template frames; v0.2 added ADR-0005 rendering, ADR-0006 voice and the ASR spike harness; v0.3 adds ADR-0007 artifact library, the ADR-0004 amendment (versioned ladder config) and the wireframes start `docs/ui/wireframes.md`)
 Inputs: `docs/PRD.md` v0.5, `docs/architecture-outline.md` (non-binding, superseded by this file where they differ), `docs/feasibility-notes.md`, `curriculum/v0.3/*`, `curriculum/v0.3/ladder-config.yaml` v0.3 (path per ADR-0004 Amendment 1; the root copy v0.2 is historical), skills `minors-privacy`, `hebrew-math-rtl`, `adr-template`.
-Binding decisions live in `docs/adr/` (index `docs/adr/README.md`). ADRs 0001 and 0004 are Accepted (cycle 16); 0002, 0003 and 0005 to 0011 are Proposed (reasons in `docs/adr/README.md`). Index: 0001 stack, 0002 agent topology and provider, 0003 student model and privacy, 0004 curriculum storage (Amendment 1: ladder config versioned per curriculum), 0005 RTL and math rendering, 0006 voice pipeline, 0007 artifact template library, 0008 hosting and deployment (local run, offline mock fallback, live model only for the free try), 0009 engineering toolset, 0010 LLM provider data handling (up to 30 days provider-side retention stated truthfully; gate before any real call), 0011 teacher view data source and guardrails.
+Binding decisions live in `docs/adr/` (index `docs/adr/README.md`). ADRs 0001, 0002, 0004 to 0009 and 0011 are Accepted (0001 and 0004 in cycle 16, the others by the human on 2026-12-04); 0003 (pending the OQ-06 legal review) and 0010 (pending Q-TERMS, T1-T5) stay Proposed, with the demo design of both accepted (reasons in `docs/adr/README.md`). Index: 0001 stack, 0002 agent topology and provider, 0003 student model and privacy, 0004 curriculum storage (Amendment 1: ladder config versioned per curriculum), 0005 RTL and math rendering, 0006 voice pipeline, 0007 artifact template library, 0008 hosting and deployment (local run, offline mock fallback, live model only for the free try), 0009 engineering toolset, 0010 LLM provider data handling (up to 30 days provider-side retention stated truthfully; gate before any real call), 0011 teacher view data source and guardrails.
 
 Convention: "assumed, human may override" marks a recommendation adopted so work can continue. Anything that needs a paid service, real student data or a legal judgment is an Open Question for the human (D6), with a mock or local stand-in.
 
@@ -163,20 +163,21 @@ Data source and guardrails (ADR-0011): the view is a pure function of the event 
 | --- | --- |
 | `docs/architecture.md` | This file (v0.3) |
 | ADR-0001 stack | Accepted (cycle 16) |
-| ADR-0002 agent topology and provider abstraction | Proposed |
-| ADR-0003 student model and privacy | Proposed |
+| ADR-0002 agent topology and provider abstraction | Accepted (human, 2026-12-04; real provider gated by ADR-0010) |
+| ADR-0003 student model and privacy | Proposed (demo design accepted 2026-12-04; pending OQ-06 legal review) |
 | ADR-0004 curriculum storage | Accepted (cycle 16; Amendment 1, cycle 13: versioned ladder config; Amendment 2, cycle 15: v0.4 blocks, event names, reason codes, new validator checks) |
-| ADR-0005 RTL/LTR and math rendering | Proposed (fixture spike R-1 pending, runs in Build before the chat UI) |
-| ADR-0006 voice pipeline, ASR spike gate, live voice scope | Proposed (real-speaker spike pending OQ-16; live voice out per OQ-05) |
-| ADR-0007 artifact template library | Proposed (cycle 13); five specs and shared definitions in `docs/artifacts/` (cycle 14); Amendment 1 (cycle 15): event names follow the logging allow-list (no `opened`), six confirmed reason codes, `reveals_method` flag and `min_rung`, Q-E recommendation (b) |
-| ADR-0008 hosting and deployment (local run, offline, fallback, live model for free try only) | Proposed (cycle 14); runbook and later `HOSTING_PLAN.md` are devops's |
-| ADR-0009 engineering toolset (devops) | Proposed |
-| ADR-0010 LLM provider data handling (Anthropic API terms, gate before the first real call, $30 cap with $8 reserve) | Proposed (cycle 15); terms to be verified by the human |
+| ADR-0005 RTL/LTR and math rendering | Accepted (human, 2026-12-04); fixture spike R-1 runs in Build before any chat UI work |
+| ADR-0006 voice pipeline, ASR spike gate, live voice scope | Accepted (human, 2026-12-04); Amendment 1: voice is Next for the MVP build; low-priority one-speaker spike script in `tests/spike/asr/RECORDING.md`; live voice out per OQ-05 |
+| ADR-0007 artifact template library | Accepted (human, 2026-12-04; cycle 13); five specs and shared definitions in `docs/artifacts/` (cycle 14); Amendment 1 (cycle 15): event names follow the logging allow-list (no `opened`), six confirmed reason codes, `reveals_method` flag and `min_rung`, Q-E recommendation (b); Amendment 2 (2026-12-04): Q-E closed by OQ-31, number line for inequalities, equation-balancer inequality mode is Next |
+| ADR-0008 hosting and deployment (local run, offline, fallback, live model for free try only) | Accepted (human, 2026-12-04; cycle 14); runbook and later `HOSTING_PLAN.md` are devops's |
+| ADR-0009 engineering toolset (devops) | Accepted (human, 2026-12-04; paid or account-bound items still pending the human) |
+| ADR-0010 LLM provider data handling (Anthropic API terms, gate before the first real call, $30 cap with $8 reserve) | Proposed (cycle 15); demo design accepted 2026-12-04, $8 reserve confirmed, live calls stop at $22 cumulative of the $30 cap; pending Q-TERMS: real calls blocked until the human verifies T1-T5 |
 | `docs/privacy-design-summary.md` | Written (cycle 15, for the OQ-06 legal reviewer; linked from ADR-0003) |
-| ADR-0011 teacher view data source and guardrails | Proposed (cycle 16); the D-11 probe-event proposal (item 9) awaits the learning-designer |
+| ADR-0011 teacher view data source and guardrails | Accepted (human, 2026-12-04; cycle 16); the D-11 probe-event proposal (item 9) awaits the learning-designer |
 | ADR status review (cycle 16) | 0001 and 0004 Accepted; others stay Proposed with the dependency listed in the ADR index |
+| ADR status review (2026-12-04, human answers) | 0002, 0005, 0006, 0007, 0008, 0009 and 0011 Accepted; 0003 (OQ-06) and 0010 (Q-TERMS) stay Proposed; Q-E closed; voice Next; R-1 before chat UI |
 | `docs/ui/wireframes.md` (US-22) | v0.3 plus cycle 16: W8 reread against ADR-0011 and fixed; QA recheck of W-B1 pending |
-| ASR spike harness (`tests/spike/asr/`) | Built; TTS dry run done (not decisive); real-speaker report pending OQ-16 |
+| ASR spike harness (`tests/spike/asr/`) | Built; TTS dry run done (not decisive); optional low-priority one-speaker recording per `RECORDING.md` (indicative only); decisive real-speaker report pending OQ-16 |
 
 ## 13. Requirement to component map
 

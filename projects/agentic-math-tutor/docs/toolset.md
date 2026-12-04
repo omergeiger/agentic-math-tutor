@@ -6,12 +6,12 @@ Privacy rule for every row (D2, PR-5): no message content, prompts, completions,
 
 | Area | Tool | Free or paid | Status | Notes and free fallback |
 | --- | --- | --- | --- | --- |
-| CI and branch checks | GitHub Actions workflow (authored in `deploy/ci/`), same steps as `make check` | Free (existing repo, minutes limit applies) | proposed | Human copies the file to `.github/workflows/` (OQ-29). Fallback: `make check` locally |
+| CI and branch checks | GitHub Actions workflow (authored in `deploy/ci/`), same steps as `make check` | Free (existing repo, minutes limit applies) | proposed (authored, not wired) | Written: `deploy/ci/ci.yml`, not wired; human copies it to `.github/workflows/` (OQ-29, steps in `deploy/ci/README.md`). Fallback: `make check` locally |
 | Branch protection | GitHub branch protection (required checks, no force-push) | Free | pending human | Repository setting (OQ-29); no new account |
 | Lint and format (backend) | ruff (lint and format) | Free | adopted | |
 | Type check (backend) | mypy (strict on events, privacy, llm, curriculum) | Free | adopted | |
 | Lint, format, types (frontend) | eslint, prettier, `tsc --noEmit` | Free | adopted | |
-| Pre-commit | pre-commit framework (ruff, prettier, eslint, gitleaks, no-`.env` guard, ADR index check) | Free | adopted | CI is the backstop if a contributor skips it |
+| Pre-commit | pre-commit framework (ruff, prettier, eslint, gitleaks, no-`.env` guard, ADR index check) | Free | adopted (config written: `deploy/config/.pre-commit-config.yaml`; install line in `deploy/config/README.md`) | CI is the backstop if a contributor skips it |
 | Unit and integration tests, coverage | pytest, pytest-cov; vitest with v8 coverage | Free | adopted | Mock provider only; floors set by qa-engineer |
 | End-to-end tests | Playwright (persona flow, language switch, teacher view, RTL screenshots, no third-party requests) | Free | adopted | Runs against the local server |
 | LLM evals (offline) | pytest pedagogy and privacy scenarios over synthetic personas on the mock provider (`tests/evals/`) | Free | adopted | Deterministic; runs in CI |
@@ -22,14 +22,14 @@ Privacy rule for every row (D2, PR-5): no message content, prompts, completions,
 | Local trace viewer | Console exporter; optional Jaeger all-in-one on localhost via OTLP | Free | proposed | Developer starts it if wanted; not needed for the demo |
 | Hosted trace backend | Options in `deploy/OBSERVABILITY_SETUP.md` (for example Grafana Cloud free tier, Honeycomb, Langfuse) | Free tier needs account; paid at volume | pending human | OQ-26; local setup meanwhile |
 | Dependency scanning | pip-audit, `npm audit --omit=dev` in CI | Free | adopted | Fail on high or critical |
-| Dependency updates | GitHub Dependabot | Free | pending human | Repository setting and a file at repo root (OQ-29) |
+| Dependency updates | GitHub Dependabot | Free | pending human (file written: `deploy/ci/dependabot.yml`, not wired) | Human copies it to `.github/dependabot.yml` (OQ-29) |
 | Secret scanning | gitleaks (pre-commit and CI) | Free | adopted | |
 | Secret scanning (platform) | GitHub secret scanning with push protection | Free | pending human | Repository setting (OQ-29) |
 | Error tracking (local) | Structured exception events: type, module, line only; no messages, no locals | Free | adopted | |
 | Error tracking (hosted) | Sentry or self-hosted GlitchTip, no PII, no locals, `before_send` scrubber | Free tier needs account; paid at volume | pending human | OQ-27; local events meanwhile |
 | Structured logging | stdlib `logging` with JSON formatter and allow-list filter, uvicorn access log off | Free | adopted | |
 | Feature flags and config | pydantic-settings, `AMT_*` env vars, startup-only flags, demo-build locks, `deploy/config/.env.example` | Free | adopted | No flag service |
-| Reproducible environments | uv with lockfile, `.python-version`; `npm ci` with lockfile, `.nvmrc`; `Makefile` | Free | adopted | |
+| Reproducible environments | uv with lockfile, `.python-version`; `npm ci` with lockfile, `.nvmrc`; `Makefile` | Free | adopted (Makefile written: `setup`, `check`, `test`, `demo`; lockfiles and version pins come with the app) | Targets skip with a message while `app/` is empty |
 | Dev container or image | devcontainer or container image | Free | proposed | Optional; demo path stays one command |
 | Release notes and changelog | `CHANGELOG.md` (keep-a-changelog style) at project root; curriculum has its own | Free | adopted | Human tags the demo build |
 | Decision tracking | ADRs in `docs/adr/` with index and a CI check script; Open Questions in the PRD | Free | adopted | |

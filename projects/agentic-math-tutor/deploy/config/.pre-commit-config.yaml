@@ -1,0 +1,50 @@
+# Pre-commit for the Agentic Math Tutor (ADR-0009). Local only, free.
+# The git root is two levels above projects/, so this file lives here, not at the repo root.
+# Install once from the repo root (see deploy/config/README.md):
+#   pre-commit install -c projects/agentic-math-tutor/deploy/config/.pre-commit-config.yaml
+# Slow checks (mypy, tests) stay in `make check` and CI.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: check-merge-conflict
+      - id: end-of-file-fixer
+        files: ^projects/agentic-math-tutor/
+      - id: trailing-whitespace
+        files: ^projects/agentic-math-tutor/
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        files: ^projects/agentic-math-tutor/app/backend/
+      - id: ruff-format
+        files: ^projects/agentic-math-tutor/app/backend/
+  - repo: local
+    hooks:
+      - id: no-env-file
+        name: block committed .env files (only .env.example allowed)
+        language: fail
+        entry: ".env files must not be committed (secrets and PR-5). Use deploy/config/.env.example."
+        files: (^|/)\.env($|\.(?!example$))
+      - id: prettier
+        name: prettier (frontend)
+        language: system
+        entry: bash -c 'cd projects/agentic-math-tutor/app/frontend && npx --no-install prettier --check "${@#projects/agentic-math-tutor/app/frontend/}"' --
+        files: ^projects/agentic-math-tutor/app/frontend/.*\.(ts|tsx|js|json|css|md)$
+      - id: eslint
+        name: eslint (frontend)
+        language: system
+        entry: bash -c 'cd projects/agentic-math-tutor/app/frontend && npx --no-install eslint "${@#projects/agentic-math-tutor/app/frontend/}"' --
+        files: ^projects/agentic-math-tutor/app/frontend/.*\.(ts|tsx)$
+      - id: adr-index-check
+        name: ADR index check (runs when the script exists)
+        language: system
+        entry: bash -c 'f=projects/agentic-math-tutor/tests/scripts/adr_index_check.py; [ -f "$f" ] && python3 "$f" || echo "adr_index_check.py not present yet, skipped"'
+        files: ^projects/agentic-math-tutor/docs/adr/
+        pass_filenames: false

@@ -1,6 +1,6 @@
 # ADR-0011: Teacher view data source and guardrails (single-session, content-free events, aggregates only above k = 10)
 
-Status: Proposed
+Status: Accepted (accepted by human, 2026-12-04; the D-11 probe-event proposal (item 9) still awaits the learning-designer)
 Date: 2026-12-02
 Deciders: architect (proposal); learning-designer (row types, labels); human (real-class use, OQ-06, OQ-07)
 Related: US-10, US-19, US-15, AC-10.4, AC-10.5, AC-13.1, AC-18.4, AC-19.1 to AC-19.6, NFR-5, D-11, D-6, D-7, D4 (worked-example mode), D9 (stepping stone and check), OQ-06, OQ-07, OQ-24; ADR-0003 (session model, aggregates), ADR-0004 (ladder config, `teacher_view_row_types`), ADR-0007 (artifact events); `docs/ui/wireframes.md` W7, W8, W13, W15; skills `minors-privacy`, `hebrew-math-rtl`

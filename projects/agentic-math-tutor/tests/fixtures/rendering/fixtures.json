@@ -1,0 +1,314 @@
+[
+ {
+  "id": "he-eq-start",
+  "group": "position",
+  "lang": "he",
+  "text": "$2x+3=7$ היא {term:equation} פשוטה.",
+  "math": 1,
+  "trailing": "."
+ },
+ {
+  "id": "he-eq-middle",
+  "group": "position",
+  "lang": "he",
+  "text": "פתרו את ה{term:equation} $2x+3=7$ ובדקו את התוצאה",
+  "math": 1
+ },
+ {
+  "id": "he-eq-end",
+  "group": "position",
+  "lang": "he",
+  "text": "מצאו את הפתרון של $x-4=10$",
+  "math": 1
+ },
+ {
+  "id": "he-negative",
+  "group": "numbers",
+  "lang": "he",
+  "text": "התוצאה היא $-5$.",
+  "math": 1,
+  "trailing": "."
+ },
+ {
+  "id": "he-minus-after-word",
+  "group": "numbers",
+  "lang": "he",
+  "text": "חיסור $-3$ שווה לחיבור של $3$ בכיוון ההפוך",
+  "math": 2
+ },
+ {
+  "id": "he-fraction",
+  "group": "numbers",
+  "lang": "he",
+  "text": "הערך הוא $\\frac{3}{5}$ מהכמות.",
+  "math": 1
+ },
+ {
+  "id": "he-exponent",
+  "group": "numbers",
+  "lang": "he",
+  "text": "חשבו את $x^2+3x^{10}$ עבור $x=2$",
+  "math": 2
+ },
+ {
+  "id": "he-inequality",
+  "group": "numbers",
+  "lang": "he",
+  "text": "פתרו את ה{term:inequality} $-2x > 6$ וסמנו על {term:number-line}.",
+  "math": 1,
+  "trailing": "."
+ },
+ {
+  "id": "he-inequality-le",
+  "group": "numbers",
+  "lang": "he",
+  "text": "הפתרון הוא $x \\le -3$.",
+  "math": 1,
+  "trailing": "."
+ },
+ {
+  "id": "he-parens",
+  "group": "numbers",
+  "lang": "he",
+  "text": "פתחו סוגריים: $3(x+1)=12$",
+  "math": 1
+ },
+ {
+  "id": "he-root",
+  "group": "numbers",
+  "lang": "he",
+  "text": "מה הערך של $\\sqrt{16}=4$?",
+  "math": 1,
+  "trailing": "?"
+ },
+ {
+  "id": "he-percent",
+  "group": "numbers",
+  "lang": "he",
+  "text": "חשבו $25\\%$ מ-$80$.",
+  "math": 2,
+  "trailing": "."
+ },
+ {
+  "id": "he-abs",
+  "group": "numbers",
+  "lang": "he",
+  "text": "הפתרונות של $|x|=3$ הם שניים.",
+  "math": 1
+ },
+ {
+  "id": "he-punct-comma",
+  "group": "punct",
+  "lang": "he",
+  "text": "אם $x=2$, אז $y=5$.",
+  "math": 2,
+  "trailing": "."
+ },
+ {
+  "id": "he-punct-colon",
+  "group": "punct",
+  "lang": "he",
+  "text": "הנה {term:equation}: $x+1=2$:",
+  "math": 1,
+  "trailing": ":"
+ },
+ {
+  "id": "he-punct-question",
+  "group": "punct",
+  "lang": "he",
+  "text": "האם $x>-3$?",
+  "math": 1,
+  "trailing": "?"
+ },
+ {
+  "id": "he-starts-with-formula",
+  "group": "punct",
+  "lang": "he",
+  "text": "$-2x>6$ זו {term:inequality}.",
+  "math": 1,
+  "trailing": "."
+ },
+ {
+  "id": "he-adjacent",
+  "group": "punct",
+  "lang": "he",
+  "text": "$a$ ו-$b$ הם מספרים",
+  "math": 2
+ },
+ {
+  "id": "he-en-pythagoras",
+  "group": "mixed",
+  "lang": "he",
+  "text": "משפט Pythagoras נכון במשולש ישר זווית $a^2+b^2=c^2$.",
+  "math": 1,
+  "bdi": [
+   "Pythagoras"
+  ],
+  "trailing": "."
+ },
+ {
+  "id": "he-en-catalog-id",
+  "group": "mixed",
+  "lang": "he",
+  "text": "קוד: MC-no-flip-on-negative-multiply ו-alg-8-inequality-1var",
+  "math": 0,
+  "bdi": [
+   "MC-no-flip-on-negative-multiply",
+   "alg-8-inequality-1var"
+  ]
+ },
+ {
+  "id": "he-latin-variable-not-wrapped",
+  "group": "mixed",
+  "lang": "he",
+  "text": "המשתנה $x$ הוא נעלם ו-y הוא משתנה",
+  "math": 1,
+  "bdi": []
+ },
+ {
+  "id": "en-eq-middle",
+  "group": "english",
+  "lang": "en",
+  "text": "Solve the equation $2x+3=7$ and check it.",
+  "math": 1
+ },
+ {
+  "id": "en-eq-end",
+  "group": "english",
+  "lang": "en",
+  "text": "What is the value of $x$ in $x-4=10$?",
+  "math": 2,
+  "trailing": "?"
+ },
+ {
+  "id": "en-negative-fraction",
+  "group": "english",
+  "lang": "en",
+  "text": "Is $-\\frac{3}{5}$ less than $-\\frac{1}{2}$?",
+  "math": 2,
+  "trailing": "?"
+ },
+ {
+  "id": "en-with-latin-ids",
+  "group": "english",
+  "lang": "en",
+  "text": "See MC-neg-bigger-is-greater for $-5<-2$.",
+  "math": 1,
+  "bdi": [],
+  "trailing": "."
+ },
+ {
+  "id": "he-display",
+  "group": "display",
+  "lang": "he",
+  "text": "הנוסחה:\n$$x=\\frac{-b}{2a}$$\nשימו לב לסימן.",
+  "math": 0,
+  "display": 1
+ },
+ {
+  "id": "en-display",
+  "group": "display",
+  "lang": "en",
+  "text": "The formula:\n$$x=\\frac{-b}{2a}$$\nNote the sign.",
+  "math": 0,
+  "display": 1
+ },
+ {
+  "id": "he-multiline",
+  "group": "display",
+  "lang": "he",
+  "text": "שלב ראשון: $x+2=5$\nשלב שני: $x=3$",
+  "math": 2
+ },
+ {
+  "id": "he-escaped-dollar",
+  "group": "escape",
+  "lang": "he",
+  "text": "המחיר הוא \\$5 ו-$x=2$.",
+  "math": 1,
+  "trailing": "."
+ },
+ {
+  "id": "he-open-tail",
+  "group": "streaming",
+  "lang": "he",
+  "text": "הפתרון הוא $x=",
+  "math": 0,
+  "open": true
+ },
+ {
+  "id": "he-open-after-closed",
+  "group": "streaming",
+  "lang": "he",
+  "text": "נתון $a=1$ ואז $b=\\frac{1",
+  "math": 1,
+  "open": true
+ },
+ {
+  "id": "he-malformed",
+  "group": "fallback",
+  "lang": "he",
+  "text": "הביטוי $\\frac{1$ שבור.",
+  "math": 0,
+  "fallback": "katex_error"
+ },
+ {
+  "id": "he-hebrew-in-math",
+  "group": "fallback",
+  "lang": "he",
+  "text": "הביטוי $\\text{שלום}+1$ אסור.",
+  "math": 0,
+  "fallback": "hebrew_in_math"
+ },
+ {
+  "id": "he-long-inline",
+  "group": "narrow",
+  "lang": "he",
+  "text": "סכום ארוך: $1+2+3+4+5+6+7+8+9+10+11+12+13+14+15+16+17+18+19+20=210$ ולכן הסיכום נכון.",
+  "math": 1,
+  "width": 360
+ },
+ {
+  "id": "he-narrow-wrap",
+  "group": "narrow",
+  "lang": "he",
+  "text": "זו הודעה ארוכה בעברית עם $2x+3=7$ באמצע שמתעטפת בשורות רבות כשהמסך צר מאוד וצריכה להישאר קריאה.",
+  "math": 1,
+  "width": 360
+ },
+ {
+  "id": "he-artifact-caption",
+  "group": "artifact",
+  "lang": "he",
+  "text": "{term:number-line}: סמנו את $x>-3$ על הציר.",
+  "math": 1,
+  "trailing": "."
+ },
+ {
+  "id": "he-teacher-row",
+  "group": "teacher",
+  "lang": "he",
+  "text": "שגיאה נפוצה MC-no-flip-on-negative-multiply בכישור alg-8-inequality-1var",
+  "math": 0,
+  "bdi": [
+   "MC-no-flip-on-negative-multiply",
+   "alg-8-inequality-1var"
+  ]
+ },
+ {
+  "id": "en-teacher-row",
+  "group": "teacher",
+  "lang": "en",
+  "text": "Misconception MC-no-flip-on-negative-multiply on alg-8-inequality-1var",
+  "math": 0,
+  "bdi": []
+ },
+ {
+  "id": "he-greek-theta",
+  "group": "numbers",
+  "lang": "he",
+  "text": "הזווית היא $\\theta=30^{\\circ}$.",
+  "math": 1,
+  "trailing": "."
+ }
+]

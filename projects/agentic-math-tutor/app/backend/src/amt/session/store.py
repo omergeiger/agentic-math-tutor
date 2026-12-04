@@ -1,0 +1,57 @@
+"""In-memory session store (ADR-0003). Random 128-bit IDs, idle TTL, nothing written to disk.
+
+A session holds only coarse attributes and a turn counter: no message text, no transcript.
+"""
+
+from __future__ import annotations
+
+import secrets
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+LANGS = {"he", "en"}
+TRACKS = {"basic", "standard", "advanced"}
+
+
+@dataclass
+class Session:
+    id: str
+    grade: int
+    track: str
+    lang: str
+    last_seen: float
+    turns: int = 0
+    ended: bool = field(default=False)
+
+
+class SessionStore:
+    def __init__(self, ttl_s: int, clock: Callable[[], float] = time.monotonic) -> None:
+        self._ttl = ttl_s
+        self._clock = clock
+        self._sessions: dict[str, Session] = {}
+
+    def create(self, grade: int, track: str, lang: str) -> Session:
+        self._sweep()
+        sid = secrets.token_hex(16)
+        s = Session(id=sid, grade=grade, track=track, lang=lang, last_seen=self._clock())
+        self._sessions[sid] = s
+        return s
+
+    def get(self, sid: str) -> Session | None:
+        self._sweep()
+        s = self._sessions.get(sid)
+        if s is not None:
+            s.last_seen = self._clock()
+        return s
+
+    def end(self, sid: str) -> bool:
+        return self._sessions.pop(sid, None) is not None
+
+    def __len__(self) -> int:
+        return len(self._sessions)
+
+    def _sweep(self) -> None:
+        now = self._clock()
+        for sid in [k for k, v in self._sessions.items() if now - v.last_seen > self._ttl]:
+            del self._sessions[sid]

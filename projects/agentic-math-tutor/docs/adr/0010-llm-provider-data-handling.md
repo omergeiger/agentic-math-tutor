@@ -1,6 +1,6 @@
 # ADR-0010: LLM provider data handling (Anthropic API terms, what may be sent, gate before the first real call)
 
-Status: Proposed (the real model call stays blocked until the human confirms the terms below and the budget guard is in place; legal judgment is reserved to the human, D6, OQ-06)
+Status: Proposed (demo design accepted by human, 2026-12-04; pending Q-TERMS: real model calls stay blocked until the human verifies T1-T5 and the budget guard is in place; $8 reserve confirmed, live calls stop at $22 cumulative of the $30 cap; legal judgment reserved to the human, D6, OQ-06)
 Date: 2026-12-02
 Deciders: architect (proposal); human (terms verification, budget cap OQ-01, legal review OQ-06)
 Related: PR-6, PR-5, OQ-01 (answered 2026-12-01: $30 cap, $8 reserve), OQ-06 (answered: demo-only, legal review gates real-student use), OQ-23 (free try only), DS-10, AC-13.3, AC-20.2; ADR-0002 (provider abstraction), ADR-0003 (privacy), ADR-0008 (live mode refusal rules); skill `minors-privacy`; `docs/privacy-design-summary.md`

@@ -1,0 +1,12 @@
+# NOT wired: copy to .github/dependabot.yml at the repo root (OQ-29). Version bumps only; no content involved.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /projects/agentic-math-tutor/app/backend
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /projects/agentic-math-tutor/app/frontend
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

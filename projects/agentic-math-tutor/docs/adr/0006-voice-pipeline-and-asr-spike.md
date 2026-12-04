@@ -1,6 +1,6 @@
 # ADR-0006: Voice pipeline (push-to-talk, free Hebrew ASR candidates, spike gate, live voice out of the MVP)
 
-Status: Proposed (final status depends on the real-speaker spike, which needs adult recorders from the human, OQ-16; any choice of the browser Web Speech API as a product option needs human acceptance of the vendor terms, OQ-21; paid ASR is not approved, OQ-03)
+Status: Accepted (accepted by human, 2026-12-04; voice is Next for the MVP build, see Amendment 1; OQ-21 still applies to any product use of the browser Web Speech API, paid ASR is not approved, OQ-03)
 Date: 2026-12-01
 Deciders: architect (proposal); human for OQ-16 and OQ-21
 Related: PRD US-09 (AC-09.1 to AC-09.5), US-20 (AC-20.3), AC-16.1, DS-8, PR-4, PR-6, NFR-6, R-2, OQ-03, OQ-04, OQ-05, OQ-14, OQ-15, OQ-16, D-5; `docs/feasibility-notes.md` section 1; skill `minors-privacy` rules 5, 7, 8; ADR-0001, ADR-0003, ADR-0005; harness `tests/spike/asr/`
@@ -50,6 +50,11 @@ Whisper tuning during the spike is allowed (model size, `language="he"`, `beam_s
 - Dry run on macOS TTS (voice Carmit he_IL, 71 phrases at normal and fast rate = 142 clips, `faster-whisper small`, CPU int8, Apple M2 Max): first-pass exact 71.8 percent, one-edit 80.3 percent, algebraic equivalence 84.4 percent, about 1.2 s per clip. Weakest classes: angle, system, function_form; most errors were Whisper rendering the word "שווה" ("equals") as other words and dropping or merging number words. Normalizer and ASR errors were not fully separated; two normalizer gaps found by the dry run were fixed.
 - **These TTS numbers do not decide OQ-04.** Synthetic voices are cleaner and more regular than real speech, one voice only, no noise; they prove the pipeline, normalizer, scoring and the no-audio-in-repo guard end to end and give a latency estimate. They neither show a pass nor a fail for real speakers, and no verdict is printed for TTS rows.
 - Not done: any run with real adult speakers (blocked on OQ-16, who records); candidate C1 (needs a browser with a microphone and human speakers); candidate C3; model size medium; children are never recorded.
+
+## Amendment 1 (2026-12-04, human answers to the Architecture review)
+- Voice is Next for the MVP build. No `voice/` module, no hold-to-talk button and no `/api/voice/transcribe` route are built in Build cycle 1 (AC-09.5 applies up front; the PM reflects it in the PRD). `voice.enabled` stays false.
+- The spike may continue at low priority if the human records: `tests/spike/asr/RECORDING.md` gives a one-speaker, indicative-only script (about 20 items, local Whisper only, audio in `~/asr-spike-audio/human/`, outside the repo, never committed). One speaker does not meet the gate (60 utterances, 3 speakers), so the harness reports NOT DECISIVE and the result cannot move voice into the MVP; a decisive run still needs OQ-16 recorders.
+- The Decision above (pipeline, gate, privacy rules, typed fallback) is unchanged and remains the design for when voice is picked up.
 
 ## Consequences
 - Positive: privacy by construction for the recommended candidate; the same harness and normalizer feed the product; a clear, numeric gate and a pre-agreed deferral path; typed input never depends on voice; the rendering preview doubles as the confirm step.

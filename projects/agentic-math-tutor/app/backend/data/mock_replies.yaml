@@ -1,0 +1,22 @@
+# Scripted replies of the mock provider for the chat-shell slice (ADR-0002: mock is the default, no paid call).
+# PLACEHOLDER wording authored by the developer for the shell only; the learning-designer / QA author the real
+# scenario files (ADR-0004). Hebrew math terms are never typed here: {term:<glossary id>} is resolved from the
+# curriculum glossary at runtime, {problem} from the problem bank. Math only inside $...$ or $$...$$ (ADR-0002).
+version: "0.1"
+status: placeholder
+skill_id: alg-8-inequality-1var
+problem_id: prob-ie-01
+opening:
+  he: "{problem}"
+  en: "{problem}"
+replies:
+  he:
+    - "בואו נחשוב ביחד. איזה צעד ראשון אפשר לעשות כדי לבודד את $x$?"
+    - "ומה קורה לשני האגפים אם מחסרים $2$? כתבו את התוצאה."
+    - "כמעט. הנוסחה הכללית היא:\n$$ax+b>c \\Rightarrow ax>c-b$$\nמה עושים עכשיו עם $a$?"
+    - "אפשר לסמן את הפתרון על {term:number-line}. אילו ערכים של $x$ מקיימים את התנאי?"
+  en:
+    - "Let's think together. What first step could isolate $x$?"
+    - "And what happens to both sides if you subtract $2$? Write the result."
+    - "Almost. The general form is:\n$$ax+b>c \\Rightarrow ax>c-b$$\nWhat do you do with $a$ now?"
+    - "You can mark the solution on the {term:number-line}. Which values of $x$ satisfy the condition?"

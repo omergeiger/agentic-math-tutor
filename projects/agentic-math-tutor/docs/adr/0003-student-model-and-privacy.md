@@ -1,6 +1,6 @@
 # ADR-0003: Student model and privacy (session-scoped, no PII, no audio, anonymized aggregates)
 
-Status: Proposed (D6 reserves legal and privacy judgment for the human: OQ-06; the design below does not depend on a legal conclusion for the synthetic-persona demo)
+Status: Proposed (demo design accepted by human, 2026-12-04; stays Proposed pending the OQ-06 legal review, a legal judgment reserved to the human, D6; real-student use is not authorised)
 Date: 2026-12-01
 Deciders: architect (proposal); human for OQ-06
 Related: `docs/privacy-design-summary.md` (plain-language summary for the OQ-06 legal reviewer, includes the future tab-scoped resume note, human answer OQ-24), ADR-0010 (provider data handling), PRD PR-1 to PR-8, US-13, US-15, AC-04.5, AC-07.2, AC-07.5, AC-10.4, AC-13.1 to AC-13.5, AC-15.1, AC-15.2, AC-16.6, AC-19.6, D-6, D-7, OQ-06, OQ-07; skill `minors-privacy`; ADR-0002, ADR-0004

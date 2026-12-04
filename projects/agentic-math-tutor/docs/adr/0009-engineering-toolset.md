@@ -1,6 +1,6 @@
 # ADR-0009: Engineering toolset (free and local first; paid or account-bound items pending the human)
 
-Status: Proposed (the free local tools below are adopted under human directive D12; items marked "pending human" need the human before use, see OQ-26 to OQ-29)
+Status: Accepted (accepted by human, 2026-12-04; items marked "pending human" still need the human before use, see OQ-26 to OQ-29)
 Date: 2026-12-02
 Deciders: architect (proposal), devops-engineer (setup, CI), qa-engineer (test and eval layers); human (anything paid or needing an account, D6)
 Related: Human directive D12, D2; PRD NFR-6, PR-5, PR-6, OQ-01, OQ-06; ADR-0001 (S1 stack), ADR-0002 (mock provider, prompts as templates), ADR-0003 (privacy), ADR-0004 (versioned curriculum and ladder config), ADR-0008 (local run, hosting); `docs/toolset.md`; `deploy/HOSTING_PLAN.md`, `deploy/OBSERVABILITY_SETUP.md`
