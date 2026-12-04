@@ -323,9 +323,11 @@ def is_rate_limited(raw: str, exit_code: int, output_obj: dict) -> bool:
     is_error = bool(output_obj.get("is_error"))
     if exit_code == 0 and not is_error:
         return False
+    # The structured status, when the CLI gives one, is authoritative: a 500
+    # whose text happens to say "quota" or "session limit" is not a limit.
+    # Text patterns are only the fallback for output without a status.
     try:
-        if int(output_obj.get("api_error_status")) in RATE_LIMIT_STATUSES:
-            return True
+        return int(output_obj.get("api_error_status")) in RATE_LIMIT_STATUSES
     except (TypeError, ValueError):
         pass
     error_text = _non_json_text(raw)
@@ -567,6 +569,14 @@ def main() -> None:
             # seconds, and waiting out a credit refresh is the point.
             if is_rate_limited(raw_output, exit_code, output_obj):
                 rate_limit_count += 1
+                if rate_limit_count > rate_limit_max_retries:
+                    log.error(
+                        f"Cycle #{cycle_count}: FAIL [{validation_outcome}] - usage/rate limit "
+                        f"persisted through {rate_limit_max_retries} retries "
+                        f"({rate_limit_max_retries * rate_limit_wait // 60} min of waiting). Exiting."
+                    )
+                    save_state(state_file, cycle_count, "rate_limit_exhausted")
+                    sys.exit(1)
                 log.warning(
                     f"Cycle #{cycle_count}: FAIL [{validation_outcome}] - usage/rate limit "
                     f"(retries: {rate_limit_count}/{rate_limit_max_retries})"
@@ -574,13 +584,6 @@ def main() -> None:
                 save_state(state_file, cycle_count, "rate_limited")
                 if config.get("single_cycle", False):
                     log.warning("Single-cycle mode - exiting instead of sleeping.")
-                    sys.exit(1)
-                if rate_limit_count > rate_limit_max_retries:
-                    log.error(
-                        f"Usage/rate limit persisted through {rate_limit_max_retries} retries "
-                        f"({rate_limit_max_retries * rate_limit_wait // 60} min of waiting). Exiting."
-                    )
-                    save_state(state_file, cycle_count, "rate_limit_exhausted")
                     sys.exit(1)
                 log.warning(
                     f"Waiting {rate_limit_wait}s before retry {rate_limit_count}/{rate_limit_max_retries}..."

@@ -77,8 +77,19 @@ class LimitDetectionTest(unittest.TestCase):
         self.assertFalse(loop.is_rate_limited(json.dumps(result), 0, result))
 
     def test_other_server_error_is_not_a_limit(self):
-        result = {"type": "result", "is_error": True, "api_error_status": 500, "result": "Internal server error"}
+        # The status is authoritative: limit-like words in the text don't override a 500.
+        result = {"type": "result", "is_error": True, "api_error_status": 500,
+                  "result": "Internal server error while saving the session limit setting (quota service)"}
         self.assertFalse(loop.is_rate_limited(json.dumps(result), 1, result))
+
+    def test_text_is_the_fallback_without_a_status(self):
+        result = {"type": "result", "is_error": True, "result": "Internal server error (quota service)"}
+        self.assertTrue(loop.is_rate_limited(json.dumps(result), 1, result))
+
+    def test_unparseable_status_falls_back_to_text(self):
+        result = {"type": "result", "is_error": True, "api_error_status": "n/a",
+                  "result": "You've hit your monthly spend limit"}
+        self.assertTrue(loop.is_rate_limited(json.dumps(result), 1, result))
 
 
 class LoopRetryTest(unittest.TestCase):
