@@ -23,7 +23,8 @@ from src import plugin_check
 
 REPO_ROOT = Path(__file__).parent.resolve()
 PLUGIN_DIR = REPO_ROOT / "src" / "resources" / "loop-plugin"
-RATE_LIMIT_WAIT_SECONDS = 3600
+RATE_LIMIT_WAIT_SECONDS = 3600  # default for config `rate_limit_wait_seconds`
+RATE_LIMIT_MAX_RETRIES = 12     # default for config `rate_limit_max_retries`
 MAX_CONSECUTIVE_ERRORS = 5
 LOG_ROTATE_BYTES = 10 * 1024 * 1024  # 10 MB
 
@@ -36,9 +37,15 @@ def _signal_handler(sig, frame):
 
 RATE_LIMIT_PATTERNS = [
     "rate limit", "ratelimit", "429", "too many requests",
-    "usage limit", "billing", "insufficient credits",
+    "usage limit", "usage_limit", "billing", "insufficient credits",
     "overloaded", "resource_exhausted", "quota",
+    # Claude plan limits, e.g. "You've hit your monthly spend limit ... your
+    # weekly limit resets Jan 1 at 12am" (no pattern above matched it).
+    "spend limit", "weekly limit", "session limit", "hit your limit",
 ]
+# Structured fields of the CLI's JSON result that carry the API error, e.g.
+# api_error_status: 429, api_error: "usage_limit_reached".
+RATE_LIMIT_STATUSES = {429, 529}
 
 
 # ---------------------------------------------------------------------------
@@ -316,9 +323,17 @@ def is_rate_limited(raw: str, exit_code: int, output_obj: dict) -> bool:
     is_error = bool(output_obj.get("is_error"))
     if exit_code == 0 and not is_error:
         return False
+    # The structured status, when the CLI gives one, is authoritative: a 500
+    # whose text happens to say "quota" or "session limit" is not a limit.
+    # Text patterns are only the fallback for output without a status.
+    try:
+        return int(output_obj.get("api_error_status")) in RATE_LIMIT_STATUSES
+    except (TypeError, ValueError):
+        pass
     error_text = _non_json_text(raw)
     if is_error:
         error_text += "\n" + str(output_obj.get("result", ""))
+        error_text += "\n" + str(output_obj.get("api_error", ""))
     lower = error_text.lower()
     return any(p in lower for p in RATE_LIMIT_PATTERNS)
 
@@ -436,7 +451,10 @@ def main() -> None:
     log.info(f"Verbosity: {config.get('verbosity', False)}")
 
     cycle_count = load_cycle_count(state_file)
-    error_count = 0
+    error_count = 0        # consecutive failures other than usage limits (circuit breaker)
+    rate_limit_count = 0   # consecutive usage-limit failures (retried after a wait)
+    rate_limit_wait = config.get("rate_limit_wait_seconds", RATE_LIMIT_WAIT_SECONDS)
+    rate_limit_max_retries = config.get("rate_limit_max_retries", RATE_LIMIT_MAX_RETRIES)
     remaining_cycles = args.cycles  # None = run indefinitely
 
     while True:
@@ -544,41 +562,54 @@ def main() -> None:
             restored = con.restore(consensus_path, consensus_content)
             if restored:
                 log.info(f"Cycle #{cycle_count}: consensus restored from pre-cycle snapshot")
+
+            # Usage/rate limits (e.g. the plan's credits ran out) are retried
+            # after a wait, up to `rate_limit_max_retries` times in a row, and do
+            # not count toward the circuit breaker: an hourly retry fails in
+            # seconds, and waiting out a credit refresh is the point.
+            if is_rate_limited(raw_output, exit_code, output_obj):
+                rate_limit_count += 1
+                if rate_limit_count > rate_limit_max_retries:
+                    log.error(
+                        f"Cycle #{cycle_count}: FAIL [{validation_outcome}] - usage/rate limit "
+                        f"persisted through {rate_limit_max_retries} retries "
+                        f"({rate_limit_max_retries * rate_limit_wait // 60} min of waiting). Exiting."
+                    )
+                    save_state(state_file, cycle_count, "rate_limit_exhausted")
+                    sys.exit(1)
+                log.warning(
+                    f"Cycle #{cycle_count}: FAIL [{validation_outcome}] - usage/rate limit "
+                    f"(retries: {rate_limit_count}/{rate_limit_max_retries})"
+                )
+                save_state(state_file, cycle_count, "rate_limited")
+                if config.get("single_cycle", False):
+                    log.warning("Single-cycle mode - exiting instead of sleeping.")
+                    sys.exit(1)
+                log.warning(
+                    f"Waiting {rate_limit_wait}s before retry {rate_limit_count}/{rate_limit_max_retries}..."
+                )
+                if _stop_event.wait(timeout=rate_limit_wait):
+                    log.info("Stop signal received during rate-limit wait - exiting cleanly.")
+                    save_state(state_file, cycle_count, "stopped")
+                    break
+                # Wait already served; start the next cycle now rather than
+                # also sleeping the normal inter-cycle interval.
+                continue
+
             error_count += 1
             log.warning(
                 f"Cycle #{cycle_count}: FAIL [{validation_outcome}] "
                 f"(errors: {error_count}/{MAX_CONSECUTIVE_ERRORS})"
             )
-
-            # Circuit breaker applies to every failure cause, including a
-            # persistent rate-limit/billing condition (checked before the wait
-            # so it can't be masked by the rate-limit branch resetting state).
             if error_count >= MAX_CONSECUTIVE_ERRORS:
                 log.error(
                     f"Circuit breaker tripped: {MAX_CONSECUTIVE_ERRORS} consecutive failures. Exiting."
                 )
                 save_state(state_file, cycle_count, "circuit_broken")
                 sys.exit(1)
-
-            if is_rate_limited(raw_output, exit_code, output_obj):
-                log.warning(f"Cycle #{cycle_count}: rate limit detected.")
-                save_state(state_file, cycle_count, "rate_limited")
-                if config.get("single_cycle", False):
-                    log.warning("Single-cycle mode - exiting instead of sleeping.")
-                    sys.exit(1)
-                log.warning(
-                    f"Waiting {RATE_LIMIT_WAIT_SECONDS}s ({RATE_LIMIT_WAIT_SECONDS // 3600}h)..."
-                )
-                if _stop_event.wait(timeout=RATE_LIMIT_WAIT_SECONDS):
-                    log.info("Stop signal received during rate-limit wait - exiting cleanly.")
-                    save_state(state_file, cycle_count, "stopped")
-                    break
-                # Backoff already served; start the next cycle now rather than
-                # also sleeping the normal inter-cycle interval. error_count is
-                # left intact so consecutive rate-limits still trip the breaker.
-                continue
         else:
             error_count = 0
+            rate_limit_count = 0
             con.snapshot(steering_dir, memory_dir, cycle_count)
             finalize_auto_outputs(docs_dir, memory_dir)
             log.info(

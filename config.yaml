@@ -14,5 +14,12 @@ squad: [product-manager, learning-designer, architect, developer, qa-engineer, d
 model: claude-sonnet-5-5
 
 cycle_timeout_seconds: 1800
+
+# Usage/rate limits (e.g. the plan's credits ran out): wait, then retry the cycle.
+# Consecutive limit failures do not count toward the circuit breaker; after
+# rate_limit_max_retries of them in a row the loop exits. 12 x 3600 s covers a
+# 12-hour credit refresh.
+rate_limit_wait_seconds: 3600
+rate_limit_max_retries: 12
 verbosity: false
 max_cycle_logs: 50
