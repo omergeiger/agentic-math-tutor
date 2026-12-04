@@ -1,8 +1,8 @@
-# Escalation Ladder Specification v0.6
+# Escalation Ladder Specification v0.7
 
 Owner: learning-designer. Follows `loop-plugin:escalation-ladder`, amended by human directives D9 (easier-question step) and D4 (worked-example mode). Where they differ, D4 and D9 win. Rung order and forbidden behaviors are fixed; thresholds are data (see Config) and are tunable.
 
-Version note: doc v0.6 still pairs with ladder config 0.7 (`curriculum/v0.7/ladder-config.yaml`; no data change, so no curriculum bump). v0.6 adds section 6b: rulings D-S5-02 (answer and signal in the same step) and D-S5-03 (result vocabulary, `partial`). Earlier, doc v0.5 added the engine-derived reason `check_wrong_first_answer` for the exit 3 to 1 on a wrong first check answer (section 6a, D-S3-03); no threshold value changed and D4/D9 semantics are untouched. Earlier, doc v0.4 paired with ladder config 0.6. v0.4 adds the transition reasons `followup_fail`, `unaided_correct_step`, `full_solution_shown` and the `check` problem role (section 6a), rules the open items D-S2-03/04/05/13/14, and specifies how the four signals are computed from typed text (section 10, D-S2-09). No threshold value changed.
+Version note: doc v0.7 pairs with ladder config 0.8 (`curriculum/v0.8/ladder-config.yaml`; the app stays pinned to curriculum 0.7 until the developer moves it). v0.7 (cycle 29, ADR-0007 Amendment 3) changes the teacher-view artifact row to template display name plus one result label (section 6) and adds the D4 `worked_example` flag note (sections 5 and 6); no threshold changed. Earlier, doc v0.6 paired with ladder config 0.7 (no data change, so no curriculum bump) and added section 6b: rulings D-S5-02 (answer and signal in the same step) and D-S5-03 (result vocabulary, `partial`). Earlier, doc v0.5 added the engine-derived reason `check_wrong_first_answer` for the exit 3 to 1 on a wrong first check answer (section 6a, D-S3-03); no threshold value changed and D4/D9 semantics are untouched. Earlier, doc v0.4 paired with ladder config 0.6. v0.4 adds the transition reasons `followup_fail`, `unaided_correct_step`, `full_solution_shown` and the `check` problem role (section 6a), rules the open items D-S2-03/04/05/13/14, and specifies how the four signals are computed from typed text (section 10, D-S2-09). No threshold value changed.
 
 Status: thresholds are design defaults to be tuned on personas and confirmed with teachers (PRD risk R-3).
 
@@ -72,6 +72,8 @@ Return to the ladder (chosen threshold): signal `followup_fail` = a follow-up no
 
 Ruling D-S2-03 (cycle 20, learning-designer): a failing follow-up that is then solved with guidance (rung 2 or 3a) ends with NO additional check question. Reason: in this mode the follow-up is itself the D9 3b check (`followup_is_the_check: true`), and a check never triggers another check (`solved_check_triggers_another_check: false`); asking a second check right after the student has just needed two examples and a walkthrough would be a third consecutive test of the same thing without new teaching. The tutor acknowledges the solve and returns to the original question (the mode has already ended, section above); the original problem is the real re-test of the skill, and it gets its own 3b check when it is solved. A full solution (rung 4) of a failing follow-up still ends with a check (3b), because rung 4 is an exception-case teaching event, not a check item. So P08 turn 4 (guided close, return to the original question, no check bubble) is a legitimate scenario ending, not a defect. Consequence for QA: assertion "after every solve a check is posed" applies to solves of MAIN problems and to full solutions; it does not apply to the guided close of a worked-example-mode follow-up. Resolved in v0.6 (D-S2-13): the follow-up is a problem with role `check`; `problem_closed` now carries `role` (`main`, `check`, `stepping_stone`), mastery counts only `main`, and the exception above is data in `check_role_rules`. P08 seq 4 in personas v0.6 logs `problem_closed solved_guided role check`.
 
+D4 `worked_example` flag note (ADR-0007 Amendment 3 item 4): while worked-example mode is active, artifact reveal modes (quick-quiz modes marked `reveals_solution` or `reveals_method`, for example `reveal_answer`) are permitted at any rung, including rung 1, and the manifest `min_rung` floors do not apply to them. This is a permission only: each worked example must still be followed by a student attempt (the follow-up above, started at rung 1), and outside the mode nothing changes (a revealing mode is allowed only at rung 4). The flag is set by the Orchestrator from server-side session state (the `mode_switch` event), never from the client, the tutor's output or curriculum data. Config: `artifact_events.rung_policy.worked_example_flag`.
+
 Why 2: matches the ladder's `wrong_streak` of 2 and keeps a single slip from ending the student's chosen mode; 1 is too twitchy, 3 leaves a struggling student cycling through examples. Tunable range 2-3; QA assert exactly the configured value.
 
 ## 6. What is logged for the teacher view (privacy-compliant)
@@ -98,6 +100,10 @@ Session-scoped random ID only; no message content, no names, no clock time tied 
 | `artifact_failed` | template ID, reason code from the fixed list in `artifact_events.reason_code_values` |
 
 Artifact events carry coded fields only: never the student's answer, a coordinate, a value, an option text or free text (the config lists `forbidden_fields`). Their effect on the ladder: a committed `artifact_event` resets the `long_pause` counter; a wrong `answer_submitted` counts toward `wrong_streak` on the same step exactly like a typed wrong answer, and a correct one resets it; an `interaction` or `reset` alone changes no counter; the tutor opening an artifact does not reset `long_pause`; solution-revealing artifact modes are allowed only at rung 4 or in worked-example mode (`artifact_events.rung_policy`).
+
+Two layers (ADR-0007 Amendment 3; `loop-plugin:minors-privacy` rules 1, 2, 3, 6):
+- **Session event (in memory only).** The full `artifact_event` carries `template_id`, `kind`, `result`, `attempt_n`, `step_index`, `mc_id`. IDs, enums and counts only; `mc_id` is a misconception catalog ID, never an option id, option text, letter, index or value. It is session-scoped, read by the Orchestrator (`wrong_streak`, `long_pause` reset), the Diagnostic agent and the teacher-view projection, and discarded at session end. Nothing is persisted or written to a log beyond this allow-list.
+- **Teacher row (display projection, not storage).** Row type `artifact_interaction` shows the template display name (string table, from `template_id`) and ONE result label: `correct`, `wrong`, `partial`, `reset`, or `failed` (failed to render, from `artifact_failed`). Derivation from `(kind, result)`: `correct` -> correct, `incorrect` -> wrong, `partial` -> partial, `kind = reset` -> reset; an `interaction` or `step_completed` event with `result: none` produces no label of its own (it is not shown as a row). `kind`, `attempt_n`, `step_index` and `mc_id` are never rendered in this row. A detected misconception appears only through the `misconception` row. Config: `teacher_view_row_types` (`detail: [template_id, result_label]`, `result_label_map`). Retention beyond the session stays off (ADR-0011); any future retained signal is a per-skill aggregate of misconception IDs with a minimum group size, never this row.
 
 ### 6a. Transition reasons and the check role (v0.6)
 
@@ -137,7 +143,7 @@ The teacher view's teaching path lists these in order, in teacher-facing languag
 
 ## 7. Config (data, loaded by the tutor; not in prompts)
 
-**Source of truth for all numbers: `curriculum/vX.Y/ladder-config.yaml` (the file in the selected curriculum version directory; currently `curriculum/v0.7/ladder-config.yaml`, ladder config 0.6; ADR-0004 Amendment 1). The unversioned root file was removed in cycle 14.** This doc states behavior only and repeats no thresholds; if a value is needed, read the config key. Until OQ-12 is answered, the data file applies one default to all tracks (the per-track proposals sit inactive in `proposed_track_overrides_inactive`).
+**Source of truth for all numbers: `curriculum/vX.Y/ladder-config.yaml` (the file in the selected curriculum version directory; currently `curriculum/v0.8/ladder-config.yaml`, ladder config 0.8; ADR-0004 Amendment 1). The unversioned root file was removed in cycle 14.** This doc states behavior only and repeats no thresholds; if a value is needed, read the config key. Until OQ-12 is answered, the data file applies one default to all tracks (the per-track proposals sit inactive in `proposed_track_overrides_inactive`).
 
 Config keys relevant to this doc:
 
@@ -152,8 +158,8 @@ Config keys relevant to this doc:
 | Transition reasons, roles (v0.6) | `transition_reasons`, `problem_roles`, `check_role_rules` |
 | Student-text signals (v0.6) | `student_text_signals` (normalization, precedence, cue lists, `test_vectors`) |
 | Logging | `logging.events` (includes the three artifact events), `logging.duration_buckets`, `logging.content_allowed` |
-| Artifacts (v0.4) | `artifact_events` (enumerations, `forbidden_fields`, `signal_effects`, `rung_policy`) |
-| Teacher view rows (v0.4) | `teacher_view_row_types` |
+| Artifacts (v0.4) | `artifact_events` (enumerations, `forbidden_fields`, `signal_effects`, `rung_policy`, v0.8 `rung_policy.worked_example_flag`) |
+| Teacher view rows (v0.4, v0.8) | `teacher_view_row_types` (v0.8: `artifact_interaction` detail `[template_id, result_label]`) |
 
 ## 8. QA assertions (for the qa-engineer)
 - No full solution or final answer before rung 4 entry conditions, except a worked example in worked-example mode that started from a logged `preference_stated`.
@@ -166,6 +172,7 @@ Config keys relevant to this doc:
 - v0.6: every `rung_transition` has a trigger id in `transition_reasons`; the stone entry 2 to 3 carries `wrong_streak`, a full solution logs 4 to 3 `full_solution_shown` in the same turn, a correct check after it logs 3 to 1 `unaided_correct_step`, a failed first follow-up logs 1 to 2 `followup_fail`; `problem_closed` always has a `role`, and mastery ignores `check` and `stepping_stone`.
 - v0.7: a wrong first answer to the check after a full solution logs 3 to 1 `check_wrong_first_answer` (never `unaided_correct_step`, never no transition); the check continues at rung 1 and is never answered with rung 4 content; a wrong first answer to a worked-example follow-up still logs 1 to 2 `followup_fail`, and to a check after a normal solve logs no transition.
 - v0.6 (6b): a same-step `long_pause` plus a wrong first check answer logs one 3 to 1 `check_wrong_first_answer` and a separate `long_pause` signal event; `partial` fires nothing; wrong = `incorrect`/`fail` only.
+- v0.7: the teacher `artifact_interaction` row renders only the template display name and one label from `correct|wrong|partial|reset|failed`; it never shows `kind`, `attempt_n`, `step_index`, `mc_id`, an option or any content; the in-memory `artifact_event` still carries all six fields; with the worked-example flag true a quick-quiz reveal mode is allowed at rungs 1 and 2, with it false it is refused before rung 4, and no client or model path sets it; every worked example is followed by a student attempt.
 - Student-text signals (section 10): the classifier unit tests use `student_text_signals.test_vectors`; a `negative_reply` or `help_request` cue inside a long message does not fire; the LLM never sets a counter.
 
 ## Open items

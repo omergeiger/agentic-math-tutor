@@ -1,0 +1,194 @@
+# Problem bank v0.4 - skill geo-8-triangle-congruence. Field reference: FORMAT.md in this directory.
+# All items verified: false. Hebrew terms from glossary.yaml only. Latin capital letters for vertices; justification in words
+# only (MoE grade 8 congruence is pre-deductive, conflict C2: no formal two-column proof is ever required).
+version: "0.8"
+skill_id: geo-8-triangle-congruence
+problems:
+  - id: prob-tc-01
+    role: main
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: grade8-spec 3.1
+    verified: false
+    statement:
+      he: 'במשולש $ABC$: $AB = 5$ ס"מ, $BC = 7$ ס"מ, $\angle B = 40^\circ$. במשולש $DEF$: $DE = 5$ ס"מ, $EF = 7$ ס"מ, $\angle E = 40^\circ$. האם המשולשים חופפים? אם כן, לפי איזה כלל?'
+      en: 'In triangle $ABC$: $AB = 5$ cm, $BC = 7$ cm, $\angle B = 40^\circ$. In triangle $DEF$: $DE = 5$ cm, $EF = 7$ cm, $\angle E = 40^\circ$. Are the triangles congruent? If so, by which rule?'
+    glossary_terms: [triangle, centimeter, angle, congruent-triangles, sas, included-angle]
+    answer:
+      type: multi_part
+      parts:
+        congruent: {type: enum, canonical: 'yes', values: ['yes', 'no', 'not_necessarily']}
+        criterion: {type: enum, canonical: sas, values: [sas, asa, sss]}
+    verify_sympy: 'set(''AB'') & set(''BC'') == {''B''}'
+    solution_outline:
+      - {goal: list_equal_parts, math: 'AB = DE, BC = EF, angle B = angle E'}
+      - {goal: check_angle_is_between_the_sides, math: 'angle B is between AB and BC'}
+      - {goal: name_rule, math: 'SAS'}
+    common_errors: []
+    check_pool: [prob-tc-c1, prob-tc-c2]
+    stepping_stone_pool: []
+    artifact: {template: geometry-construction, params: {triangles: [{labels: ABC, sides: {AB: 5, BC: 7}, angles: {B: 40}}, {labels: DEF, sides: {DE: 5, EF: 7}, angles: {E: 40}}], mode: compare_triangles}}
+  - id: prob-tc-02
+    role: main
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 3.1
+    verified: false
+    statement:
+      he: 'במשולש $ABC$: $AB = 7$ ס"מ, $BC = 5$ ס"מ, $\angle A = 30^\circ$. במשולש $DEF$: $DE = 7$ ס"מ, $EF = 5$ ס"מ, $\angle D = 30^\circ$. האם אפשר להסיק שהמשולשים חופפים? נמקו.'
+      en: 'In triangle $ABC$: $AB = 7$ cm, $BC = 5$ cm, $\angle A = 30^\circ$. In triangle $DEF$: $DE = 7$ cm, $EF = 5$ cm, $\angle D = 30^\circ$. Can we conclude that the triangles are congruent? Explain.'
+    glossary_terms: [triangle, centimeter, angle, congruent-triangles, included-angle, side-of-polygon]
+    answer:
+      type: multi_part
+      parts:
+        congruent: {type: enum, canonical: not_necessarily, values: ['yes', 'no', 'not_necessarily']}
+        reason: {type: enum, canonical: angle_not_between_the_sides, values: [angle_not_between_the_sides, sides_differ, other]}
+    verify_sympy: 'set(''AB'') & set(''BC'') != {''A''}'
+    solution_outline:
+      - {goal: list_equal_parts, math: 'AB = DE, BC = EF, angle A = angle D'}
+      - {goal: check_angle_is_between_the_sides, math: 'angle A is between AB and AC, not between AB and BC'}
+      - {goal: conclude, math: 'the data do not match a congruence rule; congruence cannot be concluded'}
+    common_errors:
+      - {mc_id: MC-ssa-is-congruence, wrong_answer: {congruent: 'yes'}, derivation: 'Counts two equal sides and an equal angle as enough, without checking where the angle is.'}
+    check_pool: [prob-tc-c1, prob-tc-c2, prob-tc-01]
+    stepping_stone_pool: [prob-tc-s1, prob-tc-c2]
+    artifact: {template: geometry-construction, params: {triangles: [{labels: ABC, sides: {AB: 7, BC: 5}, angles: {A: 30}}, {labels: DEF, sides: {DE: 7, EF: 5}, angles: {D: 30}}], mode: construct_both_with_given_data}}
+  - id: prob-tc-03
+    role: main
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: grade8-spec 3.1
+    verified: false
+    statement:
+      he: 'ידוע ש-$\triangle ABC \cong \triangle DEF$, ובמשולש $ABC$: $AB = 4$ ס"מ, $BC = 5$ ס"מ, $AC = 6$ ס"מ.'
+      en: 'It is known that $\triangle ABC \cong \triangle DEF$, and in triangle $ABC$: $AB = 4$ cm, $BC = 5$ cm, $AC = 6$ cm.'
+      parts:
+        - {key: a, he: 'מהו אורך $EF$?', en: 'What is the length of $EF$?'}
+        - {key: b, he: 'מהו אורך $DF$?', en: 'What is the length of $DF$?'}
+    glossary_terms: [triangle, centimeter, congruent-triangles, vertex-correspondence, side-of-polygon]
+    answer:
+      type: multi_part
+      parts:
+        a: {type: number, canonical: '5', unit: centimeter}
+        b: {type: number, canonical: '6', unit: centimeter}
+    verify_sympy: '(lambda m, s: (lambda im: im[''EF''] == 5 and im[''DF''] == 6)({''''.join(sorted(m[c] for c in k)): v for k, v in s.items()}))(dict(zip(''ABC'', ''DEF'')), {''AB'': 4, ''BC'': 5, ''AC'': 6})'
+    solution_outline:
+      - {goal: match_vertices_in_order, math: 'A to D, B to E, C to F'}
+      - {goal: match_sides, math: 'EF matches BC = 5, DF matches AC = 6'}
+    common_errors:
+      - {mc_id: MC-vertex-correspondence-mismatch, wrong_answer: {a: '6', b: '5'}, derivation: 'Matches sides by the position of letters instead of by corresponding vertices.'}
+    check_pool: [prob-tc-c1, prob-tc-c2, prob-tc-c3]
+    stepping_stone_pool: [prob-tc-s1, prob-tc-c2]
+    artifact: {template: geometry-construction, params: {triangles: [{labels: ABC, sides: {AB: 4, BC: 5, AC: 6}}, {labels: DEF}], correspondence: [[A, D], [B, E], [C, F]], mode: mark_corresponding_parts}}
+  - id: prob-tc-04
+    role: main
+    difficulty: 3
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 3.1
+    verified: false
+    statement:
+      he: 'במשולש $ABC$ ובמשולש $DEF$ מתקיים: $\angle A = \angle D = 40^\circ$, $\angle B = \angle E = 60^\circ$, $\angle C = \angle F = 80^\circ$.'
+      en: 'In triangle $ABC$ and triangle $DEF$: $\angle A = \angle D = 40^\circ$, $\angle B = \angle E = 60^\circ$, $\angle C = \angle F = 80^\circ$.'
+      parts:
+        - {key: a, he: 'האם המשולשים חופפים בהכרח? נמקו.', en: 'Are the triangles necessarily congruent? Explain.'}
+        - {key: b, he: 'נוסף על כך נתון $AB = DE = 5$ ס"מ. האם המשולשים חופפים? לפי איזה כלל?', en: 'In addition, $AB = DE = 5$ cm. Are the triangles congruent? By which rule?'}
+    glossary_terms: [triangle, angle, centimeter, congruent-triangles, asa]
+    answer:
+      type: multi_part
+      parts:
+        a: {type: enum, canonical: not_necessarily, values: ['yes', 'no', 'not_necessarily']}
+        b: {type: multi_part, parts: {congruent: {type: enum, canonical: 'yes', values: ['yes', 'no', 'not_necessarily']}, criterion: {type: enum, canonical: asa, values: [sas, asa, sss]}}}
+    verify_sympy: '40 + 60 + 80 == 180'
+    solution_outline:
+      - {goal: show_counterexample_idea, math: 'equal angles allow triangles of different sizes'}
+      - {goal: add_side_between_the_angles, math: 'AB is between angle A and angle B'}
+      - {goal: name_rule, math: 'ASA'}
+    common_errors:
+      - {mc_id: MC-aaa-is-congruence, wrong_answer: {a: 'yes'}, derivation: 'Takes three equal angles as enough.'}
+    check_pool: [prob-tc-c1, prob-tc-c2, prob-tc-c3, prob-tc-02]
+    stepping_stone_pool: [prob-tc-s1, prob-tc-c2]
+    artifact: {template: geometry-construction, params: {triangles: [{labels: ABC, angles: {A: 40, B: 60, C: 80}}, {labels: DEF, angles: {D: 40, E: 60, F: 80}}], mode: construct_both_with_given_data}}
+  - id: prob-tc-c1
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'במשולש $ABC$ ובמשולש $DEF$ נתון: $AB = DE = 3$ ס"מ, $BC = EF = 4$ ס"מ, $AC = DF = 5$ ס"מ. האם המשולשים חופפים? לפי איזה כלל?'
+      en: 'In triangle $ABC$ and triangle $DEF$: $AB = DE = 3$ cm, $BC = EF = 4$ cm, $AC = DF = 5$ cm. Are the triangles congruent? By which rule?'
+    glossary_terms: [triangle, centimeter, congruent-triangles, sss]
+    answer:
+      type: multi_part
+      parts:
+        congruent: {type: enum, canonical: 'yes', values: ['yes', 'no', 'not_necessarily']}
+        criterion: {type: enum, canonical: sss, values: [sas, asa, sss]}
+    verify_sympy: '(3, 4, 5) == (3, 4, 5) and 3 + 4 > 5'
+    solution_outline:
+      - {goal: list_equal_parts, math: 'three pairs of equal sides'}
+      - {goal: name_rule, math: 'SSS'}
+    common_errors: []
+    artifact: {template: geometry-construction, params: {triangles: [{labels: ABC, sides: {AB: 3, BC: 4, AC: 5}}, {labels: DEF, sides: {DE: 3, EF: 4, DF: 5}}], mode: compare_triangles}}
+  - id: prob-tc-c2
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: multiple_choice
+    source: grade8-spec 3.1
+    verified: false
+    statement:
+      he: 'איזה נתון מבטיח ששני משולשים חופפים?'
+      en: 'Which piece of data guarantees that two triangles are congruent?'
+    glossary_terms: [triangle, congruent-triangles, angle, side-of-polygon, included-angle]
+    answer: {type: enum, canonical: c, values: [a, b, c]}
+    verify_sympy: '(lambda rules: ''sss'' in rules and ''aaa'' not in rules and ''ssa'' not in rules)({''sss'', ''sas'', ''asa''})'
+    choices:
+      - {id: a, label: {he: 'שלוש זוויות שוות בהתאמה', en: 'Three pairs of equal angles'}, value: a, correct: false, mc_id: MC-aaa-is-congruence, mc_fit: direct, why: 'Three equal angles allow different sizes.'}
+      - {id: b, label: {he: 'שתי צלעות שוות וזווית שווה שאינה הזווית הכלואה', en: 'Two equal sides and an equal angle that is not the included angle'}, value: b, correct: false, mc_id: MC-ssa-is-congruence, mc_fit: direct, why: 'SSA is not a congruence rule.'}
+      - {id: c, label: {he: 'שלוש צלעות שוות בהתאמה', en: 'Three pairs of equal sides'}, value: c, correct: true, mc_id: null}
+    solution_outline:
+      - {goal: name_rule, math: 'SSS guarantees congruence; AAA and SSA do not'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-tc-c3
+    role: check
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'ידוע ש-$\triangle ABC \cong \triangle DEF$. איזו צלע שווה ל-$AB$?'
+      en: 'It is known that $\triangle ABC \cong \triangle DEF$. Which side is equal to $AB$?'
+    glossary_terms: [triangle, congruent-triangles, vertex-correspondence, side-of-polygon]
+    answer: {type: enum, canonical: a, values: [a, b, c]}
+    verify_sympy: '(lambda m: ''''.join(m[c] for c in ''AB'') == ''DE'')(dict(zip(''ABC'', ''DEF'')))'
+    choices:
+      - {id: a, label: {latex: 'DE'}, value: a, correct: true, mc_id: null}
+      - {id: b, label: {latex: 'EF'}, value: b, correct: false, mc_id: MC-vertex-correspondence-mismatch, mc_fit: direct, why: 'Matches AB with EF, ignoring that A corresponds to D and B to E.'}
+      - {id: c, label: {latex: 'DF'}, value: c, correct: false, mc_id: MC-vertex-correspondence-mismatch, mc_fit: direct, why: 'Matches AB with DF, mixing up the vertex order.'}
+    solution_outline:
+      - {goal: match_vertices_in_order, math: 'A to D and B to E, so AB matches DE'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-tc-s1
+    role: stepping_stone
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'במשולש $ABC$, בין אילו שתי צלעות נמצאת הזווית $B$?'
+      en: 'In triangle $ABC$, between which two sides is angle $B$?'
+    glossary_terms: [triangle, side-of-polygon, angle]
+    answer: {type: enum, canonical: AB_BC, values: [AB_BC, AB_AC, BC_AC]}
+    verify_sympy: 'set(''AB'') & set(''BC'') == {''B''}'
+    solution_outline:
+      - {goal: find_sides_meeting_at_vertex, math: 'sides that meet at B are AB and BC'}
+      - {goal: link_to_principle, math: 'that angle is the included angle of AB and BC'}
+    common_errors: []
+    artifact: {template: geometry-construction, params: {triangles: [{labels: ABC}], mode: label_included_angle}}

@@ -1,0 +1,108 @@
+# Demo subset v0.5 (artifact mapping change from v0.4: equation-balancer removed from alg-8-inequality-1var, OQ-31) - the skills the planner offers in the demo build (PRD AC-06.4, AC-11.8, D-12, OQ-09 option a).
+# DATA, not code: swapping this list changes what the planner offers (AC-06.4 test). The planner also adds the prerequisite skills
+# the listed skills need, computed from skill-map.yaml (the closure is not stored here so it cannot drift).
+# Grade 8 part: P4 of the skill map (assumed, human may override). Grades 7 and 9: proposal by the learning-designer (D-12),
+# derived from the persona skills; needs the PRD owner's confirmation.
+# `source` markings per human directive D10: the skill sources live in skill-map.yaml (MoE or grade8-spec); where the secondary
+# reference conflicts with the MoE program, the MoE program wins (conflicts C1-C10 in the skill map).
+version: "0.8"
+curriculum_version: "0.8"
+status: draft
+verified: false
+
+universal_templates: [quick-quiz]   # renders any multiple-choice or short-answer item of any skill (AC-08.5); not repeated in each skill's skill-map artifact_templates
+
+selection_rule: "At most 8 grade 8 skills so every demo criterion is demonstrable; all three domains; all five artifact templates; every skill has misconceptions with diagnostics and a problem bank; no MoE-only or spec-only skill; persona coverage is tracked per skill (persona_gap)."
+
+planner:
+  offers_only: [grade_subset_skills, prerequisites_of_them]
+  deprecated: never_offered
+  out_of_subset_request: "scope later or moe_only skill: say it is outside the demo subset (AC-06.4); AC-06.6 topics (trigonometry, Thales theorem, quadrilateral-family proofs): never taught"
+  problem_source: "curriculum/v0.3/problems/<skill-id>.yaml for grade 8 skills; persona scenarios carry their own inline problems for grade 7 and grade 9 skills (see personas.yaml)"
+  suggested_demo_order: [num-8-roots, geo-8-pythagoras, alg-8-linear-function, alg-8-line-equation, alg-8-system-linear-eq, alg-8-inequality-1var, num-8-percent-applications, geo-8-triangle-congruence]
+  order_note: "Informative only; the planner orders by prerequisites and mastery (ladder-config mastery block). roots before Pythagoras follows O3."
+
+grades:
+  8:
+    skills:
+      - id: alg-8-linear-function
+        domain: algebra
+        rationale: "Core of MoE grade 8 round 1 (20 h with inequality). Function-grapher is the clearest artifact; three linked misconceptions give 2-distractor quiz items with direct fits; supports the track comparison (DS-5) because depth differs by track."
+        artifact_templates: {primary: function-grapher, also: [quick-quiz]}
+        problems_file: problems/alg-8-linear-function.yaml
+        persona_ids: []
+        persona_gap: true
+      - id: alg-8-line-equation
+        domain: algebra
+        rationale: "Spec canonical example A(2,5) B(4,11). Two linked misconceptions (inverted slope, swapped axes) yield distinct wrong equations, so each quiz item has two direct distractors."
+        artifact_templates: {primary: function-grapher, also: [quick-quiz]}
+        problems_file: problems/alg-8-line-equation.yaml
+        persona_ids: []
+        persona_gap: true
+      - id: alg-8-inequality-1var
+        domain: algebra
+        rationale: "The sign flip is the clearest ladder demonstration (P05: rung 1 to 4 with a stepping stone). Number-line artifact with open/closed circle."
+        artifact_templates: {primary: number-line, also: [quick-quiz]}   # v0.5: equation-balancer removed (OQ-31 option a)
+        problems_file: problems/alg-8-inequality-1var.yaml
+        persona_ids: [P05]
+        persona_gap: false
+        note: "One linked misconception only; quiz distractors use a partial fit (see problems/FORMAT.md)."
+      - id: alg-8-system-linear-eq
+        domain: algebra
+        rationale: "Ties two linear functions to an intersection (spiral link to the function skills); shows prerequisite handling; includes a word problem and an equation-balancer use."
+        artifact_templates: {primary: function-grapher, also: [equation-balancer, quick-quiz]}
+        problems_file: problems/alg-8-system-linear-eq.yaml
+        persona_ids: []
+        persona_gap: true
+      - id: num-8-roots
+        domain: numbers-operations
+        rationale: "Worked-example failure path (P08) and prerequisite of Pythagoras (O3). Two misconceptions with direct fits (root of a sum, plus or minus)."
+        artifact_templates: {primary: number-line, also: [quick-quiz]}
+        problems_file: problems/num-8-roots.yaml
+        persona_ids: [P08]
+        persona_gap: false
+      - id: num-8-percent-applications
+        domain: numbers-operations
+        rationale: "Text-only skill with no artifact dependency (works if an artifact fails); everyday contexts; successive-change misconception. MoE round 2 percent part."
+        artifact_templates: {primary: quick-quiz, also: []}
+        problems_file: problems/num-8-percent-applications.yaml
+        persona_ids: []
+        persona_gap: true
+        note: "One linked misconception only; quiz distractors use a partial fit (see problems/FORMAT.md). VAT rate in the bank is an invented exercise value."
+      - id: geo-8-pythagoras
+        domain: geometry
+        rationale: "help_request path (P03) and roots-before-Pythagoras. Three misconceptions with direct fits; isosceles-area and rectangle-diagonal applications follow the spec examples."
+        artifact_templates: {primary: geometry-construction, also: [quick-quiz]}
+        problems_file: problems/geo-8-pythagoras.yaml
+        persona_ids: [P03]
+        persona_gap: false
+      - id: geo-8-triangle-congruence
+        domain: geometry
+        rationale: "Pre-deductive construct-and-check (MoE, no formal proof, C2). SSA and AAA misconceptions are the best construction-based demonstration; justification in words only."
+        artifact_templates: {primary: geometry-construction, also: [quick-quiz]}
+        problems_file: problems/geo-8-triangle-congruence.yaml
+        persona_ids: []
+        persona_gap: true
+  7:
+    status: proposed_d12   # from the persona skills; no problem bank yet
+    skills:
+      - {id: alg-7-linear-eq-1var, persona_ids: [P01], rationale: "P01 self-correction path; spiral base for alg-8-linear-function and the inequality", problems_file: null}
+      - {id: num-7-add-sub-integers, persona_ids: [P02], rationale: "P02 wrong_streak then negative_reply; prerequisite chain for inequalities", problems_file: null}
+      - {id: geo-7-perimeter-area-polygons, persona_ids: [P06], rationale: "P06 quiet student, support-level contrast with P01 (DS-5)", problems_file: null}
+      - {id: alg-7-expand-brackets, persona_ids: [P07], rationale: "P07 worked-example mode, success path", problems_file: null}
+  9:
+    status: proposed_d12   # from the persona skills; no problem bank yet
+    skills:
+      - {id: alg-9-quadratic-equation, persona_ids: [P04], rationale: "P04 stated preference try_alone, advanced track", problems_file: null}
+      - {id: geo-8-triangle-similarity, persona_ids: [P09], rationale: "P09 'just tell me' is not a worked-example trigger; grade 9 spiral revisit (skill grades [8, 9])", problems_file: null, note: "grade 8 skill revisited in grade 9; not part of the grade 8 subset"}
+
+excluded_from_demo:   # still in the skill map; mirrors skill-map grade8_demo_subset_proposal
+  skills: [num-8-frequency-data, num-8-central-tendency, num-8-probability-basic, num-8-probability-two-stage, alg-8-algebraic-fractions-simplify, alg-8-fractional-equations, alg-8-zero-product, geo-8-cylinder, num-7-roots-intro]
+  reason: "statistics and probability: domain decision P1 open and no chart template; MoE-only algebra: conflicts C3 and C4 and heavy RTL fraction rendering; cylinder: needs a 3D artifact outside the five templates; grade 7 roots: covered by the num-8-roots diagnostic. alg-8-abs-value-inequalities is deferred (OQ-19)."
+
+artifact_template_coverage:   # D-9 skill-to-template mapping is the artifact_templates block of each skill above
+  function-grapher: [alg-8-linear-function, alg-8-line-equation, alg-8-system-linear-eq]
+  number-line: [alg-8-inequality-1var, num-8-roots]
+  geometry-construction: [geo-8-pythagoras, geo-8-triangle-congruence]
+  equation-balancer: [alg-8-system-linear-eq]   # v0.5: inequality removed (OQ-31 option a); Next: inequality mode with an explicit sign-flip step
+  quick-quiz: [all eight skills]

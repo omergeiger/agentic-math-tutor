@@ -2,6 +2,15 @@
 
 Rules: released versions are never edited in place. Changes go into a new `curriculum/vX.Y/` directory and are logged here, including yearly MoE emphasis/pacing updates.
 
+## v0.8 - 2026-12-05 (draft)
+
+Cycle 29 (ADR-0007 Amendment 3, request item 2; D-S10-04, D-S10-06). Created `v0.8/` by copying v0.7 (all files, version fields set to "0.8"); v0.7 is untouched and still the served version (the app is pinned to 0.7 in `config.py`). Nothing is released.
+
+- Ladder config 0.8 (`bound_curriculum_version: "0.8"`): every threshold and event field unchanged. ONE existing key changes: `teacher_view_row_types` row `artifact_interaction` `detail` goes from `[template_id, kind, result, attempt_n]` to `[template_id, result_label]`, with `result_label_map` (correct, wrong, partial, reset, failed) and `never_show` extended with `kind`, `attempt_n`, `step_index`, `mc_id`. The in-memory `logging.events.artifact_event` allow-list (`template_id, kind, result, attempt_n, step_index, mc_id`) is unchanged. ADDS `artifact_events.rung_policy.worked_example_flag` (D4: reveal modes permitted at any rung while worked-example mode is active; each worked example still followed by a student attempt; set only by the Orchestrator). `tests/scripts/ladder_diff.py` will flag the changed `detail` key by design; QA updates it.
+- Skill map, glossary (177 terms, 0 verified), misconceptions, demo subset, problems, personas: content unchanged, version fields only.
+- Docs: `docs/pedagogy/escalation-ladder.md` v0.7 (version note, sections 5, 6, 7, 8).
+- Not done: app, tests and ADR/PRD path references stay on 0.7 until the developer and QA move them; the PRD AC-19.2 wording is the product-manager's.
+
 ## v0.7 - 2026-12-04 (draft)
 
 Cycle 22 (QA Slice 3 gate defect D-S3-03). Created `v0.7/` by copying v0.6 (all files, version fields set to "0.7"); v0.6 is untouched. Nothing is released.

@@ -1,4 +1,4 @@
-"""QA adversarial tests for quick-quiz (cycle 28 gate). `xfail(strict=True)` marks an open defect; it turns red when fixed."""
+"""QA adversarial tests for quick-quiz (cycle 28 gate). D-S10-01 to D-S10-05 are fixed (cycle 29); their tests are plain tests."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def test_event_has_only_allow_listed_fields_and_no_student_text() -> None:
     assert "STUDENTTEXT" not in json.dumps(ev)
 
 
-# ----- open defects (strict xfail) ---------------------------------------------------------------------------------
+# ----- fixed defects (formerly strict xfail) -----------------------------------------------------------------------
 
 
 class _Timeout(Exception):
@@ -83,7 +83,6 @@ def _alarm(_s: int, _f: object) -> None:
     raise _Timeout
 
 
-@pytest.mark.xfail(strict=True, reason="D-S10-01: 1e9999999 in a short answer burns CPU (Fraction exponent)")
 def test_huge_exponent_answer_is_cheap() -> None:
     signal.signal(signal.SIGALRM, _alarm)
     signal.alarm(2)
@@ -95,12 +94,10 @@ def test_huge_exponent_answer_is_cheap() -> None:
         signal.alarm(0)
 
 
-@pytest.mark.xfail(strict=True, reason="D-S10-02: equivalent equation forms are not accepted (spec test 4)")
 def test_equivalent_equation_forms_are_accepted() -> None:
     assert qq.answers_match("y = 1 + 2x", "y = 2x + 1")
 
 
-@pytest.mark.xfail(strict=True, reason="D-S10-03: schema lacks the spec allOf and the http check")
 @pytest.mark.parametrize(
     "params",
     [
@@ -119,17 +116,170 @@ def test_spec_schema_constraints(params: dict[str, Any]) -> None:
         validate_params("quick-quiz", params)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="D-S10-04: event lacks kind and attempt_n required by the artifact_event allow list"
-)
 def test_event_carries_kind_and_attempt() -> None:
     _, ev = qq.build(SA_ITEM, "en", 2).submit(ALLOW, answer="1")
     assert ev.get("kind") == "answer_submitted" and ev.get("attempt_n") == 1
 
 
-@pytest.mark.xfail(
-    strict=True, reason="D-S10-05: dataclass repr exposes the answer key and options to any accidental log"
-)
 def test_repr_does_not_expose_the_key() -> None:
     assert "150" not in repr(qq.build(SA_ITEM, "en", 2))
     assert "True" not in repr(qq.build(MC_ITEM, "en", 1))
+
+
+def test_equation_equivalence_and_non_equivalence() -> None:
+    assert qq.answers_match("2x + 1 = y", "y = 2x + 1")
+    assert qq.answers_match("y = 3(x - 1)", "y = 3x - 3")
+    assert qq.answers_match("2y = 4x + 2", "y = 2x + 1")
+    assert not qq.answers_match("y = 2x + 2", "y = 2x + 1")
+    assert not qq.answers_match("y = x/3 + 1/3", "y = 3x - 13")
+    assert not qq.answers_match("y = (((x^4)^4)^4)^4", "y = x")  # bounded, refused cheaply
+
+
+def test_numeric_strings_with_exponents_or_underscores_are_not_numbers() -> None:
+    assert not qq.answers_match("1e3", "1000")
+    assert not qq.answers_match("1_0", "10")
+    assert qq.answers_match("0,5", "1/2")
+
+
+# ----- cycle 29 re-gate probes ---------------------------------------------------------------------------------------
+
+
+def _cheap(fn: Any, limit: float = 0.5) -> None:
+    signal.signal(signal.SIGALRM, _alarm)
+    signal.alarm(2)
+    try:
+        t = time.monotonic()
+        fn()
+        assert time.monotonic() - t < limit
+    finally:
+        signal.alarm(0)
+
+
+@pytest.mark.parametrize(
+    "given",
+    [
+        "1" * 64 + "!",
+        ("1" * 30 + ".") * 6,
+        " " * 199 + "1",
+        "9" * 30 + "/" + "9" * 30,
+        "y=" + "-" * 190 + "x",
+        "y=" + "(" * 19 + "x" + ")" * 19,
+        "y=" + "(" * 60 + "x" + ")" * 60,
+        "y=" + "x^4*" * 45 + "x",
+        "y=" + "x" * 190,
+        "y=" + "9" * 190,
+        "y=(((x^4)^4)^4)^4",
+        "y=x^99999999999",
+        "2^2^2^2^2^2=y",
+        "x/0=y",
+        "0^0=y",
+    ],
+)
+def test_hostile_answers_are_cheap_and_never_crash(given: str) -> None:
+    _cheap(lambda: qq.answers_match(given, "y = 2x + 1"))
+    _cheap(lambda: qq.answers_match(given, "150"))
+
+
+def test_stem_pattern_is_not_a_redos_vector() -> None:
+    for stem in ["a" * 190 + "htt", "a" * 199 + "\n", "\n" * 199, "H" * 199]:
+        _cheap(lambda stem=stem: _try_stem(stem))
+
+
+def _try_stem(stem: str) -> None:
+    try:
+        validate_params(
+            "quick-quiz", {"schema_version": "0.1", "mode": "short_answer", "source": "inline", "stem": stem}
+        )
+    except ArtifactError:
+        pass
+
+
+def test_equation_equivalence_has_no_false_positives_on_nearby_forms() -> None:
+    for wrong in ["x = 2", "y = 2x - 1", "y = 2x", "y = x^2 + 1", "x = x", "0 = 0", "y = 2x + 1 + x - x + 1"]:
+        assert not qq.answers_match(wrong, "y = 2x + 1"), wrong
+    assert not qq.answers_match("x^2 = 4", "x = 2")
+    assert not qq.answers_match("x = 2", "x^2 = 4")
+    assert not qq.answers_match("x > 3", "x >= 3")
+    assert not qq.answers_match("y == x", "y = x")
+
+
+def test_event_is_content_free_for_every_path() -> None:
+    for item, kw in [(MC_ITEM, {"option_id": None}), (SA_ITEM, {"answer": "SECRETTYPED 77"})]:
+        art = qq.build(item, "en", 2)
+        if "option_id" in kw:
+            kw = {"option_id": art.options[1][0]}
+        _, ev = art.submit(ALLOW, **kw)
+        dumped = json.dumps(ev)
+        assert "SECRETTYPED" not in dumped and "o_" not in dumped and "WHYKEY" not in dumped
+        assert set(ev) - {"event"} <= ALLOW["artifact_event"]
+        assert ev["mc_id"] in (None, "MC-one", "MC-two")
+
+
+def test_locked_after_correct_and_attempts_count() -> None:
+    art = qq.build(SA_ITEM, "en", 2)
+    art.submit(ALLOW, answer="1")
+    art.submit(ALLOW, answer="150")
+    assert art.attempts == 2 and art.locked
+    with pytest.raises(ArtifactError):
+        art.submit(ALLOW, answer="150")
+
+
+def test_worked_example_gate_is_server_side_only() -> None:
+    import pathlib
+
+    import amt
+
+    root = pathlib.Path(amt.__file__).parent
+    users = [
+        p.name
+        for p in root.rglob("*.py")
+        if "worked_example=" in p.read_text(encoding="utf-8") and "artifacts" not in p.parts
+    ]
+    assert users == [], users  # no API, tutor or model path can set the flag yet
+    for rung in (1, 2, 3):
+        with pytest.raises(ArtifactError):
+            qq.build(MC_ITEM, "en", rung, mode="reveal_answer")
+        art = qq.build(MC_ITEM, "en", rung, mode="reveal_answer", worked_example=True)
+        assert art.render()["mode"] == "reveal_answer"
+
+
+def test_worked_example_does_not_unlock_unknown_modes_or_skip_validation() -> None:
+    with pytest.raises(ArtifactError):
+        qq.build(MC_ITEM, "en", 1, mode="auto_solve", worked_example=True)
+    bad = {**MC_ITEM, "artifact": {"template": "number-line"}}
+    with pytest.raises(ArtifactError):
+        qq.build(bad, "en", 1, mode="reveal_answer", worked_example=True)
+
+
+# Open defects found in the cycle 29 re-gate (strict xfail until fixed).
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="D-S10-07: unicode minus/cdot from RTL or phone keyboards marks a correct answer wrong",
+)
+def test_unicode_minus_is_accepted() -> None:
+    assert qq.answers_match("−5", "-5")
+    assert qq.answers_match("y = 2x − 1", "y = 2x - 1")
+
+
+@pytest.mark.xfail(
+    strict=True, reason="D-S10-08: normalisation strips inner whitespace and '*' so wrong answers match"
+)
+@pytest.mark.parametrize("given,canonical", [("1 2", "12"), ("2*3", "23"), ("1,000", "1")])
+def test_normalisation_does_not_create_false_positives(given: str, canonical: str) -> None:
+    assert not qq.answers_match(given, canonical)
+
+
+@pytest.mark.xfail(strict=True, reason="D-S10-09: schema URL check misses non-http links")
+def test_stem_rejects_www_and_other_link_forms() -> None:
+    with pytest.raises(ArtifactError):
+        validate_params(
+            "quick-quiz",
+            {
+                "schema_version": "0.1",
+                "mode": "short_answer",
+                "source": "inline",
+                "stem": "see www.evil.example",
+            },
+        )

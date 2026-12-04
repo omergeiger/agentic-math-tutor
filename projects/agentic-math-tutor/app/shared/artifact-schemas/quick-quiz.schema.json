@@ -11,7 +11,7 @@
     "shuffle": {"type": "boolean"},
     "answer_type": {"enum": ["number", "ordered_pair", "equation", "inequality", "number_set", "text_choice"]},
     "unit_key": {"type": "string", "pattern": "^unit\\.[a-z_]{1,24}$"},
-    "stem": {"type": "string", "maxLength": 200, "pattern": "^[^<`]*$"},
+    "stem": {"type": "string", "maxLength": 200, "pattern": "^(?![\\s\\S]*[Hh][Tt][Tt][Pp])[^<`]*$"},
     "options": {
       "type": "array",
       "minItems": 2,
@@ -20,9 +20,15 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["label"],
-        "properties": {"label": {"type": "string", "maxLength": 60, "pattern": "^[^<`]*$"}}
+        "properties": {"label": {"type": "string", "maxLength": 60, "pattern": "^(?![\\s\\S]*[Hh][Tt][Tt][Pp])[^<`]*$"}}
       }
     },
     "correct_index": {"type": "integer", "minimum": 0, "maximum": 3}
-  }
+  },
+  "allOf": [
+    {"if": {"properties": {"source": {"const": "inline"}}, "required": ["source"]},
+     "then": {"required": ["stem"]}},
+    {"if": {"properties": {"source": {"const": "choices"}}},
+     "then": {"not": {"anyOf": [{"required": ["stem"]}, {"required": ["options"]}, {"required": ["correct_index"]}]}}}
+  ]
 }

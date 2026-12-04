@@ -1,7 +1,7 @@
 """Artifact registry (ADR-0007 section 1): loads `app/shared/artifact-schemas` and is the parameter validation gate.
 
 A deliberately small validator covers the JSON Schema subset the template schemas use (type, enum, const, bounds, pattern,
-items, required, additionalProperties). Reason codes are the fixed list of ladder-config `artifact_events.reason_code_values`;
+items, required, properties, additionalProperties, allOf, anyOf, not, if/then). Reason codes are the fixed list of ladder-config `artifact_events.reason_code_values`;
 messages never carry parameter values.
 """
 
@@ -85,11 +85,31 @@ def modes(template_id: str) -> dict[str, Mode]:
     }
 
 
+def _combinators_ok(value: Any, sch: dict[str, Any]) -> bool:
+    if any(not _ok(value, sub) for sub in sch.get("allOf", [])):
+        return False
+    if "anyOf" in sch and not any(_ok(value, sub) for sub in sch["anyOf"]):
+        return False
+    if "not" in sch and _ok(value, sch["not"]):
+        return False
+    return not ("if" in sch and _ok(value, sch["if"]) and not _ok(value, sch.get("then", {})))
+
+
 def _ok(value: Any, sch: dict[str, Any]) -> bool:
     if "const" in sch and value != sch["const"]:
         return False
     if "enum" in sch and value not in sch["enum"]:
         return False
+    if not _combinators_ok(value, sch):
+        return False
+    # Untyped sub-schema (used inside if/not/anyOf): object keywords apply to objects only.
+    if "type" not in sch:
+        if isinstance(value, dict):
+            sub: dict[str, Any] = sch.get("properties", {})
+            return all(r in value for r in sch.get("required", [])) and all(
+                _ok(v, sub[k]) for k, v in value.items() if k in sub
+            )
+        return "required" not in sch
     t = sch.get("type")
     if t == "string":
         return (
@@ -130,11 +150,20 @@ def validate_params(template_id: str, params: Any) -> dict[str, Any]:
     return _as_dict(params)
 
 
-def check_mode_for_rung(template_id: str, mode_id: str, rung: int, *, free_response: bool = False) -> Mode:
-    """ADR-0007 Amendment 1 rule: refuse below the effective `min_rung`; a solution-revealing mode only at rung 4."""
+def check_mode_for_rung(
+    template_id: str, mode_id: str, rung: int, *, free_response: bool = False, worked_example: bool = False
+) -> Mode:
+    """ADR-0007 Amendment 1 rule: refuse below the effective `min_rung`; a solution-revealing mode only at rung 4.
+
+    Amendment 3 (D4): `worked_example` is a permission only. It comes from server-side session state, never from a client
+    payload, model output or curriculum data. When true, a method- or solution-revealing mode is allowed at any rung and
+    its floors are not applied; other modes are unchanged.
+    """
     mode = modes(template_id).get(mode_id)
-    if mode is None:
-        raise ArtifactError("params_invalid")
+    if mode is None or not 1 <= rung <= 4:
+        raise ArtifactError("params_invalid" if mode is None else "mode_not_allowed_at_rung")
+    if worked_example and (mode.reveals_solution or mode.reveals_method):
+        return mode
     floor = mode.min_rung_free_response if free_response and mode.min_rung_free_response else mode.min_rung
     if (mode.reveals_solution and rung != 4) or (mode.reveals_method and rung < 2) or rung < floor:
         raise ArtifactError("mode_not_allowed_at_rung")

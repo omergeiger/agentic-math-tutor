@@ -1,0 +1,249 @@
+# Problem bank v0.4 - skill num-8-roots. Field reference: FORMAT.md in this directory.
+# All items verified: false. Hebrew terms from glossary.yaml only.
+# Perfect squares only up to 15 squared in main items (grade8-spec 1.3 memorization target is a spec item, not found in MoE).
+version: "0.8"
+skill_id: num-8-roots
+problems:
+  - id: prob-rt-01
+    role: main
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: grade8-spec 1.3
+    verified: false
+    statement:
+      he: 'חשבו: $\sqrt{49}$.'
+      en: 'Calculate: $\sqrt{49}$.'
+    glossary_terms: [square-root]
+    answer: {type: number, canonical: '7'}
+    verify_sympy: 'sqrt(49) == 7'
+    solution_outline:
+      - {goal: find_nonnegative_number_whose_square_is, math: '7 * 7 = 49, so sqrt(49) = 7'}
+    common_errors:
+      - {mc_id: MC-root-gives-plus-minus, wrong_answer: '7 or -7', derivation: 'Gives both roots of x^2 = 49 as the value of the square root.'}
+    check_pool: [prob-rt-c1, prob-rt-c2]
+    stepping_stone_pool: []
+    artifact: {template: number-line, params: {range: [0, 10], mark: ['sqrt(49)'], mode: locate_value}}
+  - id: prob-rt-02
+    role: main
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: grade8-spec 1.3
+    verified: false
+    statement:
+      he: 'חשבו ללא מחשבון: $\sqrt{16 + 9} + \sqrt{16} + \sqrt{9}$.'
+      en: 'Calculate without a calculator: $\sqrt{16 + 9} + \sqrt{16} + \sqrt{9}$.'
+    glossary_terms: [square-root, order-of-operations]
+    answer: {type: number, canonical: '12'}
+    verify_sympy: 'sqrt(16 + 9) + sqrt(16) + sqrt(9) == 12'
+    solution_outline:
+      - {goal: compute_inside_first, math: 'sqrt(16 + 9) = sqrt(25) = 5'}
+      - {goal: compute_other_roots, math: 'sqrt(16) = 4, sqrt(9) = 3'}
+      - {goal: add, math: '5 + 4 + 3 = 12'}
+    common_errors:
+      - {mc_id: MC-root-of-sum-is-sum-of-roots, wrong_answer: '14', derivation: 'sqrt(16 + 9) taken as 4 + 3 = 7, then 7 + 4 + 3.'}
+    check_pool: [prob-rt-c1, prob-rt-c2, prob-rt-c3, prob-rt-c5, prob-rt-c6, prob-rt-c7]
+    stepping_stone_pool: [prob-rt-s1, prob-rt-c1]
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-rt-03
+    role: main
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 1.3
+    verified: false
+    statement:
+      he: 'בין אילו שני מספרים שלמים עוקבים נמצא $\sqrt{53}$?'
+      en: 'Between which two consecutive integers is $\sqrt{53}$?'
+    glossary_terms: [consecutive-integers, square-root, perfect-square]
+    answer: {type: ordered_pair, canonical: '(7, 8)'}
+    verify_sympy: '7**2 < 53 and 53 < 8**2'
+    solution_outline:
+      - {goal: bracket_between_perfect_squares, math: '49 < 53 < 64'}
+      - {goal: take_roots, math: '7 < sqrt(53) < 8'}
+    common_errors: []
+    check_pool: [prob-rt-c1, prob-rt-c2, prob-rt-c3]
+    stepping_stone_pool: [prob-rt-s1, prob-rt-c1]
+    artifact: {template: number-line, params: {range: [0, 10], mark: ['sqrt(53)'], mode: locate_value}}
+  - id: prob-rt-04
+    role: main
+    difficulty: 3
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 1.3
+    verified: false
+    statement:
+      he: 'ענו על הסעיפים הבאים.'
+      en: 'Answer the following parts.'
+      parts:
+        - {key: a, he: 'מצאו את כל ערכי $x$ המקיימים $x^2 = 49$.', en: 'Find all values of $x$ that satisfy $x^2 = 49$.'}
+        - {key: b, he: 'חשבו: $\sqrt{49}$.', en: 'Calculate: $\sqrt{49}$.'}
+        - {key: c, he: 'חשבו: $\sqrt{144 + 25}$.', en: 'Calculate: $\sqrt{144 + 25}$.'}
+    glossary_terms: [square-root, root, unknown]
+    answer:
+      type: multi_part
+      parts:
+        a: {type: number_set, canonical: '{-7, 7}'}
+        b: {type: number, canonical: '7'}
+        c: {type: number, canonical: '13'}
+    verify_sympy: 'sqrt(49) == 7 and (-7)**2 == 49 and sqrt(144 + 25) == 13'
+    solution_outline:
+      - {goal: solve_square_equation, math: 'x = 7 or x = -7'}
+      - {goal: principal_root, math: 'sqrt(49) = 7 (the symbol means the non-negative number)'}
+      - {goal: compute_inside_first, math: 'sqrt(144 + 25) = sqrt(169) = 13'}
+    common_errors:
+      - {mc_id: MC-root-gives-plus-minus, wrong_answer: {b: '7 or -7'}, derivation: 'Confuses sqrt(49) with solving x^2 = 49.'}
+      - {mc_id: MC-root-of-sum-is-sum-of-roots, wrong_answer: {c: '17'}, derivation: 'sqrt(144 + 25) taken as 12 + 5.'}
+    check_pool: [prob-rt-c1, prob-rt-c2, prob-rt-c3, prob-rt-c4, prob-rt-c5, prob-rt-c6, prob-rt-c7]
+    stepping_stone_pool: [prob-rt-s1, prob-rt-c1]
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-rt-c1
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'חשבו: $\sqrt{64}$.'
+      en: 'Calculate: $\sqrt{64}$.'
+    glossary_terms: [square-root]
+    answer: {type: number, canonical: '8'}
+    verify_sympy: 'sqrt(64) == 8'
+    solution_outline:
+      - {goal: find_nonnegative_number_whose_square_is, math: '8 * 8 = 64'}
+    common_errors:
+      - {mc_id: MC-root-gives-plus-minus, wrong_answer: '8 or -8', derivation: 'Gives both roots.'}
+    artifact: {template: number-line, params: {range: [0, 10], mark: ['sqrt(64)'], mode: locate_value}}
+  - id: prob-rt-c2
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'חשבו: $\sqrt{121}$.'
+      en: 'Calculate: $\sqrt{121}$.'
+    glossary_terms: [square-root]
+    answer: {type: number, canonical: '11'}
+    verify_sympy: 'sqrt(121) == 11'
+    solution_outline:
+      - {goal: find_nonnegative_number_whose_square_is, math: '11 * 11 = 121'}
+    common_errors:
+      - {mc_id: MC-root-gives-plus-minus, wrong_answer: '11 or -11', derivation: 'Gives both roots.'}
+    artifact: {template: number-line, params: {range: [0, 12], mark: ['sqrt(121)'], mode: locate_value}}
+  - id: prob-rt-c3
+    role: check
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: multiple_choice
+    source: grade8-spec 1.3
+    verified: false
+    statement:
+      he: 'חשבו: $\sqrt{9 + 16}$.'
+      en: 'Calculate: $\sqrt{9 + 16}$.'
+    glossary_terms: [square-root]
+    answer: {type: number, canonical: '5'}
+    verify_sympy: 'sqrt(9 + 16) == 5'
+    choices:
+      - {id: a, label: {latex: '5'}, value: '5', correct: true, mc_id: null}
+      - {id: b, label: {latex: '7'}, value: '7', correct: false, mc_id: MC-root-of-sum-is-sum-of-roots, mc_fit: direct, why: 'sqrt(9) + sqrt(16) = 3 + 4.'}
+      - {id: c, label: {latex: '\pm 5'}, value: '{-5, 5}', correct: false, mc_id: MC-root-gives-plus-minus, mc_fit: direct, why: 'Gives both roots of 25.'}
+    solution_outline:
+      - {goal: compute_inside_first, math: 'sqrt(9 + 16) = sqrt(25) = 5'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-rt-c4
+    role: check
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'חשבו: $\sqrt{5^2 + 12^2}$.'
+      en: 'Calculate: $\sqrt{5^2 + 12^2}$.'
+    glossary_terms: [square-root, square-power]
+    answer: {type: number, canonical: '13'}
+    verify_sympy: 'sqrt(5**2 + 12**2) == 13'
+    choices:
+      - {id: a, label: {latex: '\pm 13'}, value: '{-13, 13}', correct: false, mc_id: MC-root-gives-plus-minus, mc_fit: direct, why: 'Gives both roots of 169.'}
+      - {id: b, label: {latex: '13'}, value: '13', correct: true, mc_id: null}
+      - {id: c, label: {latex: '17'}, value: '17', correct: false, mc_id: MC-root-of-sum-is-sum-of-roots, mc_fit: direct, why: 'sqrt(25) + sqrt(144) = 5 + 12.'}
+    solution_outline:
+      - {goal: compute_inside_first, math: '25 + 144 = 169'}
+      - {goal: take_root, math: 'sqrt(169) = 13'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-rt-c5
+    role: check
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'חשבו: $\sqrt{36 + 64}$.'
+      en: 'Calculate: $\sqrt{36 + 64}$.'
+    glossary_terms: [square-root]
+    answer: {type: number, canonical: '10'}
+    verify_sympy: 'sqrt(36 + 64) == 10'
+    solution_outline:
+      - {goal: compute_inside_first, math: 'sqrt(36 + 64) = sqrt(100) = 10'}
+    common_errors:
+      - {mc_id: MC-root-of-sum-is-sum-of-roots, wrong_answer: '14', derivation: 'sqrt(36) + sqrt(64) = 6 + 8.'}
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-rt-c6
+    role: check
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'חשבו: $\sqrt{25 + 144}$.'
+      en: 'Calculate: $\sqrt{25 + 144}$.'
+    glossary_terms: [square-root]
+    answer: {type: number, canonical: '13'}
+    verify_sympy: 'sqrt(25 + 144) == 13'
+    solution_outline:
+      - {goal: compute_inside_first, math: 'sqrt(25 + 144) = sqrt(169) = 13'}
+    common_errors:
+      - {mc_id: MC-root-of-sum-is-sum-of-roots, wrong_answer: '17', derivation: 'sqrt(25) + sqrt(144) = 5 + 12.'}
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-rt-c7
+    role: check
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team   # v0.5: added so that P08's second follow-up does not repeat the example computation (sqrt(144 + 25) = sqrt(25 + 144))
+    verified: false
+    statement:
+      he: 'חשבו: $\sqrt{81 + 144}$.'
+      en: 'Calculate: $\sqrt{81 + 144}$.'
+    glossary_terms: [square-root]
+    answer: {type: number, canonical: '15'}
+    verify_sympy: 'sqrt(81 + 144) == 15'
+    solution_outline:
+      - {goal: compute_inside_first, math: 'sqrt(81 + 144) = sqrt(225) = 15'}
+    common_errors:
+      - {mc_id: MC-root-of-sum-is-sum-of-roots, wrong_answer: '21', derivation: 'sqrt(81) + sqrt(144) = 9 + 12.'}
+    artifact: {template: quick-quiz, mode: short_answer}
+  - id: prob-rt-s1
+    role: stepping_stone
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'מהו $7^2$?'
+      en: 'What is $7^2$?'
+    glossary_terms: []
+    answer: {type: number, canonical: '49'}
+    verify_sympy: '7**2 == 49'
+    solution_outline:
+      - {goal: multiply_number_by_itself, math: '7 * 7 = 49'}
+      - {goal: link_to_principle, math: '49 is a square, and its square root is 7'}
+    common_errors: []
+    artifact: {template: number-line, params: {range: [0, 10], mark: [7], mode: locate_value}}

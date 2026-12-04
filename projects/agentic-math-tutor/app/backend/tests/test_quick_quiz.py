@@ -184,16 +184,27 @@ def test_whole_bank_builds_and_payloads_hide_the_key() -> None:
     assert built >= 20
 
 
-def test_choice_events_are_template_and_result_only() -> None:
+def test_choice_events_are_ids_enums_and_counts_only() -> None:
     art = qq.build(MC_ITEM, "en", 1)
     wrong = next(o for o in art.options if not o[2])
     result, ev = art.submit(ALLOW, option_id=wrong[0])
     assert result == "incorrect" and not art.locked
-    assert ev == {"event": "artifact_event", "template_id": "quick-quiz", "result": "incorrect"}
+    assert ev == {
+        "event": "artifact_event",
+        "template_id": "quick-quiz",
+        "kind": "answer_submitted",
+        "result": "incorrect",
+        "attempt_n": 1,
+        "step_index": None,
+        "mc_id": ev["mc_id"],
+    }
+    assert ev["mc_id"] in {"MC-one", "MC-two"}
     right = next(o for o in art.options if o[2])
     result, ev = art.submit(ALLOW, option_id=right[0])
     assert result == "correct" and art.locked and art.attempts == 2
-    assert set(ev) == {"event", "template_id", "result"}
+    assert ev["attempt_n"] == 2 and ev["mc_id"] is None
+    assert set(ev) == {"event", "template_id", "kind", "result", "attempt_n", "step_index", "mc_id"}
+    assert not any(tok in json.dumps(ev) for tok, _, _ in art.options)
     with pytest.raises(ArtifactError):  # locked after a correct answer
         art.submit(ALLOW, option_id=right[0])
 
@@ -249,3 +260,58 @@ def test_nothing_is_logged_or_written(
 
 def test_event_allow_list_has_only_coded_fields() -> None:
     assert {"template_id", "result"} <= ALLOW["artifact_event"]
+
+
+def test_common_error_is_partial_with_its_mc_id() -> None:
+    item = {
+        **SA_ITEM,
+        "common_errors": [{"mc_id": "MC-swap", "wrong_answer": "y = 3x - 13", "derivation": "d"}],
+    }
+    art = qq.build({**item, "answer": {"type": "equation", "canonical": "y = 3x + 1"}}, "en", 2)
+    result, ev = art.submit(ALLOW, answer="y = 3*x - 13")
+    assert result == "partial" and ev["result"] == "partial" and ev["mc_id"] == "MC-swap" and not art.locked
+    assert art.submit(ALLOW, answer="y = 1 + 3x")[0] == "correct"
+
+
+def test_teacher_row_is_name_plus_result_only() -> None:
+    art = qq.build(MC_ITEM, "en", 1)
+    wrong = next(o for o in art.options if not o[2])
+    _, ev = art.submit(ALLOW, option_id=wrong[0])
+    row = qq.teacher_row(ev, "Quick quiz")
+    assert row == {"row": "artifact_interaction", "template": "Quick quiz", "result_label": "wrong"}
+    assert "MC-" not in json.dumps(row)
+    assert (
+        qq.teacher_row({"event": "artifact_failed", "template_id": "quick-quiz"}, "Q")["result_label"]
+        == "failed"
+    )
+    assert (
+        qq.teacher_row({"event": "artifact_event", "kind": "reset", "result": "none"}, "Q")["result_label"]
+        == "reset"
+    )
+    with pytest.raises(ArtifactError):
+        qq.teacher_row({"event": "artifact_event", "kind": "interaction", "result": "none"}, "Q")
+
+
+@pytest.mark.parametrize("rung", [1, 2, 3, 4])
+def test_worked_example_flag_allows_reveal_at_any_rung(rung: int) -> None:
+    for item in (MC_ITEM, SA_ITEM):
+        art = qq.build(item, "en", rung, mode="reveal_answer", worked_example=True)
+        assert "reveal" in art.render()
+    for rung_low in (1, 2, 3):
+        with pytest.raises(ArtifactError) as e:
+            qq.build(MC_ITEM, "en", rung_low, mode="reveal_answer")
+        assert e.value.reason_code == "mode_not_allowed_at_rung"
+
+
+def test_worked_example_does_not_relax_other_modes() -> None:
+    with pytest.raises(ArtifactError):
+        qq.build(SA_ITEM, "en", 1, worked_example=True)  # short_answer floor still applies
+    with pytest.raises(ArtifactError):
+        qq.build(MC_ITEM, "en", 0, mode="reveal_answer", worked_example=True)  # rung out of range
+
+
+def test_no_client_path_sets_worked_example() -> None:
+    import inspect
+
+    assert inspect.signature(qq.build).parameters["worked_example"].kind is inspect.Parameter.KEYWORD_ONLY
+    assert "worked_example" not in json.dumps(qq.build(MC_ITEM, "en", 1).render())
