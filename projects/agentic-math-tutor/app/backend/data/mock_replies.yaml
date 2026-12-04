@@ -435,6 +435,7 @@ scenarios:
           - kind: check_question
             he: "{item:prob-rt-c3}"
             en: "{item:prob-rt-c3}"
+            artifact: {template: quick-quiz, mode: multiple_choice, from_problem: prob-rt-c3}   # slice 10: D4 follow-up as multiple choice; distractor 7 maps to P08's misconception
       - after_turn: 2
         rung_after: 2
         trigger_signal_ids: [followup_fail]   # D-S2-04: the failed follow-up is the signal behind 1 -> 2
@@ -456,6 +457,7 @@ scenarios:
           - kind: check_question
             he: "{item:prob-rt-c7}"
             en: "{item:prob-rt-c7}"
+            artifact: {template: quick-quiz, mode: short_answer, from_problem: prob-rt-c7}   # slice 10: second D4 follow-up, typed answer (worked-example mode lifts the short_answer rung floor)
       - after_turn: 3
         rung_after: 2
         events:

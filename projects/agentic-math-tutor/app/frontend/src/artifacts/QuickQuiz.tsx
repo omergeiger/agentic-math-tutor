@@ -51,9 +51,11 @@ interface Props {
   lang: Lang;
   /** Sends the one committed answer to the server and resolves with its result. */
   onSubmit: (s: QuizSubmission) => Promise<QuizResult>;
+  /** Chat mode: the first verdict, right or wrong, ends the quiz (inputs and Check stay disabled). Default allows a retry. */
+  once?: boolean;
 }
 
-export function QuickQuiz({ payload, lang, onSubmit }: Props) {
+export function QuickQuiz({ payload, lang, onSubmit, once = false }: Props) {
   const dir = dirOf(lang);
   const L = (k: Parameters<typeof t>[0]) => t(k, lang);
   const uid = useId();
@@ -62,7 +64,7 @@ export function QuickQuiz({ payload, lang, onSubmit }: Props) {
   const [result, setResult] = useState<QuizResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const locked = result === "correct" || busy;
+  const locked = result === "correct" || busy || (once && result !== null);
   const ready = payload.mode === "multiple_choice" ? choice !== null : text.trim() !== "";
 
   const check = async () => {

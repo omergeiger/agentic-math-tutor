@@ -97,5 +97,7 @@ Report: `tests/reports/slice9-persona-picker-gate.md`.
 | Ladder diff v0.7 to v0.8 (declared allowances only, no blanket exemption) | `tests/scripts/ladder_diff.py`, `tests/evals/test_ladder_diff.py` (v0.8 section, 19 negative variations) |
 | ADR-0007 Amendment 4: interaction and step_completed yield zero artifact rows | `tests/evals/test_slice10_wiring_qa.py` (pure projection and HTTP) |
 | Privacy: answer text not stored, logged or echoed; no key in payload; worked_example server-side only; session scoping | `tests/evals/test_slice10_wiring_qa.py`, dev suite `app/backend/tests/test_quiz_wiring.py` |
-| Spec tests 2, 3, 7 end to end | blocked: frontend does not mount QuickQuiz or handle the `artifact` SSE part; no mock scenario carries a quick-quiz message |
-Report: `tests/reports/slice10-quick-quiz-wiring-gate.md`.
+| Spec tests 2, 3, 7 end to end | closed in cycle 31: `tests/e2e/slice10_g8_api.py` (live API, he and en), `tests/e2e/slice10_g8_browser.mjs` (real Chromium 1280x720, he and en), frontend `quizWiring.test.tsx`, bank-wide build in `app/backend/tests/test_quick_quiz.py` |
+| P08 quiz steps: ladder compliance, post-worked-example attempt, codes-only events | `tests/evals/test_slice10_p08_quiz_eval.py` (11 tests, he and en) |
+| D-S10-10: 422 body never echoes input | `tests/evals/test_slice10_wiring_qa.py`, `app/backend/tests/test_validation_privacy.py`, `tests/privacy/test_slice1_privacy.py`, live check in `slice10_g8_api.py` |
+Reports: `tests/reports/slice10-quick-quiz-wiring-gate.md`, `tests/reports/slice10-g8-close-gate.md`.

@@ -1,4 +1,5 @@
-import type { PickerData, SessionInfo, TurnPart, TutorApi } from "../src/api";
+import type { QuizResult, QuizSubmission } from "../src/artifacts/QuickQuiz";
+import type { PickerData, SessionInfo, TeacherRow, TurnPart, TutorApi } from "../src/api";
 import type { Lang } from "../src/rendering/language";
 
 export interface FakeApi extends TutorApi {
@@ -8,6 +9,9 @@ export interface FakeApi extends TutorApi {
   created_params: Parameters<TutorApi["createSession"]>[0][];
   picker: PickerData;
   script: (TurnPart[] | Error)[]; // one entry per turn; an Error rejects the turn
+  answers: QuizSubmission[];
+  answerResult: QuizResult | Error;
+  teacherRows: TeacherRow[];
   gate?: Promise<void>; // when set, the stream waits for it after the first token
 }
 
@@ -15,6 +19,9 @@ export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשוב�
   const api: FakeApi = {
     calls: [],
     ended: [],
+    answers: [],
+    answerResult: "correct",
+    teacherRows: [],
     created: 0,
     created_params: [],
     picker: {
@@ -54,6 +61,14 @@ export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשוב�
     },
     async endSession(id) {
       api.ended.push(id);
+    },
+    async answerArtifact(_id, s) {
+      api.answers.push(s);
+      if (api.answerResult instanceof Error) throw api.answerResult;
+      return api.answerResult;
+    },
+    async getTeacherRows() {
+      return api.teacherRows;
     },
   };
   return api;

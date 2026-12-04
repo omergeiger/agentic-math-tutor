@@ -4,12 +4,15 @@ import type { FormEvent } from "react";
 import { MessageBubble } from "../components/MessageBubble";
 import type { ChatMessage } from "../components/MessageBubble";
 import { FormulaPreview } from "../components/FormulaPreview";
+import { TeacherArtifactRows } from "../components/TeacherArtifactRows";
+import { QuickQuiz } from "../artifacts/QuickQuiz";
+import type { QuizResult, QuizSubmission } from "../artifacts/QuickQuiz";
 import { t } from "../i18n";
 import type { StringKey } from "../i18n";
 import { dirOf, detectStudentLang } from "../rendering/language";
 import type { Lang } from "../rendering/language";
 import { typedToMessage } from "../rendering/typedInput";
-import type { SessionInfo, StartParams, TutorApi } from "../api";
+import type { SessionInfo, StartParams, TeacherRow, TutorApi } from "../api";
 import { SessionGoneError } from "../api";
 
 interface Props {
@@ -30,6 +33,10 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [retry, setRetry] = useState<{ text: string; lang: Lang } | null>(null);
+  const [teacherOpen, setTeacherOpen] = useState(false);
+  const [teacherRows, setTeacherRows] = useState<TeacherRow[] | null>(null); // null: not loaded, [] loaded and empty
+  const [teacherFailed, setTeacherFailed] = useState(false);
+  const [teacherTick, setTeacherTick] = useState(0); // bumped after each turn and answer so an open view refreshes
   const nextId = useRef(1);
   const listRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<SessionInfo | null>(null);
@@ -50,6 +57,8 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     setMessages([]);
     setRetry(null);
     setInput("");
+    setTeacherOpen(false);
+    setTeacherRows(null);
     try {
       const s = await api.createSession({
         grade: paramsRef.current?.grade ?? 8,
@@ -98,6 +107,24 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     return () => window.removeEventListener("pagehide", onHide);
   }, []);
 
+  // the teacher view reads only the coded artifact rows (no text); it is fetched while open and refreshed after each turn or answer
+  useEffect(() => {
+    const s = sessionRef.current;
+    if (!teacherOpen || !s) return;
+    let live = true;
+    api
+      .getTeacherRows(s.sessionId, lang)
+      .then((rows) => {
+        if (!live) return;
+        setTeacherRows(rows);
+        setTeacherFailed(false);
+      })
+      .catch(() => live && setTeacherFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [api, teacherOpen, teacherTick, lang, session]);
+
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -115,6 +142,19 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
         for await (const part of api.streamTurn(s.sessionId, text, turnLang)) {
           if (typeof part !== "string") {
             if (part.marker === "message") current = null;
+            else if (part.marker === "artifact") {
+              // the quiz replaces the text just streamed (no duplicate); on artifact_failed that text simply stays
+              const dup = current;
+              if (dup !== null) {
+                created.splice(created.indexOf(dup), 1);
+                setMessages((m) => m.filter((x) => x.id !== dup));
+              }
+              current = null;
+              const qid = nextId.current++;
+              created.push(qid);
+              const quiz = part.payload;
+              setMessages((m) => [...m, { id: qid, role: "artifact", text: "", lang: turnLang, quiz }]);
+            } else if (part.marker === "artifact_failed") current = null;
             else {
               const did = nextId.current++;
               created.push(did);
@@ -138,10 +178,24 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
         else setRetry({ text, lang: turnLang });
       } finally {
         setPending(false);
+        setTeacherTick((n) => n + 1);
       }
     },
     [api],
   );
+
+  const answerQuiz = async (sub: QuizSubmission): Promise<QuizResult> => {
+    const s = sessionRef.current;
+    if (!s) throw new SessionGoneError("gone");
+    try {
+      const r = await api.answerArtifact(s.sessionId, sub);
+      setTeacherTick((n) => n + 1);
+      return r;
+    } catch (e) {
+      if (e instanceof SessionGoneError) setPhase("ended");
+      throw e;
+    }
+  };
 
   const onSubmit = (ev: FormEvent) => {
     ev.preventDefault();
@@ -159,6 +213,8 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     sessionRef.current = null;
     setSession(null);
     setMessages([]); // conversation data is dropped from memory (AC-16.6)
+    setTeacherOpen(false);
+    setTeacherRows(null);
     setInput("");
     setPhase("ended");
     if (s) await api.endSession(s.sessionId).catch(() => undefined);
@@ -204,6 +260,15 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
             עב
           </button>
         </div>
+        <button
+          type="button"
+          aria-pressed={teacherOpen}
+          onClick={() => setTeacherOpen((o) => !o)}
+          disabled={phase !== "chat" && phase !== "confirm-end"}
+          data-testid="teacher-toggle"
+        >
+          {L(teacherOpen ? "teacherViewClose" : "teacherViewOpen")}
+        </button>
         <button type="button" onClick={() => setPhase("confirm-end")} disabled={phase !== "chat"}>
           {L("endSession")}
         </button>
@@ -216,16 +281,28 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
         </div>
       )}
 
-      {retry ? (
-        <div className="banner" role="alert" data-testid="error-banner">
-          <span>{L("errorBanner")}</span>
-          <button type="button" onClick={() => void runTurn(retry.text, retry.lang)}>
-            {L("retry")}
-          </button>
-        </div>
-      ) : (
-        <div />
-      )}
+      <div className="status-slot">
+        {teacherOpen && phase !== "ended" && (
+          <>
+            {teacherFailed && (
+              <p role="alert" className="banner" data-testid="teacher-failed">
+                {L("teacherRowsFailed")}
+              </p>
+            )}
+            {teacherRows !== null && <TeacherArtifactRows rows={teacherRows} lang={lang} />}
+          </>
+        )}
+        {retry ? (
+          <div className="banner" role="alert" data-testid="error-banner">
+            <span>{L("errorBanner")}</span>
+            <button type="button" onClick={() => void runTurn(retry.text, retry.lang)}>
+              {L("retry")}
+            </button>
+          </div>
+        ) : (
+          <></>
+        )}
+      </div>
 
       {phase === "ended" ? (
         <div className="ended" data-testid="ended">
@@ -247,6 +324,8 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
                 <div key={m.id} className="check-divider" role="separator" data-testid="check-divider">
                   {L("checkDividerLabel")}
                 </div>
+              ) : m.role === "artifact" && m.quiz ? (
+                <QuickQuiz key={m.id} payload={m.quiz} lang={m.lang} once onSubmit={answerQuiz} />
               ) : (
                 <MessageBubble
                   key={m.id}

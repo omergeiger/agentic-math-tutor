@@ -157,5 +157,16 @@
   "quizAnswerLabel": "התשובה שלכם",
   "quizAnswerHint": "אפשר להקליד מספר או ביטוי",
   "quizWorkedAnswer": "התשובה הפתורה",
-  "quickQuizName": "שאלה קצרה"
+  "artifactLabel_correct": "נכון",
+  "artifactLabel_wrong": "שגוי",
+  "artifactLabel_partial": "חלקי",
+  "artifactLabel_reset": "איפוס",
+  "artifactLabel_failed_to_render": "הכלי לא נטען",
+  "quickQuizName": "שאלה קצרה",
+  "teacherViewOpen": "תצוגת מורה",
+  "teacherViewClose": "הסתרת תצוגת המורה",
+  "teacherRowsHeading": "פעילות בכלים",
+  "teacherRowsEmpty": "עדיין אין פעילות בכלים",
+  "teacherRowsFailed": "תצוגת המורה לא נטענה",
+  "artifactRowCollapsed": "{tool}: עוד {n} אינטראקציות"
 }

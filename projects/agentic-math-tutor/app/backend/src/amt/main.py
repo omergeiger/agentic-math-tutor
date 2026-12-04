@@ -7,7 +7,9 @@ import time
 from collections.abc import Callable
 
 import yaml
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from amt.api.loopback import LoopbackOnly
@@ -17,6 +19,16 @@ from amt.curriculum.loader import Curriculum
 from amt.llm.mock import MockProvider
 from amt.session.store import SessionStore
 from amt.tutor.agent import TutorAgent
+
+
+async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """422 body with the field location and the error type only. FastAPI's default also echoes `input` (and `msg`/`ctx` can
+    quote it), which would send a student's text back in a response (D-S10-10, minors-privacy)."""
+    detail = [
+        {"loc": [str(x) for x in e.get("loc", ())], "type": str(e.get("type", "invalid"))}
+        for e in exc.errors()
+    ]
+    return JSONResponse({"detail": detail}, status_code=422, headers={"Cache-Control": "no-store"})
 
 
 def create_app(config: Config | None = None, clock: Callable[[], float] = time.monotonic) -> FastAPI:
@@ -40,6 +52,7 @@ def create_app(config: Config | None = None, clock: Callable[[], float] = time.m
     app.state.teacher_names = {t: dict(names) for t, names in strings["templates"].items()}
     app.state.provider = provider
     app.state.agent = TutorAgent(provider.scenarios, curriculum)
+    app.add_exception_handler(RequestValidationError, _validation_error)  # type: ignore[arg-type]
     app.add_middleware(LoopbackOnly)
     app.include_router(router)
     if cfg.frontend_dist.is_dir():

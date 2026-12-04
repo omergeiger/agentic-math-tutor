@@ -153,8 +153,8 @@ def test_validation_error_does_not_log_content(client: TestClient, caplog: pytes
         r = client.post(f"/api/sessions/{sid}/turns", json={"text": SENTINEL * 100, "lang": "he"})
     assert r.status_code == 422
     assert "SENTINEL" not in caplog.text
-    # finding D-S1-05 (minor): the 422 body echoes the rejected input back to the caller
-    assert "SENTINEL" in r.text
+    # D-S1-05 and D-S10-10 fixed (cycle 31): the 422 body carries only the field location and error type
+    assert "SENTINEL" not in r.text
 
 
 def test_workers_check_is_present() -> None:

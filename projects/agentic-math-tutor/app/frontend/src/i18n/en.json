@@ -157,5 +157,16 @@
   "quizAnswerLabel": "Your answer",
   "quizAnswerHint": "Type a number or an expression",
   "quizWorkedAnswer": "Worked answer",
-  "quickQuizName": "Quick question"
+  "artifactLabel_correct": "Correct",
+  "artifactLabel_wrong": "Wrong",
+  "artifactLabel_partial": "Partial",
+  "artifactLabel_reset": "Reset",
+  "artifactLabel_failed_to_render": "Failed to render",
+  "quickQuizName": "Quick question",
+  "teacherViewOpen": "Teacher view",
+  "teacherViewClose": "Hide teacher view",
+  "teacherRowsHeading": "Tool activity",
+  "teacherRowsEmpty": "No tool activity yet",
+  "teacherRowsFailed": "The teacher view could not load",
+  "artifactRowCollapsed": "{tool}: {n} more interactions"
 }

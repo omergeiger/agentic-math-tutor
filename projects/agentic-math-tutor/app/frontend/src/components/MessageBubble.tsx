@@ -1,10 +1,13 @@
 import { MathText } from "./MathText";
 import { dirOf } from "../rendering/language";
 import type { Lang } from "../rendering/language";
+import type { QuizPayload } from "../artifacts/QuickQuiz";
 
 export interface ChatMessage {
   id: number;
-  role: "tutor" | "student" | "divider"; // divider: the C-9 "another question on this topic" separator, text is empty
+  // divider: the C-9 "another question on this topic" separator, text is empty; artifact: an inline quick-quiz (`quiz`), text is empty
+  role: "tutor" | "student" | "divider" | "artifact";
+  quiz?: QuizPayload;
   text: string;
   lang: Lang; // stamped once; a later language switch never changes it (AC-17.2)
 }

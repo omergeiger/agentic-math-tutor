@@ -786,10 +786,65 @@
       "en": false,
       "ref": "quick-quiz spec (cycle 28); Hebrew new, teacher review pending"
     },
+    "artifactLabel_correct": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-row result label (ADR-0007 Amendment 4, ladder-config v0.8 result_label_map); Hebrew new, teacher review pending"
+    },
+    "artifactLabel_wrong": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-row result label (ADR-0007 Amendment 4, ladder-config v0.8 result_label_map); Hebrew new, teacher review pending"
+    },
+    "artifactLabel_partial": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-row result label (ADR-0007 Amendment 4, ladder-config v0.8 result_label_map); Hebrew new, teacher review pending"
+    },
+    "artifactLabel_reset": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-row result label (ADR-0007 Amendment 4, ladder-config v0.8 result_label_map); Hebrew new, teacher review pending"
+    },
+    "artifactLabel_failed_to_render": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-row result label (ADR-0007 Amendment 4, ladder-config v0.8 result_label_map); Hebrew new, teacher review pending"
+    },
     "quickQuizName": {
       "he": false,
       "en": false,
       "ref": "quick-quiz spec (cycle 28); Hebrew new, teacher review pending"
+    },
+    "teacherViewOpen": {
+      "he": false,
+      "en": false,
+      "ref": "slice 10 wiring (cycle 31): teacher view artifact rows; Hebrew new, teacher review pending"
+    },
+    "teacherViewClose": {
+      "he": false,
+      "en": false,
+      "ref": "slice 10 wiring (cycle 31): teacher view artifact rows; Hebrew new, teacher review pending"
+    },
+    "teacherRowsHeading": {
+      "he": false,
+      "en": false,
+      "ref": "slice 10 wiring (cycle 31): teacher view artifact rows; Hebrew new, teacher review pending"
+    },
+    "teacherRowsEmpty": {
+      "he": false,
+      "en": false,
+      "ref": "slice 10 wiring (cycle 31): teacher view artifact rows; Hebrew new, teacher review pending"
+    },
+    "teacherRowsFailed": {
+      "he": false,
+      "en": false,
+      "ref": "slice 10 wiring (cycle 31): teacher view artifact rows; Hebrew new, teacher review pending"
+    },
+    "artifactRowCollapsed": {
+      "he": false,
+      "en": false,
+      "ref": "slice 10 wiring (cycle 31): teacher view artifact rows; Hebrew new, teacher review pending"
     }
   }
 }

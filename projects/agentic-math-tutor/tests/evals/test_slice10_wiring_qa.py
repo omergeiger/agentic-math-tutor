@@ -130,7 +130,6 @@ def test_artifact_ids_and_option_tokens_are_session_and_artifact_scoped(tmp_path
     assert w._answer(c, sid, pl["artifact_id"], answer="2").status_code == 200
 
 
-@pytest.mark.xfail(strict=True, reason="D-S10-10: default FastAPI 422 body echoes the submitted answer text")
 def test_validation_error_does_not_echo_student_text(tmp_path: pathlib.Path) -> None:
     c, sid, pl = _short(tmp_path)
     r = w._answer(c, sid, pl["artifact_id"], answer=SECRET + "x" * 200, extra=SECRET)

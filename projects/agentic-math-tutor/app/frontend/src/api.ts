@@ -1,6 +1,8 @@
 // Client for the local backend. No message content is ever written to storage, console or logs here.
 import { readSse } from "./sse";
 import type { Lang } from "./rendering/language";
+import { isQuizPayload } from "./artifacts/QuickQuiz";
+import type { QuizPayload, QuizResult, QuizSubmission } from "./artifacts/QuickQuiz";
 
 export type Track = "basic" | "standard" | "advanced";
 export interface SessionInfo {
@@ -36,7 +38,19 @@ export class ProviderError extends Error {}
 export class SessionGoneError extends Error {}
 
 /** Structure markers in a turn stream: a new tutor bubble starts, or the C-9 check divider is shown. Never carries text. */
-export type TurnMarker = { marker: "message" } | { marker: "divider" };
+export type TurnMarker =
+  | { marker: "message" }
+  | { marker: "divider" }
+  | { marker: "artifact"; payload: QuizPayload } // an interactive artifact replaces the text bubble just streamed
+  | { marker: "artifact_failed" }; // the build was refused (or the part was malformed): the text stays as the fallback
+
+/** One artifact row of the teacher view: coded label only, never a value or a message (ADR-0007 Amendments 3 and 4). */
+export interface TeacherRow {
+  row: string;
+  template: string;
+  result_label?: string;
+  count?: number;
+}
 export type TurnPart = string | TurnMarker;
 
 export interface TutorApi {
@@ -44,6 +58,9 @@ export interface TutorApi {
   createSession(p: StartParams): Promise<SessionInfo>;
   streamTurn(sessionId: string, text: string, lang: Lang): AsyncGenerator<TurnPart>;
   endSession(sessionId: string): Promise<void>;
+  /** Sends one committed quiz answer; the server checks it and returns only the verdict. */
+  answerArtifact(sessionId: string, s: QuizSubmission): Promise<QuizResult>;
+  getTeacherRows(sessionId: string, lang: Lang): Promise<TeacherRow[]>;
 }
 
 export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi {
@@ -95,12 +112,46 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
         if (e.event === "token") yield (JSON.parse(e.data) as { t: string }).t;
         else if (e.event === "message_start") yield { marker: "message" };
         else if (e.event === "divider") yield { marker: "divider" };
+        else if (e.event === "artifact") {
+          let payload: unknown = null;
+          try {
+            payload = JSON.parse(e.data);
+          } catch {
+            /* malformed part: fall through to the text fallback */
+          }
+          yield isQuizPayload(payload) ? { marker: "artifact", payload } : { marker: "artifact_failed" };
+        } else if (e.event === "artifact_failed") yield { marker: "artifact_failed" };
         else if (e.event === "error") throw new ProviderError("provider");
         else if (e.event === "done") return;
       }
     },
     async endSession(sessionId) {
       await post(`/api/sessions/${sessionId}/end`);
+    },
+    async answerArtifact(sessionId, s) {
+      // the body is exactly the server's QuizAnswer model (kind, option_id or answer); the artifact id is in the path
+      const body: { kind: "answer_submitted"; option_id?: string; answer?: string } = { kind: s.kind };
+      if (s.option_id !== undefined) body.option_id = s.option_id;
+      if (s.answer !== undefined) body.answer = s.answer;
+      const r = await post(
+        `/api/sessions/${sessionId}/artifacts/${encodeURIComponent(s.artifact_id)}/answer`,
+        body,
+      );
+      if (r.status === 410) throw new SessionGoneError("gone");
+      if (!r.ok) throw new ProviderError("answer_failed");
+      const j = (await r.json()) as { result?: string };
+      if (j.result !== "correct" && j.result !== "incorrect") throw new ProviderError("answer_failed");
+      return j.result;
+    },
+    async getTeacherRows(sessionId, lang) {
+      const r = await fetchFn(`/api/sessions/${sessionId}/events?lang=${lang}`, {
+        cache: "no-store",
+        credentials: "omit",
+      });
+      if (r.status === 410) throw new SessionGoneError("gone");
+      if (!r.ok) throw new ProviderError("events_failed");
+      const j = (await r.json()) as { teacher_rows?: TeacherRow[] };
+      return Array.isArray(j.teacher_rows) ? j.teacher_rows : [];
     },
   };
 }
