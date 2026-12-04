@@ -11,11 +11,13 @@ HAS_FE := $(wildcard $(FRONTEND)/package.json)
 UV := uv run --project $(BACKEND)
 export AMT_PROVIDER ?= mock
 
-.PHONY: help setup check test lint format-check typecheck demo audit
+.PHONY: help setup check test qa-suites precommit lint format-check typecheck demo audit
 
 help:
 	@echo "make setup   install backend (uv, .venv) and frontend (npm ci) dependencies locally"
-	@echo "make check   tests + lint + format check + type checks (same steps as CI)"
+	@echo "make check   lint, format, types, unit tests, QA suites (evals, terminology, privacy), pre-commit hooks (check only)"
+	@echo "make qa-suites  tests/evals + tests/terminology + tests/privacy (mock provider)"
+	@echo "make precommit  pre-commit run --all-files with the project config (installs no git hook)"
 	@echo "make test    tests only (pytest, vitest)"
 	@echo "make demo    build the SPA and start the local demo on http://127.0.0.1:8000"
 
@@ -54,6 +56,23 @@ else
 	$(need_npm)
 	cd $(FRONTEND) && npm run test -- --run --coverage
 endif
+
+# QA suites live outside app/backend (tests/evals, tests/terminology, tests/privacy); they run on the mock provider.
+qa-suites:
+ifeq ($(HAS_BE),)
+	@echo "SKIP QA suites: no $(BACKEND)/pyproject.toml yet"
+else
+	$(need_uv)
+	$(UV) pytest -c $(BACKEND)/pyproject.toml tests/evals tests/terminology tests/privacy --no-cov
+endif
+
+# All files, every hook, no `pre-commit install`. The config lives in deploy/config because the git root is two levels up.
+# Fixer hooks (end-of-file, trailing whitespace) rewrite a failing file and still exit non-zero.
+GIT_ROOT := $(shell git rev-parse --show-toplevel 2>/dev/null)
+precommit:
+	@command -v pre-commit >/dev/null || { echo "MISSING: pre-commit (install: brew install pre-commit)"; exit 1; }
+	@test -n "$(GIT_ROOT)" || { echo "MISSING: git repository"; exit 1; }
+	cd "$(GIT_ROOT)" && pre-commit run --all-files -c projects/agentic-math-tutor/deploy/config/.pre-commit-config.yaml
 
 lint:
 ifeq ($(HAS_BE),)
@@ -97,7 +116,7 @@ else
 	cd $(FRONTEND) && npx tsc --noEmit
 endif
 
-check: lint format-check typecheck test
+check: lint format-check typecheck test qa-suites precommit
 	@if [ -z "$(HAS_BE)$(HAS_FE)" ]; then echo "NOTE: app/ has no code yet, so check ran nothing. Not a pass."; else echo "check: OK"; fi
 
 audit:

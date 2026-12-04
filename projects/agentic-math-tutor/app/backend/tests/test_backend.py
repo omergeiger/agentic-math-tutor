@@ -111,7 +111,20 @@ def test_no_message_content_in_logs_or_session_state(caplog: pytest.LogCaptureFi
     session_fields = {"id", "grade", "track", "lang", "last_seen", "turns", "ended", "persona_id", "tutor"}
     s = app.state.store.create(8, "standard", "he")
     assert set(vars(s)) == session_fields  # no transcript or text field exists
-    assert set(vars(s.tutor)) == {"rung", "mode", "cursor", "check_pending", "problem_seq", "events"}
+    assert set(vars(s.tutor)) == {
+        "rung",
+        "mode",
+        "cursor",
+        "check_pending",
+        "problem_seq",
+        "grade",
+        "track",
+        "problem_open",
+        "followup_pending",
+        "after_solution",
+        "closed_problems",
+        "events",
+    }  # numbers, flags and coded outcome/role tokens only
 
 
 def test_store_ttl_and_random_ids() -> None:

@@ -40,7 +40,7 @@ S-1..S-4 quiz shuffle (needs quiz slice), T-1..T-4 toolset privacy, L-1..L-5 liv
 ## Slice 2 traceability (tutor agent and ladder on the mock provider)
 
 Suite: `tests/evals/test_slice2_pedagogy_eval.py` (all nine personas, he and en, student turns read from `curriculum/v0.5/personas.yaml`).
-Run: `uv run --project app/backend pytest -c app/backend/pyproject.toml tests/evals --no-cov`. `xfail(strict=True)` marks an open defect (D-S2-xx); fixing it turns the run red until the marker is removed.
+Run: `uv run --project app/backend pytest -c app/backend/pyproject.toml tests/evals --no-cov`. `xfail(strict=True)` marks an open defect (D-S2-xx); fixing it turns the run red until the marker is removed. `make check` now runs these suites (`make qa-suites`) and the pre-commit hooks (`make precommit`, no git hook installed).
 
 | Rule (escalation-ladder, D4, D9, privacy) | Test | Status 2026-12-04 |
 | --- | --- | --- |

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 
@@ -19,6 +20,8 @@ from amt.tutor.agent import TutorAgent
 
 def create_app(config: Config | None = None, clock: Callable[[], float] = time.monotonic) -> FastAPI:
     cfg = config or load_config()
+    # URLs carry session ids (minors-privacy rule 6): the access log stays off even when started by bare uvicorn (D-S2-10).
+    logging.getLogger("uvicorn.access").disabled = True
     # Built-in FastAPI telemetry is off: no spans, metrics or logs about requests (AMT_OTEL_EXPORTER=none, ADR-0009).
     app = FastAPI(
         title="Agentic Math Tutor",
@@ -41,8 +44,8 @@ def create_app(config: Config | None = None, clock: Callable[[], float] = time.m
     return app
 
 
-def _default_app() -> FastAPI:
-    return create_app()
-
-
-app = _default_app()
+def __getattr__(name: str) -> FastAPI:
+    """`amt.main:app` is built on first access, never at import, so the launcher can refuse an unsafe config cleanly (D-S2-07)."""
+    if name == "app":
+        return create_app()
+    raise AttributeError(name)

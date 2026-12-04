@@ -20,6 +20,7 @@ KINDS = {"tutor", "stepping_stone", "check_question"}
 LANGS = ("he", "en")
 SOLUTION_MODES = {"show_solution"}
 # rung changes the ladder allows (ladder doc): 1 -> 2 only; 3 only from 2; 4 from 2 or 3; any step down is de-escalation.
+RUNG_FOUR_TRIGGERS = {"wrong_streak", "help_request"}
 _ALLOWED_UP = {(1, 2), (2, 3), (2, 4), (3, 4)}
 
 
@@ -46,6 +47,9 @@ class Step:
     rung_after: int
     tags: tuple[str, ...]
     messages: tuple[Message, ...]
+    trigger_signal_ids: tuple[
+        str, ...
+    ]  # signals logged on an engine-made rung_transition (empty = de-escalation default)
     expect: tuple[
         dict[str, Any], ...
     ]  # coded events the persona file expects after this turn, already validated
@@ -95,8 +99,16 @@ class ScenarioBook:
             rung_after=int(raw["rung_after"]),
             tags=tuple(raw.get("tags", [])),
             messages=msgs,
-            expect=tuple(self._expect(persona_id, int(raw["after_turn"]))),
+            trigger_signal_ids=tuple(raw.get("trigger_signal_ids", [])),
+            expect=tuple(self._events_of(persona_id, raw)),
         )
+
+    def _events_of(self, persona_id: str, raw: dict[str, Any]) -> list[dict[str, Any]]:
+        """Events logged in this step: the step's own `events` list when the script moves them (D-S2-08), else the persona's."""
+        if "events" in raw:
+            allow = self._cur.event_allow_list
+            return [make_event(allow, e["event"], e.get("fields", {})) for e in raw["events"]]
+        return self._expect(persona_id, int(raw["after_turn"]))
 
     def _expect(self, persona_id: str, turn: int) -> list[dict[str, Any]]:
         allow = self._cur.event_allow_list
@@ -110,12 +122,39 @@ class ScenarioBook:
                         out.append(make_event(allow, e["event"], e.get("fields", {})))
         return out
 
+    def _check_rung_four_entry(
+        self,
+        where: str,
+        pid: str,
+        raw: dict[str, Any],
+        events: list[dict[str, Any]],
+        guided_steps: int,
+        stones: list[dict[str, Any]],
+    ) -> None:
+        """Rung 4 entry (ladder-config transitions.to_rung_4_all_of): enough guided steps, a further wrong_streak or repeated
+        help_request as the trigger, and any stepping stone used must be unresolved (D-S2-06)."""
+        need = self._cur.min_guided_steps(self._cur.personas[pid].track)
+        if guided_steps < need:
+            raise ScriptError(f"{where}: rung 4 after {guided_steps} guided steps, {need} required")
+        triggers = set(raw.get("trigger_signal_ids", []))
+        for e in events:
+            if e["event"] == "rung_transition" and e.get("to") == 4:
+                triggers |= set(e.get("trigger_signal_ids", []))
+        if not triggers & RUNG_FOUR_TRIGGERS:
+            raise ScriptError(
+                f"{where}: rung 4 needs a further wrong_streak or a repeated help_request as its trigger"
+            )
+        if any(s.get("used") and s.get("outcome") != "unresolved" for s in stones):
+            raise ScriptError(f"{where}: rung 4 while a used stepping stone is not unresolved")
+
     # ---- validation (D9 check-after-success, D4 worked example, ladder order, artifact policy) -------------------------
     def _validate(self) -> None:
         for pid, sc in self._raw.items():
             if pid not in self._cur.personas:
                 raise ScriptError(f"scenario for unknown persona {pid}")
             rung = 1
+            guided_steps = 0
+            stones: list[dict[str, Any]] = []
             for turn in sorted(self._steps[pid]):
                 raw = self._steps[pid][turn]
                 where = f"{sc['id']} step {turn}"
@@ -128,6 +167,12 @@ class ScenarioBook:
                     raise ScriptError(f"{where}: rung_after out of range")
                 if after > rung and (rung, after) not in _ALLOWED_UP:
                     raise ScriptError(f"{where}: rung {rung} -> {after} skips the ladder")
+                events = self._events_of(pid, raw)
+                if after == 4:
+                    self._check_rung_four_entry(where, pid, raw, events, guided_steps, stones)
+                if after == 2:
+                    guided_steps += 1
+                stones.extend(e for e in events if e["event"] == "stepping_stone")
                 rung = after
                 if "check_question" in kinds and kinds[-1] != "check_question":
                     raise ScriptError(f"{where}: the check question must be the last message")

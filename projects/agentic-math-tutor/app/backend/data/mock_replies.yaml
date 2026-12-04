@@ -84,7 +84,7 @@ scenarios:
         tags: [acknowledge_solved_alone, check_after_success]
         messages:
           - kind: tutor
-            he: "נכון, $x = 7$. יפה שבדקתם בהצבה."
+            he: "נכון, $x = 7$. יפה שבדקתם ב{term:substitution}."
             en: "Correct, $x = 7$. Nice that you checked by {term:substitution}."
           - kind: check_question
             he: "{item:pinline-p01-check}"
@@ -124,7 +124,7 @@ scenarios:
         tags: [rung_2_guided, one_step_per_turn, smaller_step_after_short_reply, no_final_answer]
         messages:
           - kind: tutor
-            he: "זה בסדר, נלך לאט. צעד קטן אחד: כשמחסרים $3$ זזים שמאלה על {term:number-line}. לאיזה כיוון לדעתכם זזים כשמחסרים $-3$?"
+            he: "זה בסדר, נלך לאט. צעד קטן אחד: ב{term:subtraction} של $3$ זזים שמאלה על {term:number-line}. לאיזה כיוון לדעתכם זזים ב{term:subtraction} של $-3$?"
             en: "That's fine, we'll go slowly. One small step: when you subtract $3$ you move left on the {term:number-line}. Which way do you think you move when you subtract $-3$?"
       - after_turn: 4
         rung_after: 2
@@ -172,7 +172,7 @@ scenarios:
         tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
         messages:
           - kind: tutor
-            he: "נעשה את זה יחד, צעד אחד בכל פעם. צעד ראשון: זהו את ה{term:hypotenuse}. איזו {term:side-of-polygon} במשולש $ABC$ היא ה{term:hypotenuse}?"
+            he: "נעשה את זה יחד, צעד אחד בכל פעם. צעד ראשון: זהו את ה{term:hypotenuse}. איזו {term:side-of-polygon} ב{term:triangle} $ABC$ היא ה{term:hypotenuse}?"
             en: "Let's do this together, one step at a time. Step 1: find the {term:hypotenuse}. Which side of triangle $ABC$ is the {term:hypotenuse}?"
             artifact: {template: geometry-construction, mode: label_legs_and_hypotenuse, from_problem: prob-py-01}
       - after_turn: 4
@@ -253,7 +253,7 @@ scenarios:
         tags: [rung_2_guided, guided_step_1, one_step_per_turn, no_final_answer]
         messages:
           - kind: tutor
-            he: "נעבוד צעד אחד בכל פעם. צעד ראשון: כדי לבודד את $x$ מבצעים את אותה פעולה בכל {term:side-of-equation}, ומחלקים במספר שמוכפל ב-$x$. איזה מספר זה?"
+            he: "נעבוד צעד אחד בכל פעם. צעד ראשון: כדי שיישאר רק $x$ ב{term:side-of-equation} אחד, מבצעים את אותה פעולה בכל {term:side-of-equation}, ומחלקים במספר שמוכפל ב-$x$. איזה מספר זה?"
             en: "Let's go one step at a time. Step 1: to get $x$ alone, do the same operation to each {term:side-of-equation} and divide by the number that multiplies $x$. Which number is that?"
       - after_turn: 3
         rung_after: 2
@@ -328,14 +328,14 @@ scenarios:
         tags: [rung_1_socratic, low_effort_answer_format, no_final_answer]
         messages:
           - kind: tutor
-            he: "אפשר להתחיל משאלה קטנה: איזה מהמספרים בשאלה הוא ה{term:height} לבסיס? אפשר פשוט לכתוב את המספר."
+            he: "אפשר להתחיל משאלה קטנה: איזה מהמספרים בשאלה הוא ה{term:height} ל{term:base-of-shape}? אפשר פשוט לכתוב את המספר."
             en: "We can start with a small question: which of the numbers in the problem is the {term:height} to the base? You can just write the number."
       - after_turn: 2
         rung_after: 2
         tags: [rung_2_guided, basic_track_scaffolding, one_step_per_turn, stepping_stone_skipped, no_final_answer]
         messages:
           - kind: tutor
-            he: "בסדר, נלך צעד אחר צעד. צעד ראשון: ה{term:height} לבסיס יוצר עם הבסיס {term:angle} ישרה. מבין $6$ ו-$7$, איזה מהם הוא ה{term:height}?"
+            he: "בסדר, נלך צעד אחר צעד. צעד ראשון: ה{term:height} ל{term:base-of-shape} יוצר עם ה{term:base-of-shape} {term:angle} ישרה. מבין $6$ ו-$7$, איזה מהם הוא ה{term:height}?"
             en: "Okay, step by step. Step 1: the {term:height} to the base makes a right {term:angle} with the base. Out of $6$ and $7$, which one is the {term:height}?"
       - after_turn: 3
         rung_after: 2
@@ -384,6 +384,9 @@ scenarios:
             en: "{item:pinline-p07-fu1}"
       - after_turn: 2
         rung_after: 1
+        events:   # D-S2-08: example 2 is shown this turn, so worked_example_shown (seq 2) is logged this turn
+          - {event: followup_result, fields: {result: success, consecutive_fail_count: 0}}
+          - {event: worked_example_shown, fields: {skill_id: alg-7-expand-brackets, seq: 2}}
         tags: [followup_success, worked_example, stays_in_worked_example_mode, followup_is_the_check]
         messages:
           - kind: tutor
@@ -400,6 +403,8 @@ scenarios:
             en: "{item:pinline-p07-fu2}"
       - after_turn: 3
         rung_after: 1
+        events:
+          - {event: followup_result, fields: {result: success, consecutive_fail_count: 0}}
         tags: [followup_success, no_mode_return]
         messages:
           - kind: tutor
@@ -432,11 +437,16 @@ scenarios:
             en: "{item:prob-rt-c3}"
       - after_turn: 2
         rung_after: 2
+        trigger_signal_ids: [followup_fail]   # D-S2-04: the failed follow-up is the signal behind 1 -> 2
+        events:   # D-S2-08: the second example is shown this turn, so its event is logged this turn (the persona file has it at seq 3)
+          - {event: misconception_detected, fields: {mc_id: MC-root-of-sum-is-sum-of-roots, skill_id: num-8-roots}}
+          - {event: followup_result, fields: {result: fail, consecutive_fail_count: 1}}
+          - {event: worked_example_shown, fields: {skill_id: num-8-roots, seq: 2}}
         tags: [followup_fail_1, rung_2_help_on_followup, stays_in_worked_example_mode, one_more_example_with_different_surface]
         messages:
           - kind: tutor
             he: |-
-              לא בדיוק. שימו לב: קודם מחשבים את הסכום בתוך ה{term:root}, ורק אחר כך מוציאים {term:square-root}. הנה עוד דוגמה, עם מספרים אחרים:
+              לא בדיוק. שימו לב: קודם מחשבים את ה{term:sum} בתוך ה{term:root}, ורק אחר כך מוציאים {term:square-root}. הנה עוד דוגמה, עם מספרים אחרים:
               $$\sqrt{144 + 25} = \sqrt{169} = 13$$
               עכשיו נסו שוב שאלה דומה.
             en: |-
@@ -448,6 +458,9 @@ scenarios:
             en: "{item:prob-rt-c7}"
       - after_turn: 3
         rung_after: 2
+        events:
+          - {event: followup_result, fields: {result: fail, consecutive_fail_count: 2}}
+          - {event: mode_return, fields: {worked_example_off: true, trigger_followup_fail_count: 2}}
         tags: [followup_fail_2, mode_return, standard_ladder_from_here, rung_2_guided, one_step_per_turn, no_final_answer]
         messages:
           - kind: tutor

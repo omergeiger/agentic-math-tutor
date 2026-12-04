@@ -41,6 +41,13 @@ FORBID = [(re.compile(r'סשן'), 'session wording (use שיחה)'), (re.compile
           (re.compile(r'מבחן|הסלמה'), 'forbidden label (C-9, F-8)'), (re.compile(r'worked.example', re.I), 'mode name in student text (AC-16.5)'),
           (re.compile(r'דוגמאות פתורות')  , 'mode label in student text (AC-16.5)')]
 
+# Hebrew attached prefixes before a word: optional ו, then optional כש / מש / ש, then optional one of ב כ ל מ, then optional ה
+# (so ב, ל, ה, ו, מ, ש, כש, מה, בה, וה, ולכש ... match; a letter run inside a verb such as שמוכפל does not).
+PREFIX = r'ו?(?:כש|מש|ש)?[בכלמ]?ה?'
+# Hebrew math words seen in scenario drafts that are NOT glossary terms (defect D-S2-01). A word on this list must never appear, with or
+# without a prefix. Extend it when review finds another; the exact stems of the word are listed (stems are matched with prefixes).
+NON_GLOSSARY_MATH = ['מחסרים', 'לבודד', 'בודדו', 'מבודדים', 'בידוד']
+
 def strip_math(s): return re.sub(r'\$\$.*?\$\$|\$.*?\$', ' ', s, flags=re.S)
 def spans(s): return [m.group(1) or m.group(2) for m in re.finditer(r'\$\$(.*?)\$\$|\$(.*?)\$', s, flags=re.S)]
 def norm(m): return re.sub(r'\s+', '', m).replace('\\ge', '>=').replace('\\le', '<=').replace('\\cdot', '*')
@@ -59,7 +66,9 @@ def check_text(where, lang, s):
     if lang == 'he':
         text = strip_math(left)
         for w in heb_terms:
-            if re.search(rf'(?<![{HEB}]){re.escape(w)}(?![{HEB}])', text): err(f'{where} he: hand-typed glossary term "{w}" (use the {{term:id}} placeholder)')
+            if re.search(rf'(?<![{HEB}]){PREFIX}{re.escape(w)}(?![{HEB}])', text): err(f'{where} he: hand-typed glossary term "{w}" (use the {{term:id}} placeholder; prefixed forms count)')
+        for w in NON_GLOSSARY_MATH:
+            if re.search(rf'(?<![{HEB}]){PREFIX}{re.escape(w)}(?![{HEB}])', text): err(f'{where} he: Hebrew math word "{w}" is not in the glossary (rephrase with a glossary {{term:id}} or add it to the glossary as verified: false)')
         if re.search(r'[A-Za-z]{3,}', text): warn(f'{where} he: Latin words outside math: {re.findall(r"[A-Za-z]{3,}", text)}')
     if re.search(r'[^\x00-\x7F]', strip_math(left)) and lang == 'en' and re.search(rf'[{HEB}]', s): err(f'{where} en: Hebrew letters in English text')
 

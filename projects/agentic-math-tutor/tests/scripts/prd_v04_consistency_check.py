@@ -44,7 +44,7 @@ rows=re.findall(r'^\|\s*(?:\d+\s*\|\s*)?(MC-[a-z0-9-]+)\s*\|\s*([^|]+)\|',md,re.
 bs=[(m,x.strip()) for m,s in rows for x in s.split(',') if x.strip() not in idset]
 print('catalog skill ids unresolved',bs)
 print('catalog -> deprecated skill',[(m,x.strip()) for m,s in rows for x in s.split(',') if x.strip() in {d['id'] for d in dep}])
-# MC he/en names? 
+# MC he/en names?
 print('catalog columns sample header:',[l for l in md.splitlines() if l.startswith('| ID') or l.startswith('| No.')])
 print('hebrew in catalog',bool(re.search(r'[֐-׿]',md)))
 # glossary

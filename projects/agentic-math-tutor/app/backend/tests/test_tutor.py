@@ -519,3 +519,133 @@ def test_no_content_in_logs_on_a_persona_session(
         turn(client, sid, text=SECRET)
         turn(client, sid, text=SECRET)
     assert SECRET not in caplog.text and sid not in caplog.text.replace("/api/sessions/" + sid, "")
+
+
+# ---- cycle 20: QA defects D-S2-02, 04, 05, 06, 07, 08, 10, 11 and the P08 close scoring -------------------------------------
+def _play(persona: str, lang: str = "en", turns: int = 9) -> tuple[Any, str]:
+    app = create_app(CFG)
+    c = TestClient(app)
+    sid = c.post("/api/sessions", json={"persona_id": persona, "lang": lang}).json()["session_id"]
+    for _ in range(turns):
+        c.post(f"/api/sessions/{sid}/turns", json={"text": "x", "lang": lang})
+    return app, sid
+
+
+def test_new_problem_after_the_return_is_logged_with_the_next_seq() -> None:
+    app, sid = _play("P08")
+    started = [e for e in app.state.store.get(sid).tutor.events if e["event"] == "problem_started"]
+    assert [e["problem_seq"] for e in started] == [1, 2]
+    assert started[1]["track"] == "basic" and started[1]["grade"] == 8
+
+
+def test_check_role_followup_close_is_not_a_closed_main_problem() -> None:
+    app, sid = _play("P08")
+    tutor = app.state.store.get(sid).tutor
+    assert tutor.closed_problems == [{"outcome": "solved_guided", "role": "check"}]
+    assert app.state.agent.mastery_closed(tutor) == []  # counts_problem_roles: [main]
+    assert all("role" not in e for e in tutor.events)  # the role is session state, not an event field
+
+
+def test_a_main_problem_close_counts_for_mastery() -> None:
+    app, sid = _play("P01")
+    assert [p["role"] for p in app.state.agent.mastery_closed(app.state.store.get(sid).tutor)] == ["main"]
+
+
+def test_p08_escalation_and_de_escalation_carry_triggers() -> None:
+    app, sid = _play("P08")
+    moves = [e for e in app.state.store.get(sid).tutor.events if e["event"] == "rung_transition"]
+    assert [(e["from"], e["to"], e["trigger_signal_ids"]) for e in moves] == [
+        (1, 2, ["followup_fail"]),
+        (2, 1, ["unaided_correct_step"]),
+    ]
+
+
+def test_full_solution_logs_four_to_three_immediately_then_the_check_starts_at_rung_one() -> None:
+    app, sid = _play("P05")
+    moves = [
+        (e["from"], e["to"]) for e in app.state.store.get(sid).tutor.events if e["event"] == "rung_transition"
+    ]
+    assert moves[-3:] == [(2, 4), (4, 3), (3, 1)]
+
+
+def test_worked_example_event_is_logged_in_the_turn_that_shows_the_example() -> None:
+    app = create_app(CFG)
+    c = TestClient(app)
+    sid = c.post("/api/sessions", json={"persona_id": "P07", "lang": "en"}).json()["session_id"]
+    c.post(f"/api/sessions/{sid}/turns", json={"text": "x", "lang": "en"})
+    c.post(f"/api/sessions/{sid}/turns", json={"text": "x", "lang": "en"})  # shows example 2
+    shown = [e for e in app.state.store.get(sid).tutor.events if e["event"] == "worked_example_shown"]
+    assert [e["seq"] for e in shown] == [1, 2]
+
+
+def test_loader_rejects_rung_four_without_entry_conditions(doc: dict[str, Any], cur: Curriculum) -> None:
+    bad = copy.deepcopy(doc)
+    sc = next(s for s in bad["scenarios"] if s["persona_id"] == "P03")
+    next(s for s in sc["steps"] if s["after_turn"] == 4)["rung_after"] = 4
+    with pytest.raises(ScriptError, match="rung 4"):
+        ScenarioBook(bad, cur)
+
+
+def test_loader_rejects_rung_four_without_a_trigger_or_with_a_resolved_stone(
+    doc: dict[str, Any], cur: Curriculum
+) -> None:
+    bad = copy.deepcopy(doc)
+    sc = next(s for s in bad["scenarios"] if s["persona_id"] == "P05")
+    last = max(sc["steps"], key=lambda s: int(s["after_turn"]) if s["rung_after"] == 4 else -1)
+    last["events"] = [{"event": "problem_closed", "fields": {"outcome": "shown_solution"}}]
+    with pytest.raises(ScriptError, match="trigger"):
+        ScenarioBook(bad, cur)
+    stone = copy.deepcopy(doc)
+    sc = next(s for s in stone["scenarios"] if s["persona_id"] == "P05")
+    for step in sc["steps"]:
+        step["events"] = [
+            {
+                "event": e["event"],
+                "fields": {
+                    **e.get("fields", {}),
+                    **({"outcome": "resolved"} if e["event"] == "stepping_stone" else {}),
+                },
+            }
+            for e in ScenarioBook(doc, cur).step("P05", int(step["after_turn"]), "en").expect  # type: ignore[union-attr]
+            for e in [{"event": e["event"], "fields": {k: v for k, v in e.items() if k != "event"}}]
+        ]
+    with pytest.raises(ScriptError, match="stepping stone"):
+        ScenarioBook(stone, cur)
+
+
+def test_launcher_refuses_an_unsafe_config_cleanly(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from amt.__main__ import main
+
+    monkeypatch.setenv("AMT_HOST", "0.0.0.0")  # noqa: S104
+    assert main([]) == 2
+    assert "refusing to start" in capsys.readouterr().out
+
+
+def test_importing_amt_main_builds_no_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    import amt.main as m
+
+    monkeypatch.setenv("AMT_HOST", "0.0.0.0")  # noqa: S104
+    with pytest.raises(Exception, match="loopback"):
+        _ = m.app  # built lazily on first access, so the import itself never raises
+    with pytest.raises(AttributeError):
+        _ = m.nope
+
+
+def test_create_app_turns_the_uvicorn_access_log_off() -> None:
+    import logging
+
+    logger = logging.getLogger("uvicorn.access")
+    logger.disabled = False
+    create_app(CFG)
+    assert logger.disabled
+
+
+def test_english_display_drops_glossary_notes_and_unit_powers_sit_in_math(cur: Curriculum) -> None:
+    for term_id in ("height", "leg", "base"):
+        assert "(" not in cur.term(term_id, "en")
+    assert cur.term("height", "en") == "height"
+    stmt = cur.item_statement("pinline-p09-a", "en", "P09")
+    assert "cm$^2$" in stmt and "cm^2" not in stmt.replace("cm$^2$", "")
+    assert cur.term("height", "he") == cur.terms["height"].he  # Hebrew is untouched

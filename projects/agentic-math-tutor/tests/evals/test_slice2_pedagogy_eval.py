@@ -174,10 +174,6 @@ def test_events_and_rung_follow_the_persona_file_turn_by_turn(
             )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D-S2-02: problem_started for the post-return problem is dropped by TutorAgent._apply",
-)
 def test_p08_return_logs_a_new_problem_started() -> None:
     p = next(p for p in PERSONAS if p["id"] == "P08")
     run = replay(p, "he")
@@ -287,10 +283,6 @@ def test_p05_rung_four_entry_conditions_hold(lang: str) -> None:
         pytest.fail("P05 never reached rung 4")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D-S2-06: load-time validation does not enforce rung 4 entry (min guided steps, trigger)",
-)
 def test_loader_rejects_a_rung_four_jump_without_entry_conditions() -> None:
     from amt.curriculum.loader import Curriculum
     from amt.tutor.script import ScenarioBook
@@ -308,7 +300,7 @@ def test_loader_rejects_a_rung_four_jump_without_entry_conditions() -> None:
 
 
 # ---- E3: reinforcement / check after success is always posed, and last ---------------------------------------------------
-CLOSING_TURN_EXCEPT = {("P08", 4)}  # D-S2-03, asserted separately below
+CLOSING_TURN_EXCEPT = {("P08", 4)}  # D-S2-03: closes the failing follow-up (itself the check), asserted separately below
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -363,14 +355,12 @@ def test_every_check_question_has_the_c9_divider_and_the_divider_is_the_only_cue
                     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D-S2-03: P08 closes a problem solved_guided with no check_question (D9 3b)",
-)
-def test_p08_guided_close_is_followed_by_a_check() -> None:
+def test_p08_guided_close_of_the_followup_has_no_second_check() -> None:
+    # D-S2-03 ruling (docs/pedagogy/escalation-ladder.md section 5): the follow-up IS the 3b check, and a check never triggers
+    # another check, so the guided close of the failing follow-up is followed by the return to the original question, not by a check.
     run = replay(next(p for p in PERSONAS if p["id"] == "P08"), "he")
     last = run["turns"][-1]
-    assert last["bubbles"][-1]["kind"] == "check_question"
+    assert all(b["kind"] != "check_question" for b in last["bubbles"])
 
 
 # ---- E4: transitions explained by a logged signal; stepping stone choice and reason logged -------------------------------
@@ -399,10 +389,6 @@ def test_every_escalation_carries_its_trigger_signals(persona: dict[str, Any]) -
                 }
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D-S2-04: P08 logs an escalation 1->2 with trigger_signal_ids [] (no signal explains it)",
-)
 def test_p08_escalation_has_a_trigger() -> None:
     run = replay(next(p for p in PERSONAS if p["id"] == "P08"), "he")
     for e in run["turns"][-1]["events"]:
@@ -410,10 +396,6 @@ def test_p08_escalation_has_a_trigger() -> None:
             assert e["trigger_signal_ids"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D-S2-05: 4->3 (3b) is not logged immediately after the solution; 4->1 is logged a turn later with no trigger",
-)
 def test_p05_logs_rung_4_to_3_immediately_after_the_solution() -> None:
     run = replay(next(p for p in PERSONAS if p["id"] == "P05"), "en")
     t8 = next(t for t in run["turns"] if t["seq"] == 8)
@@ -503,10 +485,6 @@ def test_d4_every_example_is_followed_by_a_check_question_bubble(lang: str) -> N
         )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D-S2-08: worked_example_shown (seq 2) is logged one turn after the example is shown (P07 turn 2, P08 turn 2)",
-)
 @pytest.mark.parametrize("pid", sorted(D4_PERSONAS))
 def test_d4_worked_example_event_is_logged_in_the_turn_it_is_shown(pid: str) -> None:
     run = replay(next(p for p in PERSONAS if p["id"] == pid), "he")
@@ -678,10 +656,6 @@ def test_launcher_refuses_unsafe_environment(env: dict[str, str]) -> None:
     assert p.returncode != 0 and "Listening" not in p.stderr
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D-S2-07: `python -m amt` dies with a traceback (rc 1) because amt.main builds the app at import time",
-)
 def test_launcher_refusal_is_a_clean_message() -> None:
     p = subprocess.run(
         [sys.executable, "-m", "amt"],
@@ -733,8 +707,10 @@ def test_ai_disclosure_strings_exist_in_both_languages_and_name_ai_and_scripted(
 
 # ---- E10: glossary conformance of every persona script (G6) ------------------------------------------------------------------
 # Hebrew math words that are typed inline in student-facing scenario text although they are not glossary terms.
-# Each is an open defect (D-S2-01, reopens D-S1-03). Empty this set when they are fixed.
-KNOWN_UNGLOSSED = {"מחסרים", "לבודד"}
+# Hebrew math words that must never be typed inline in student-facing scenario text (D-S2-01, closed in cycle 20).
+# Matched with attached prefixes (ו ב כ ל מ ה ש, כש, מה ...), as tests/scripts/mock_scenarios_check.py does.
+NON_GLOSSARY_MATH = {"מחסרים", "לבודד", "הסכום", "סכום"}
+_PREFIX = r"ו?(?:כש|מש|ש)?[בכלמ]?ה?"
 
 
 def _he_scenario_text() -> str:
@@ -760,16 +736,13 @@ def test_no_new_unglossaried_math_words_in_persona_scripts() -> None:
         assert not re.search(rf"(?<![א-ת]){w}(?![א-ת])", text), (
             f"hand-typed glossary term {w}"
         )
-    assert all(
-        w in text for w in KNOWN_UNGLOSSED
-    )  # still present (prefixed forms count): remove once fixed
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D-S2-01: מחסרים / לבודד typed inline in P02 and P05 scripts; הסכום hand-typed instead of {term:sum}",
-)
 def test_persona_scripts_type_no_math_words_outside_the_glossary() -> None:
-    text = _he_scenario_text()
-    assert not [w for w in KNOWN_UNGLOSSED if w in text]
-    assert not re.search(r"(?<![א-ת])הסכום(?![א-ת])", text)
+    text = _he_scenario_text()  # D-S2-01: prefixed forms count (הסכום, כשמחסרים, לבודד)
+    bad = [
+        w
+        for w in NON_GLOSSARY_MATH
+        if re.search(rf"(?<![א-ת]){_PREFIX}{w}(?![א-ת])", text)
+    ]
+    assert not bad

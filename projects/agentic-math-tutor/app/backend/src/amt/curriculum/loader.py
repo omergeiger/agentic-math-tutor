@@ -42,6 +42,22 @@ def _load(path: Path) -> Any:
         raise CurriculumError(f"missing curriculum file: {path.name}") from exc
 
 
+_NOTE = re.compile(r"\s*\([^)]*\)")
+_MATH = re.compile(r"(\$\$.*?\$\$|\$.*?\$)", re.S)
+_UNIT_POWER = re.compile(r"\b([A-Za-z]{1,3})\^(\d)\b")
+
+
+def _display(en: str) -> str:
+    """English display form of a glossary term: the disambiguation note in parentheses is for authors, not for the student."""
+    return _NOTE.sub("", en)
+
+
+def _units(statement: str) -> str:
+    """Wrap a unit power typed outside math (`cm^2`) as `cm$^2$`, the form the other items use (D-S2-11)."""
+    parts = _MATH.split(statement)
+    return "".join(p if i % 2 else _UNIT_POWER.sub(r"\1$^\2$", p) for i, p in enumerate(parts))
+
+
 @dataclass(frozen=True)
 class Term:
     id: str
@@ -102,11 +118,11 @@ class Curriculum:
                 if p["id"] == persona_id:
                     for it in p.get("inline_problems", []):
                         if it["id"] == item_id:
-                            return str(it["statement"][lang])
+                            return _units(str(it["statement"][lang]))
         item = self._bank.get(item_id)
         if item is None:
             raise CurriculumError(f"unknown item id: {item_id}")
-        return str(item["statement"][lang])
+        return _units(str(item["statement"][lang]))
 
     def persona_opening(self, persona_id: str, lang: str) -> str:
         p = self.personas.get(persona_id)
@@ -115,20 +131,34 @@ class Curriculum:
         return self.item_statement(p.opening.get("ref") or p.opening["inline"], lang, persona_id)
 
     @cached_property
+    def ladder(self) -> dict[str, Any]:
+        """The versioned ladder-config document (thresholds, logging allow-list, mastery rules)."""
+        return dict(_load(self._dir / "ladder-config.yaml"))
+
+    @cached_property
     def event_allow_list(self) -> dict[str, frozenset[str]]:
         """Event names and their coded field names, from ladder-config `logging.events` (no content fields exist)."""
-        doc = _load(self._dir / "ladder-config.yaml")
-        return {name: frozenset(fields) for name, fields in doc["logging"]["events"].items()}
+        return {name: frozenset(fields) for name, fields in self.ladder["logging"]["events"].items()}
+
+    def min_guided_steps(self, track: str) -> int:
+        """Guided steps required before rung 4: the track value, else the default (ladder-config `resolution`)."""
+        value = (self.ladder.get("tracks", {}).get(track) or {}).get("min_guided_steps")
+        return int(value if value is not None else self.ladder["default"]["min_guided_steps"])
+
+    @property
+    def counted_problem_roles(self) -> frozenset[str]:
+        """Roles of closed problems that count for mastery (ladder-config `mastery.counts_problem_roles`)."""
+        return frozenset(self.ladder["mastery"]["counts_problem_roles"])
 
     def term(self, term_id: str, lang: str) -> str:
         t = self.terms.get(term_id)
         if t is None:
             raise CurriculumError(f"unknown glossary term id: {term_id}")  # never invent a term inline
-        return t.he if lang == "he" else t.en
+        return t.he if lang == "he" else _display(t.en)
 
     def problem_statement(self, skill_id: str, problem_id: str, lang: str) -> str:
         doc = _load(self._dir / "problems" / f"{skill_id}.yaml")
         for p in doc["problems"]:
             if p["id"] == problem_id:
-                return str(p["statement"][lang])
+                return _units(str(p["statement"][lang]))
         raise CurriculumError(f"unknown problem id: {problem_id}")

@@ -18,8 +18,13 @@ from dataclasses import dataclass
 
 from amt.curriculum.loader import Curriculum
 from amt.tutor.events import make_event, record
+from amt.tutor.mastery import CHECK, MAIN, counted_closed_problems
 from amt.tutor.script import ScenarioBook, Step
 from amt.tutor.state import LADDER, WORKED_EXAMPLE, TutorState
+
+# Logged trigger ids for transitions the engine makes itself (ladder doc section 3 and 4).
+DE_ESCALATION_SIGNAL = "unaided_correct_step"
+FULL_SOLUTION_SIGNAL = "full_solution_shown"
 
 
 @dataclass(frozen=True)
@@ -43,20 +48,13 @@ class TutorAgent:
 
     def open(self, state: TutorState, persona_id: str, grade: int, track: str, lang: str) -> str:
         """Start the persona's session: log problem_started and return the opening problem text."""
-        record(
-            state.events,
-            make_event(
-                self._allow,
-                "problem_started",
-                {
-                    "skill_id": self._book.skill_id(persona_id),
-                    "grade": grade,
-                    "track": track,
-                    "problem_seq": state.problem_seq,
-                },
-            ),
-        )
+        state.grade, state.track = grade, track
+        self._start_problem(state, persona_id, {}, first=True)
         return self._book.opening(persona_id, lang)
+
+    def mastery_closed(self, state: TutorState) -> list[dict[str, str]]:
+        """Closed problems that count for mastery under the configured roles (a check-role follow-up never does)."""
+        return counted_closed_problems(state, self._cur.counted_problem_roles)
 
     def respond(
         self, state: TutorState, persona_id: str, lang: str, idle: bool = False
@@ -80,22 +78,47 @@ class TutorAgent:
         self._apply(state, persona_id, step)
         return [Outgoing(m.kind, m.text, m.divider_before, m.artifact) for m in step.messages]
 
+    def _start_problem(
+        self, state: TutorState, persona_id: str, scripted: dict[str, object], first: bool
+    ) -> None:
+        """Log problem_started. The first one comes from open(); a scripted one after a close is a new problem (D-S2-02)."""
+        if state.problem_open:
+            return  # already logged for this problem (the persona file repeats it at turn 1)
+        if not first:
+            state.problem_seq += 1
+        state.problem_open = True
+        fields = {k: v for k, v in scripted.items() if k != "event"}
+        fields.update(
+            skill_id=self._book.skill_id(persona_id),
+            grade=state.grade,
+            track=state.track,
+            problem_seq=state.problem_seq,
+        )
+        record(state.events, make_event(self._allow, "problem_started", fields))
+
     def _apply(self, state: TutorState, persona_id: str, step: Step) -> None:
         names = {e["event"] for e in step.expect}
+        old = 3 if state.after_solution else state.rung  # after a full solution the log is already at 3 (3b)
+        state.after_solution = False
         for e in step.expect:
-            if e["event"] != "problem_started":  # logged once by open()
-                record(state.events, e)
-        old = state.rung
+            if e["event"] == "problem_started":
+                self._start_problem(state, persona_id, e, first=False)
+                continue
+            if e["event"] == "followup_result":
+                state.followup_pending = e.get("result") == "fail"
+            if e["event"] == "problem_closed":
+                self._close_problem(state, e)
+            record(state.events, e)
         if step.rung_after != old and "rung_transition" not in names:
-            record(
-                state.events,
-                make_event(
-                    self._allow,
-                    "rung_transition",
-                    {"from": old, "to": step.rung_after, "trigger_signal_ids": []},
-                ),
-            )
+            triggers = list(step.trigger_signal_ids)
+            if not triggers and step.rung_after < old:
+                triggers = [DE_ESCALATION_SIGNAL]  # de-escalation: the student's unaided correct step
+            self._transition(state, old, step.rung_after, triggers)
         state.rung = step.rung_after
+        if step.rung_after == 4:
+            # protocol: 4 -> 3 always, immediately; the check (3b) then starts at rung 1 when the student answers it
+            self._transition(state, 4, 3, [FULL_SOLUTION_SIGNAL])
+            state.after_solution = True
         if "worked_example" in step.tags:
             state.mode = WORKED_EXAMPLE
         if "mode_return" in step.tags:
@@ -103,6 +126,21 @@ class TutorAgent:
         self._log_artifacts(state, persona_id, step)
         kinds = [m.kind for m in step.messages]
         state.check_pending = kinds[-1] == "check_question"  # D9 3b: the next turn answers it
+
+    def _transition(self, state: TutorState, old: int, new: int, triggers: list[str]) -> None:
+        record(
+            state.events,
+            make_event(
+                self._allow, "rung_transition", {"from": old, "to": new, "trigger_signal_ids": triggers}
+            ),
+        )
+
+    def _close_problem(self, state: TutorState, event: dict[str, object]) -> None:
+        """Close the open problem. One closed while a D4 follow-up is failing is the follow-up (a check), not a main problem."""
+        role = CHECK if state.followup_pending else MAIN
+        state.followup_pending = False
+        state.problem_open = False
+        state.closed_problems.append({"outcome": str(event.get("outcome")), "role": role})
 
     def _log_artifacts(self, state: TutorState, persona_id: str, step: Step) -> None:
         for m in step.messages:
