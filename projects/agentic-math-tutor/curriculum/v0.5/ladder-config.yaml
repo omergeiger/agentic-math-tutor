@@ -1,0 +1,235 @@
+# Escalation ladder config v0.5 - data, loaded by the tutor (never embedded in prompts).
+# Source of truth for all numbers. Behavior rules: docs/pedagogy/escalation-ladder.md.
+# VERSIONED WITH THE CURRICULUM (ADR-0004 Amendment 1): this file lives in curriculum/v0.5/ and is bound to curriculum v0.5
+# by `bound_curriculum_version`; the loader reads curriculum/<selected version>/ladder-config.yaml and there is no root-level
+# file (the v0.2 root copy was removed in cycle 14; it stays in git history). A session records curriculum_version and
+# ladder_config_version.
+# v0.5 vs v0.4: no value changed (version fields only; script-checked). v0.4 vs v0.3: every threshold and rule is unchanged (script-checked). v0.4 ONLY ADDS: the three artifact events in
+# `logging.events` (architect request, ADR-0007 section 5) and the blocks marked "v0.4 addition" at the end of the file.
+ladder_config_version: "0.5"
+bound_curriculum_version: "0.5"
+status: design_defaults_unverified   # tune on personas, confirm with teachers (PRD risk R-3)
+
+rungs:
+  - {id: 1, name: socratic,           starts_every_new_problem: true}
+  - {id: 2, name: guided_walkthrough, nudges_per_turn: 1, steps_per_turn: 1}
+  - {id: 3, name: easier_question}    # D9; two uses below
+  - {id: 4, name: full_worked_solution}
+
+easier_question:                       # D9
+  stepping_stone:                      # 3a, optional
+    required: false
+    enter_when: {rung: 2, wrong_streak_on_guided_step: 2, max_guided_steps_used: 2}  # fewer than 3 used
+    reason_codes: [step_failing, prerequisite_gap, low_confidence_pattern]
+    return_to_original_at_stopped_step: true
+  check_after_success:                 # 3b, required
+    required: true
+    after: [solved_alone, solved_guided, full_solution]
+    level: easier_or_equal
+    starts_at_rung: 1
+    max_attempts_per_problem: 2
+    on_exhausted: {problem_flag: skill_not_secured, move_on: true, keep_content: false}
+
+signals:                               # behavioral only; matched on form, never sentiment
+  wrong_streak: 2                      # consecutive wrong answers on same step
+  long_pause_s: 90                     # reset by artifact interaction events
+  negative_reply:
+    escalate_count: 2
+    counts_per_reply: 1
+    list_ref: "data: negative_reply_list below"
+    list_verified: false               # unverified teen Hebrew usage, teacher check
+  help_request:
+    threshold: 1
+    at_rung1_before_socratic_exchange: answer_at_rung_1_smaller_question   # never rung 4
+
+negative_reply_list:                   # seed from the ladder doc; short or negative replies, form match only
+  verified: false
+  entries: ["לא יודע", "אין לי מושג", "idk", "whatever", "?"]
+
+transitions:
+  to_rung_2_any_of:
+    - wrong_streak
+    - {all_of: [long_pause, any_other_signal]}
+    - {negative_reply_count: 2}
+    - {help_request: true, after_socratic_exchanges_at_least: 1}
+  to_rung_4_all_of:
+    - min_guided_steps_attempted        # per-track, see tracks
+    - any_of: [further_wrong_streak, repeated_help_request]
+    - stepping_stone_unresolved_if_used
+  after_rung_4: check_after_success     # immediately
+  de_escalation: {on_unaided_correct_step: one_rung_lower, floor: 1, reset_wrong_streak_on_correct: true}
+
+worked_example_mode:                   # D4
+  trigger: explicit_statement_only     # not help_request, not struggle, not tutor inference
+  ask_once_if_unsure: true             # a yes counts as the explicit statement
+  example_problem: different_from_current_graded_problem
+  rung4_entry_conditions_required_for_example: false
+  followup_level: easier_or_equal      # this is the D9 3b check
+  followup_start_rung: 1
+  followup_success: solved_at_rung_1   # rung 2 / 3a help, rung 4 solution or abandonment = fail
+  followup_fail_resets_on_success: true
+  worked_example_return_fails: 2       # consecutive followup_fail; 1 fail -> one more example, different surface
+  return_scope: rest_of_session
+  restart_after_return: {allowed_once: true, requires: explicit_restatement_after_later_success}
+  failing_followup_completed_via: normal_ladder
+
+# Per-track overrides. OQ-12 unanswered: track names/count unverified, so every track
+# currently uses the single default values; basic/advanced differences below are
+# proposals held in `proposed` and are NOT active until OQ-12 is answered.
+default:
+  wrong_streak: 2
+  long_pause_s: 90
+  min_guided_steps: 3
+tracks:                                # keys match skill-map: basic, standard, advanced
+  basic:    {}                         # empty = inherit default
+  standard: {}
+  advanced: {}
+proposed_track_overrides_inactive:
+  basic:    {long_pause_s: 120}
+  advanced: {wrong_streak: 3, min_guided_steps: 4}
+resolution: track_value_else_default
+
+ranges:                                # tutor/preference adjustments stay inside these
+  wrong_streak: [2, 3]
+  long_pause_s: [60, 150]
+  min_guided_steps: [3, 4]
+  worked_example_return_fails: [2, 3]
+
+stated_preferences:                    # explicit statements only, session-scoped
+  try_alone:     {long_pause_s_max: 150, wrong_streak_max: 3}
+  hints_sooner:  {wrong_streak: 2, long_pause_s_min: 60}
+  worked_examples: {handled_by: worked_example_mode}
+  never_changes: [rung_order, forbidden_behaviors, check_after_success]
+
+# Logging: session-scoped random ID only. Event name + coded fields; NO message text,
+# names, wall-clock times. Durations bucketed (lt30s, 30_90s, gt90s); order via seq numbers.
+logging:
+  session_id: random_session_scoped
+  content_allowed: false
+  duration_buckets: [lt30s, 30_90s, gt90s]
+  events:
+    problem_started:         [skill_id, grade, track, problem_seq]
+    rung_transition:         [from, to, trigger_signal_ids]
+    signal:                  [signal_id, counter_value]
+    misconception_detected:  [mc_id, skill_id]
+    stepping_stone:          [used, reason_code, outcome]
+    check_question:          [result, attempt_number, level]
+    problem_closed:          [outcome, skill_not_secured]   # outcome: solved_alone|solved_guided|shown_solution
+    threshold_adjusted:      [parameter, old, new, cause]   # cause: track|stated_preference
+    preference_stated:       [preference_type]              # worked_examples|try_alone|hints_sooner; category only
+    mode_switch:             [worked_example_on, preference_stated_ref]
+    worked_example_shown:    [skill_id, seq]
+    followup_result:         [result, consecutive_fail_count]
+    mode_return:             [worked_example_off, trigger_followup_fail_count]
+    # v0.4: artifact events (ADR-0007 section 5). Coded fields only. NEVER a field for an answer, a value, a coordinate, option
+    # text, an option id or free text (minors-privacy rules 1 and 6). Enumerations for these fields are in `artifact_events`.
+    artifact_shown:          [template_id, skill_id, problem_seq, source]                       # source: problem|inline
+    artifact_event:          [template_id, kind, result, attempt_n, step_index, mc_id]          # mc_id only for a quiz distractor mapped to a misconception, else null
+    artifact_failed:         [template_id, reason_code]
+
+# ---------------------------------------------------------------------------------------------------------------------
+# v0.3 addition 1: mastery (PRD D-2, AC-06.3; architect proposal in docs/architecture.md section 7 adopted as config values).
+# Pure function over the session event record; nothing here is stored beyond the session (minors-privacy rule 2).
+mastery:
+  status: proposed_by_learning_designer   # tune on personas; confirm with teachers (R-3)
+  per_skill: true
+  window: 3                      # last N closed MAIN problems of the skill in this session
+  counts_problem_roles: [main]   # check, stepping_stone items never count as closed problems
+  scores:                        # score per problem_closed outcome
+    solved_alone: 1.0
+    solved_guided: 0.5
+    shown_solution: 0.0
+  skill_not_secured_cap: not_secured   # a problem closed with skill_not_secured=true caps the skill at "not_secured" until a later main problem is solved_alone
+  mastered_at: 0.75              # mean of window scores >= this AND problems_closed >= min_problems_for_mastered
+  min_problems_for_mastered: 2
+  struggling_at: 0.34            # mean <= this (any problems_closed >= 1)
+  states: [new, in_progress, not_secured, struggling, mastered]
+  planner_moves: {struggling: prerequisite_skill_or_easier_problem, mastered: next_skill_in_demo_subset, in_progress: same_skill_same_or_adjacent_difficulty}
+  difficulty_step: {after_solved_alone: "+1 (max 3)", after_shown_solution: "-1 (min 1)", candidate_filter: "main items of the skill whose `tracks` list includes the session track"}
+
+# v0.3 addition 2: check question selection (PRD D-3, AC-04.7, AC-07.3), problem bank in curriculum/v0.3/problems/.
+check_question_selection:
+  status: proposed_by_learning_designer
+  source_pool: "problem.check_pool (item IDs; every pool item has difficulty <= the closed problem's difficulty, script-checked)"
+  level_logged: "easier if the chosen item's difficulty is lower than the closed problem's, else equal"
+  choose: first_pool_item_not_yet_used_in_session   # attempt 2 uses the next unused pool item; pool order is the intended order
+  filter_by_track: true                             # prefer items whose `tracks` list includes the session track; fall back to any pool item
+  solved_check_triggers_another_check: false        # recursion off: a solved check closes the problem cycle
+  failed_check: {counts_toward_max_attempts: true, next: "rung 1 on the next pool item (attempt 2); after max_attempts_per_problem -> on_exhausted"}
+  pool_exhausted_before_max_attempts: treat_as_on_exhausted
+  worked_example_mode:
+    followup_source: "check_pool of the graded problem the example stands in for"
+    followup_is_the_check: true                     # the follow-up IS the 3b check; no second check after it
+    counters: independent                           # followup_fail counts are separate from check attempts; a failed follow-up does not consume check_after_success.max_attempts_per_problem
+    failing_followup_completed_via: normal_ladder   # unchanged from worked_example_mode
+    example_source: "any item (main or check) of the same skill other than the graded problem; every item carries a full solution_outline"
+
+# v0.3 addition 3: stepping stone definitions (PRD D-3, AC-04.3).
+stepping_stone_definitions:
+  status: proposed_by_learning_designer
+  max_guided_steps_used_rule: "easier_question.stepping_stone.enter_when.max_guided_steps_used must equal (min_guided_steps of the active track) - 1; validator checks it (value 2 with default min_guided_steps 3)"
+  skipped_reason_code: not_used                     # value logged in stepping_stone.reason_code when used=false
+  source_pool: "problem.stepping_stone_pool (strictly easier items, same skill); if empty the tutor may compose an easier question on the same principle, checked by the answer checker"
+  return_to_original_at_stopped_step: true          # unchanged
+  does_not_reset: [guided_step_count, rung_4_entry]  # unchanged from AC-04.3
+
+# ---------------------------------------------------------------------------------------------------------------------
+# v0.4 addition 1: artifact events (ADR-0007 section 5; PRD AC-04.5 allow-list, AC-05.1/05.4 pause reset, AC-19.2 row type).
+# The enumerations below are the only values these fields may take; the Pydantic models (extra=forbid) and the validator read them.
+artifact_events:
+  status: proposed_by_learning_designer   # enumerations are design defaults; the reason-code list needs the architect's confirmation
+  template_id_values: [function-grapher, geometry-construction, equation-balancer, number-line, quick-quiz]
+  source_values: [problem, inline]
+  kind_values: [interaction, answer_submitted, step_completed, reset]   # committed interactions only, never per-pixel drag updates
+  result_values: [correct, incorrect, partial, none]                    # none for interaction/reset (nothing was evaluated)
+  reason_code_values:                                                   # artifact_failed; fixed list, no exception text
+    - render_error
+    - params_invalid
+    - template_not_allowed
+    - mode_not_allowed_at_rung          # named in ADR-0007 section 4
+    - answer_leak_guard                 # leak guard blocked params that contain an answer-key value before rung 4
+    - load_timeout
+  field_rules:
+    attempt_n: "counts answer_submitted events for the same artifact_id; 1-based; integer"
+    step_index: "integer or null; position in the template's own step list; never a value from a step"
+    mc_id: "an MC-* ID from the curriculum misconception file linked to the current skill, or null; set only when the server mapped a quiz distractor"
+    problem_seq: "the session's problem counter, as in problem_started"
+  forbidden_fields: [answer, value, coordinates, option_text, option_id, message, free_text]
+  signal_effects:                        # how artifact events feed the ladder signals (behavioral signals only; no new signal is added)
+    resets_long_pause: [artifact_event]                       # any committed interaction counts as activity (AC-05.1)
+    artifact_shown_resets_long_pause: false                   # the tutor opening an artifact is not student activity
+    wrong_answer_submitted_counts_as_wrong_streak: true       # same counter and same step as a typed wrong answer
+    correct_answer_submitted_resets_wrong_streak: true        # same as a typed correct answer (de-escalation rule applies)
+    interaction_or_reset_alone_counts_as_attempt: false       # no wrong_streak change, no negative_reply
+    help_request_from_artifact: false                         # there is no help control inside an artifact in the MVP
+  rung_policy:                           # restates ADR-0007 section 4 as data; the rung order itself is not changed by this block
+    student_acting_modes_allowed_at_rungs: [1, 2, 3]
+    solution_revealing_modes_allowed_at: [rung_4, worked_example_mode]   # D4/D9: never before the rung 4 entry conditions
+    on_violation: {reject: true, log: "artifact_failed with reason_code mode_not_allowed_at_rung"}
+
+# v0.4 addition 2: teacher-view row types as data (PRD AC-19.2; proposal from the wireframe review, item 4). Labels are string-table keys.
+teacher_view_row_types:
+  status: proposed_by_learning_designer   # needs PRD AC-19.2 patch (adds artifact_interaction)
+  rows:
+    - {type: problem_start,        from_events: [problem_started]}
+    - {type: misconception,        from_events: [misconception_detected]}
+    - {type: escalation,           from_events: [rung_transition], when: "to > from"}
+    - {type: de_escalation,        from_events: [rung_transition], when: "to < from"}
+    - {type: stepping_stone,       from_events: [stepping_stone]}
+    - {type: check_question,       from_events: [check_question]}          # result, attempt number, level (easier|equal)
+    - {type: problem_closed,       from_events: [problem_closed]}          # outcome and skill_not_secured; last row of each problem
+    - {type: threshold_adjustment, from_events: [threshold_adjusted]}   # AC-07.5: appears in the teaching path
+    - {type: worked_example,       from_events: [preference_stated, mode_switch, worked_example_shown, followup_result, mode_return]}
+    - {type: artifact_interaction, from_events: [artifact_event, artifact_failed], detail: [template_id, kind, result, attempt_n], never_show: [anything_not_in_the_allow_list]}
+  not_rows: [signal, artifact_shown]   # signal counters are explained inside the escalation row; artifact_shown is folded into the first artifact_interaction row
+  artifact_row_cap: {max_artifact_rows_per_problem: 8, then: "collapse into one row with a count"}   # keep the path readable for a minute-long read
+
+# v0.4 addition 3: long_pause timer rules (wireframe review W5, W9; PRD AC-05.4). The 90 s threshold is unchanged (signals.long_pause_s).
+# A pause is only the student's own inactivity; time the system or the student's current input spends is not a pause.
+long_pause_rules:
+  status: proposed_by_learning_designer
+  suspended_while: [tutor_reply_pending, provider_error_banner_shown, voice_recording, transcript_confirm_open, artifact_interaction_in_progress]
+  reset_by: [message_sent, artifact_event, voice_transcript_confirmed]
+  restart_after_suspension: from_zero          # the timer restarts at 0 when the suspension ends
+  client_idle_heartbeat_missing: no_pause_registered   # AC-05.4: a throttled background tab never creates a pause
+  counts_once_per_pause: true                  # one long_pause signal per pause, however long

@@ -2,6 +2,20 @@
 
 Rules: released versions are never edited in place. Changes go into a new `curriculum/vX.Y/` directory and are logged here, including yearly MoE emphasis/pacing updates.
 
+## v0.5 - 2026-12-04 (draft)
+
+Cycle 18 (human answer OQ-31 option a, ADR-0007 Amendment 2; authored UI string table and mock scenarios). Created `v0.5/` by copying v0.4 (all files, version fields set to "0.5"); v0.4 is untouched. Nothing is released. The backend loader and `gen-terms.mjs` pick the highest version directory, so the app now reads v0.5.
+
+- Skill map: `alg-8-inequality-1var` `artifact_templates` `[number-line, equation-balancer]` -> `[number-line]` (OQ-31 (a): an inequality is shown as a ray or interval on the number line). No other skill changed. The ADR-0007 validator warning (skill lists a template whose spec does not list the skill) for this skill no longer applies.
+- Demo subset: `alg-8-inequality-1var` template mapping `also: [quick-quiz]` (equation-balancer removed); `artifact_template_coverage.equation-balancer` is now `[alg-8-system-linear-eq]`.
+- Next item recorded (not MVP): extend `equation-balancer` to inequalities with an explicit sign-flip step (`reveals_method: true`, `min_rung: 2`, new template `schema_version`); when it ships, re-add the template to the skill and the demo subset in a new curriculum version. Recorded in `docs/artifacts/equation-balancer.md` (section "Next"), as a comment on the skill in `v0.5/skill-map.yaml`, and in `docs/artifacts/README.md` S1b (already there).
+- Glossary: 2 terms added for the authored mock scenarios, `side-of-equation` (אגף, plural אגפים) and `substitution` (הצבה), both `verified: false`, `source: unverified`; glossary now 170 terms, 0 verified. Both are general school usage, not checked against a textbook.
+- Problem bank: one new check item `prob-rt-c7` (`$\sqrt{81 + 144}$`, answer 15, wrong value 21 for `MC-root-of-sum-is-sum-of-roots`, `source: team`, `verified: false`), added to the `check_pool` of `prob-rt-02` and `prob-rt-04`. Reason: persona P08 used `prob-rt-04` part c ($\sqrt{144 + 25}$) as the second worked example and `prob-rt-c6` ($\sqrt{25 + 144}$) as the second follow-up, the same computation, so the follow-up tested nothing. Bank now 69 items (28 check).
+- Personas: P08 `seq` 3 follow-up changed from `prob-rt-c6` to `prob-rt-c7` and the wrong value from `'17'` to `'21'`; `seq` 4 completes with `'15'` (was `'13'`). Nothing else changed; the roster in `docs/pedagogy/personas.md` is unaffected (it does not name the follow-up items).
+- Ladder config: version fields 0.5 only; every value unchanged (script-checked against v0.4).
+- Outside the curriculum directory, same cycle: `app/frontend/src/i18n/he.json`, `en.json` (real string table, 150 keys; human-confirmed strings F-7, F-9, C-9, W15, W8, E1 recorded in the new `strings.meta.json`) and `app/backend/data/mock_replies.yaml` (authored default script and 9 persona scenarios, 41 steps). Checks: `tests/scripts/ui_strings_check.py`, `tests/scripts/mock_scenarios_check.py`; `tests/scripts/problem_bank_check.py curriculum/v0.5` passes.
+- Not done: teacher verification of any item, term or string; the provider does not yet read `scenarios` (needs a small developer change); PRD, ADR and wireframe paths still say `curriculum/v0.4/`.
+
 ## v0.4 - 2026-12-02 (draft)
 
 Cycle 14 (QA cycle 12 findings N-5, N-6, N-8; architect request for artifact events, ADR-0004 Amendment 1, ADR-0007 section 5; learning-designer review of `docs/ui/wireframes.md`). Created `v0.4/` by copying v0.3 (all files, version fields set to "0.4"); v0.3 is untouched and stays as history (it does not satisfy the new v0.4 validator rules N-5, N-6, N-8 by design). Nothing is released.

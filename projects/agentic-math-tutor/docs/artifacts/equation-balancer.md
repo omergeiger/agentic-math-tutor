@@ -79,3 +79,10 @@ Shared S7, plus:
 5. Hebrew fixtures: an equation line with minus signs and parentheses inside a Hebrew caption keeps its order; the equal sign alignment is identical in `he` and `en`; the page in `dir="rtl"` does not reverse the equation.
 6. Keyboard: complete a two-step elimination, then submit the final answer, with the keyboard only.
 7. Step cap: after `max_steps` the control locks and no further event is accepted.
+
+## Next (not MVP): inequality mode with an explicit sign-flip step
+
+Recorded 2026-12-04 (cycle 18, learning-designer; human answer OQ-31 option a, ADR-0007 Amendment 2). `alg-8-inequality-1var` uses the `number-line` template in MVP, and `equation-balancer` v0.1 does not support inequalities. Next item: extend `equation-balancer` to inequalities in one variable with an explicit sign-flip step.
+- Intent: when a step multiplies or divides both sides by a negative number, the student must choose "reverse the sign" as a separate, visible step; the balance picture tilts and the step is not applied if it is skipped (targets `MC-no-flip-on-negative-multiply`).
+- Contract hooks already decided: `reveals_method: true`, `min_rung: 2` (the operation palette is the method; never at rung 1), new template `schema_version`, same content-free events and the same refusal of `show_solution` before rung 4.
+- When it ships: re-add `equation-balancer` to `alg-8-inequality-1var` `artifact_templates` and to `demo-subset.yaml` `artifact_template_coverage` in a new curriculum version, and add a stepping-stone or rung 2 item that uses it.

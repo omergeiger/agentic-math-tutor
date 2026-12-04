@@ -1,0 +1,755 @@
+{
+  "_note": "Verification status per string key. verified values: \"human\" (confirmed by the human, cited in ref) or false (teacher review pending). Only the human or a quoted teacher review may set \"human\". Not imported by the app; checked by tests/scripts/ui_strings_check.py. Rule for UI labels about tutoring behaviour (F-7): they are string-table entries, not math terms, and carry no glossary ID.",
+  "keys": {
+    "title": {
+      "he": false,
+      "en": false,
+      "ref": "W1 title (placeholder wording kept)"
+    },
+    "endSession": {
+      "he": false,
+      "en": false,
+      "ref": "W2 A; en was \"End\""
+    },
+    "scriptedBadge": {
+      "he": false,
+      "en": false,
+      "ref": "W9b B (AC-20.2)"
+    },
+    "gradeTrack": {
+      "he": false,
+      "en": false,
+      "ref": "W2 C"
+    },
+    "grade_7": {
+      "he": false,
+      "en": false,
+      "ref": "W1"
+    },
+    "grade_8": {
+      "he": false,
+      "en": false,
+      "ref": "W1"
+    },
+    "grade_9": {
+      "he": false,
+      "en": false,
+      "ref": "W1"
+    },
+    "track_basic": {
+      "he": false,
+      "en": false,
+      "ref": "W1 (OQ-12 track names unverified)"
+    },
+    "track_standard": {
+      "he": false,
+      "en": false,
+      "ref": "W1"
+    },
+    "track_advanced": {
+      "he": false,
+      "en": false,
+      "ref": "W1"
+    },
+    "langSwitchLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W1 (language selector label)"
+    },
+    "send": {
+      "he": false,
+      "en": false,
+      "ref": "W2"
+    },
+    "inputPlaceholder": {
+      "he": false,
+      "en": false,
+      "ref": "W2"
+    },
+    "inputLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W2"
+    },
+    "previewLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W2 I"
+    },
+    "thinking": {
+      "he": false,
+      "en": false,
+      "ref": "W9a"
+    },
+    "tutorLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W2"
+    },
+    "studentLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W2"
+    },
+    "errorBanner": {
+      "he": "human",
+      "en": false,
+      "ref": "E1, human-confirmed text (orchestrator brief 2026-12-04); replaces the placeholder \"לא הצלחנו לקבל תשובה כרגע. ההודעה שלכם נשמרה.\""
+    },
+    "retry": {
+      "he": false,
+      "en": false,
+      "ref": "W9a button (same wording as the E1 banner; developer may prefer a different button label)"
+    },
+    "endConfirmText": {
+      "he": false,
+      "en": false,
+      "ref": "W10a"
+    },
+    "endConfirmYes": {
+      "he": false,
+      "en": false,
+      "ref": "W10a"
+    },
+    "endConfirmNo": {
+      "he": false,
+      "en": false,
+      "ref": "W10a"
+    },
+    "endedNotice": {
+      "he": false,
+      "en": false,
+      "ref": "W10b (AC-16.6)"
+    },
+    "newSession": {
+      "he": false,
+      "en": false,
+      "ref": "W10"
+    },
+    "aiDisclosure": {
+      "he": false,
+      "en": false,
+      "ref": "PROPOSAL cycle 18: shown at the start of every student chat; teacher/legal review (OQ-06) pending"
+    },
+    "aiDisclosureScripted": {
+      "he": false,
+      "en": false,
+      "ref": "PROPOSAL cycle 18: second line, shown only while the mock provider answers (AC-20.2)"
+    },
+    "trialNotice": {
+      "he": "human",
+      "en": false,
+      "ref": "W8 notice, human-confirmed text (orchestrator brief 2026-12-04); replaces \"סשן ניסיון, ללא שמירה\""
+    },
+    "supportLevel_socratic": {
+      "he": "human",
+      "en": false,
+      "ref": "F-7 human-confirmed"
+    },
+    "supportLevel_guided": {
+      "he": "human",
+      "en": false,
+      "ref": "F-7 human-confirmed"
+    },
+    "supportLevel_easier": {
+      "he": "human",
+      "en": false,
+      "ref": "F-7 human-confirmed"
+    },
+    "supportLevel_check": {
+      "he": "human",
+      "en": false,
+      "ref": "F-7 human-confirmed"
+    },
+    "supportLevel_full": {
+      "he": "human",
+      "en": false,
+      "ref": "F-7 human-confirmed"
+    },
+    "reason_wrong_streak": {
+      "he": "human",
+      "en": false,
+      "ref": "F-9 human-confirmed"
+    },
+    "reason_long_pause": {
+      "he": "human",
+      "en": false,
+      "ref": "F-9 human-confirmed"
+    },
+    "reason_negative_reply": {
+      "he": "human",
+      "en": false,
+      "ref": "F-9 human-confirmed"
+    },
+    "reason_help_request": {
+      "he": "human",
+      "en": false,
+      "ref": "F-9 human-confirmed"
+    },
+    "reasonCounter": {
+      "he": false,
+      "en": false,
+      "ref": "F-3: the count is rendered from the logged counter, never typed into the reason"
+    },
+    "checkDividerLabel": {
+      "he": "human",
+      "en": false,
+      "ref": "C-9 divider, human-confirmed; same text after a success and after a full solution"
+    },
+    "workedExampleBadge": {
+      "he": "human",
+      "en": false,
+      "ref": "W15 teacher-only badge, human-confirmed; never shown in the student chat (AC-16.5)"
+    },
+    "moveMoreSupport": {
+      "he": false,
+      "en": false,
+      "ref": "F-8 proposal"
+    },
+    "moveLessSupport": {
+      "he": false,
+      "en": false,
+      "ref": "F-8 proposal"
+    },
+    "pickerTitle": {
+      "he": false,
+      "en": false,
+      "ref": "W1 C"
+    },
+    "syntheticMark": {
+      "he": false,
+      "en": false,
+      "ref": "W1 D"
+    },
+    "startButton": {
+      "he": false,
+      "en": false,
+      "ref": "W1"
+    },
+    "freeTry": {
+      "he": false,
+      "en": false,
+      "ref": "W1 E"
+    },
+    "gradeLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W14"
+    },
+    "trackLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W14"
+    },
+    "languageHebrew": {
+      "he": false,
+      "en": false,
+      "ref": "W14"
+    },
+    "languageEnglish": {
+      "he": false,
+      "en": false,
+      "ref": "W14"
+    },
+    "freeTryMockNotice": {
+      "he": false,
+      "en": false,
+      "ref": "W14 (AC-14.4)"
+    },
+    "freeTryLiveNotice": {
+      "he": false,
+      "en": false,
+      "ref": "W14 (ADR-0008); only after Q-TERMS"
+    },
+    "freeInputNeedsLiveModel": {
+      "he": false,
+      "en": false,
+      "ref": "W9b (AC-14.4)"
+    },
+    "toPicker": {
+      "he": false,
+      "en": false,
+      "ref": "W9b"
+    },
+    "backToPicker": {
+      "he": false,
+      "en": false,
+      "ref": "W8c"
+    },
+    "thumbsUpLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W2 F (AC-07.2); tutor-quality counter only"
+    },
+    "thumbsDownLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W2 F (AC-07.2)"
+    },
+    "partLabel_a": {
+      "he": false,
+      "en": false,
+      "ref": "FORMAT.md: sub-question letters rendered from part keys"
+    },
+    "partLabel_b": {
+      "he": false,
+      "en": false,
+      "ref": "FORMAT.md"
+    },
+    "partLabel_c": {
+      "he": false,
+      "en": false,
+      "ref": "FORMAT.md"
+    },
+    "partLabel_d": {
+      "he": false,
+      "en": false,
+      "ref": "FORMAT.md"
+    },
+    "artifactCheck": {
+      "he": false,
+      "en": false,
+      "ref": "W2, W6, W16 button"
+    },
+    "artifactReset": {
+      "he": false,
+      "en": false,
+      "ref": "W2, W6, W16 button"
+    },
+    "artifactFailed": {
+      "he": false,
+      "en": false,
+      "ref": "W6b (AC-20.4, AC-20.5)"
+    },
+    "numberLineCaption": {
+      "he": false,
+      "en": false,
+      "ref": "W2 E caption = glossary term"
+    },
+    "numberLineHint": {
+      "he": false,
+      "en": false,
+      "ref": "W2 E"
+    },
+    "functionGrapherCaption": {
+      "he": false,
+      "en": false,
+      "ref": "W6a; glossary form \"פונקציה קווית\" replaces the wireframe placeholder \"לינארית\""
+    },
+    "equationBalancerCaption": {
+      "he": false,
+      "en": false,
+      "ref": "W16b"
+    },
+    "balancerStep": {
+      "he": false,
+      "en": false,
+      "ref": "W16b"
+    },
+    "balancerOperation": {
+      "he": false,
+      "en": false,
+      "ref": "W16b"
+    },
+    "balancerApply": {
+      "he": false,
+      "en": false,
+      "ref": "W16b"
+    },
+    "balancerDone": {
+      "he": false,
+      "en": false,
+      "ref": "W16b"
+    },
+    "geometryCaption": {
+      "he": false,
+      "en": false,
+      "ref": "W16c"
+    },
+    "geometryLeg": {
+      "he": false,
+      "en": false,
+      "ref": "W16c button"
+    },
+    "geometryHypotenuse": {
+      "he": false,
+      "en": false,
+      "ref": "W16c button"
+    },
+    "quizCaption": {
+      "he": false,
+      "en": false,
+      "ref": "W16a; \"שאלת בדיקה\" in the wireframe is replaced (review C-9: not \"בדיקה\") by the confirmed F-7 name"
+    },
+    "voiceIdle": {
+      "he": false,
+      "en": false,
+      "ref": "W5 (not built)"
+    },
+    "voiceRecording": {
+      "he": false,
+      "en": false,
+      "ref": "W5 (not built)"
+    },
+    "voiceTranscriptLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W5 (not built)"
+    },
+    "voiceRerecord": {
+      "he": false,
+      "en": false,
+      "ref": "W5 (not built)"
+    },
+    "voiceUnavailable": {
+      "he": false,
+      "en": false,
+      "ref": "W5 (not built)"
+    },
+    "voiceInputPlaceholder": {
+      "he": false,
+      "en": false,
+      "ref": "W5 (not built)"
+    },
+    "teacherViewTitle": {
+      "he": false,
+      "en": false,
+      "ref": "W7 A"
+    },
+    "backToChat": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "statusLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "statusCompleted": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "statusInProgress": {
+      "he": false,
+      "en": false,
+      "ref": "W8"
+    },
+    "summaryHeading": {
+      "he": false,
+      "en": false,
+      "ref": "W7 S"
+    },
+    "curriculumVersionLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W7 (AC-11.9)"
+    },
+    "ladderVersionLabel": {
+      "he": false,
+      "en": false,
+      "ref": "W7 (AC-11.9)"
+    },
+    "colSkill": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "colSolvedAlone": {
+      "he": false,
+      "en": false,
+      "ref": "W7 (wireframe wording \"סגור לבד\")"
+    },
+    "colSolvedGuided": {
+      "he": false,
+      "en": false,
+      "ref": "W7 (wireframe wording \"סגור בהנחיה\")"
+    },
+    "colSolutionShown": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "colNotSecured": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "colMastery": {
+      "he": false,
+      "en": false,
+      "ref": "W7; one text state per skill from mastery.states, no score"
+    },
+    "masteryIndicatorNote": {
+      "he": false,
+      "en": false,
+      "ref": "W7; shown while mastery.status is proposed"
+    },
+    "masteryNew": {
+      "he": false,
+      "en": false,
+      "ref": "mastery.states"
+    },
+    "masteryInProgress": {
+      "he": false,
+      "en": false,
+      "ref": "mastery.states"
+    },
+    "masteryNotSecured": {
+      "he": false,
+      "en": false,
+      "ref": "mastery.states"
+    },
+    "masteryStruggling": {
+      "he": false,
+      "en": false,
+      "ref": "mastery.states"
+    },
+    "masteryMastered": {
+      "he": false,
+      "en": false,
+      "ref": "mastery.states"
+    },
+    "yes": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "no": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "sourceMoe": {
+      "he": false,
+      "en": false,
+      "ref": "W7 badge; never reads as verified (AC-10.9)"
+    },
+    "sourceSpec": {
+      "he": false,
+      "en": false,
+      "ref": "W7 badge"
+    },
+    "sourceUnverified": {
+      "he": false,
+      "en": false,
+      "ref": "W7 badge"
+    },
+    "misconceptionsHeading": {
+      "he": false,
+      "en": false,
+      "ref": "W7 M"
+    },
+    "misconceptionsEmpty": {
+      "he": false,
+      "en": false,
+      "ref": "W7 (AC-19.3)"
+    },
+    "detectionCount": {
+      "he": false,
+      "en": false,
+      "ref": "W7 (aggregate, no content)"
+    },
+    "skillPrefix": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "pathHeading": {
+      "he": false,
+      "en": false,
+      "ref": "W7 P"
+    },
+    "colRowNumber": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "colRowType": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "colRowDetail": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "rowProblemStart": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row type problem_start"
+    },
+    "rowMisconception": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row type misconception"
+    },
+    "rowEscalation": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row type escalation (F-8 proposal)"
+    },
+    "rowDeEscalation": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row type de_escalation (F-8 proposal)"
+    },
+    "rowSteppingStone": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row type stepping_stone"
+    },
+    "rowCheck": {
+      "he": "human",
+      "en": false,
+      "ref": "row type check_question; uses the F-7 name"
+    },
+    "rowProblemClosed": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row type problem_closed"
+    },
+    "rowThreshold": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row type threshold_adjustment (AC-07.5)"
+    },
+    "rowArtifact": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row type artifact_interaction"
+    },
+    "rowPreference": {
+      "he": false,
+      "en": false,
+      "ref": "W15 row type worked_example (preference_stated)"
+    },
+    "rowModeSwitch": {
+      "he": false,
+      "en": false,
+      "ref": "W15"
+    },
+    "rowExampleShown": {
+      "he": false,
+      "en": false,
+      "ref": "W15"
+    },
+    "rowFollowup": {
+      "he": false,
+      "en": false,
+      "ref": "W15 (wireframe wording \"בדיקת המשך\" avoided, review C-9)"
+    },
+    "rowModeReturn": {
+      "he": false,
+      "en": false,
+      "ref": "W15"
+    },
+    "rowEscalationDetail": {
+      "he": false,
+      "en": false,
+      "ref": "W7 rows 3 and 6; {from} and {to} are support-level names, {reason} a reason string (F-3)"
+    },
+    "rowProblemStartDetail": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 1"
+    },
+    "rowCheckDetail": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 8 (AC-10.7)"
+    },
+    "rowProblemClosedDetail": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 7"
+    },
+    "rowArtifactDetail": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 4 (AC-10.4: no values)"
+    },
+    "rowSteppingStoneDetail": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 5; shown only when the stone was used"
+    },
+    "levelEasier": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 8"
+    },
+    "levelEqual": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 8"
+    },
+    "resultPass": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "resultFail": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "outcomeSolvedAlone": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "outcomeSolvedGuided": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "outcomeShownSolution": {
+      "he": false,
+      "en": false,
+      "ref": "W7"
+    },
+    "outcomeNotSecured": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 7 when both check attempts fail"
+    },
+    "artifactResultCorrect": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 4"
+    },
+    "artifactResultIncorrect": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 4"
+    },
+    "artifactResultPartial": {
+      "he": false,
+      "en": false,
+      "ref": "W7 row 4"
+    },
+    "inProgressHeader": {
+      "he": false,
+      "en": false,
+      "ref": "W8b"
+    },
+    "inProgressNoProblem": {
+      "he": false,
+      "en": false,
+      "ref": "W8a (AC-19.5)"
+    },
+    "endedTeacherNotice": {
+      "he": false,
+      "en": false,
+      "ref": "W8c (AC-19.6)"
+    },
+    "workedExamplePreferenceRow": {
+      "he": false,
+      "en": false,
+      "ref": "W15b row 5; states a stated preference, never that the student is weak"
+    }
+  }
+}

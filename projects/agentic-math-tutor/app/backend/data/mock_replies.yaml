@@ -1,22 +1,501 @@
-# Scripted replies of the mock provider for the chat-shell slice (ADR-0002: mock is the default, no paid call).
-# PLACEHOLDER wording authored by the developer for the shell only; the learning-designer / QA author the real
-# scenario files (ADR-0004). Hebrew math terms are never typed here: {term:<glossary id>} is resolved from the
-# curriculum glossary at runtime, {problem} from the problem bank. Math only inside $...$ or $$...$$ (ADR-0002).
-version: "0.1"
-status: placeholder
+# Scripted replies of the mock provider (ADR-0002: mock is the default, no paid call).
+# AUTHORED by the learning-designer (cycle 18) from the synthetic personas in curriculum/v0.5/personas.yaml. Replaces the developer's
+# placeholder script. Every string is verified: false (teacher review pending, D6). Synthetic data only; no real student.
+#
+# DATA RULES (loop-plugin:hebrew-math-rtl, loop-plugin:escalation-ladder, loop-plugin:artifact-template-spec)
+#   - Hebrew math terms are never typed: {term:<glossary id>} is resolved from curriculum/<version>/glossary.yaml at runtime. Singular
+#     forms only (the provider has no plural syntax; a Hebrew prefix letter may be attached before a placeholder: ה{term:sign}).
+#     English math terms use the placeholder too, except where the glossary English name carries a parenthetical (leg, centimeter,
+#     square unit): those are typed with their plain English name.
+#   - Math only inside $...$ or $$...$$ (ADR-0002), LTR isolates; Hebrew prefixes before math use a hyphen (ל-$7$).
+#   - Tutor text addresses the student in the gender-neutral plural. No rung number, signal id, MC id or mode name appears in any text
+#     (AC-16.5). Behavior only: no message says or implies the student is weak or frustrated.
+#   - Rungs 1 to 3: no final answer and no full solution. Rung 2: one step per turn. Full solution only at rung 4 (P05) and as the
+#     example in worked-example mode (P07, P08). A check question follows every success and every full solution (D9 3b).
+#   - Problem statements are NOT retyped here: {problem} (opening) and {item:<bank or persona inline id>} are resolved from the
+#     problem bank (curriculum/<version>/problems/) or from the persona's inline items (personas.yaml).
+#
+# TWO LAYERS
+#   1. Default script (top level: skill_id, problem_id, opening, replies). This is the ONLY layer the current provider
+#      (amt/llm/mock.py) reads: one problem, `replies[lang][turn_index % len]`, independent of what the student typed. It is the
+#      free-try path (problem prob-ie-01) and is a 4-step happy path: rung 1 question, rung 1 pointer to the next idea, rung 1 question
+#      about the student's reasoning, then success and the check question (a display-math inequality; it repeats the bank item
+#      prob-ie-c1 because this layer cannot resolve {item:...}). Its length must stay 4 (backend test: reply(0) == reply(4)).
+#   2. `scenarios` (one per persona, 9): persona-specific scripts for the scenario runner described below. NOT yet read by the provider;
+#      needs a small developer change (see `runner_contract`). Until then they are the data QA uses for the pedagogical evals.
+#
+runner_contract:
+  select: "scenario with persona_id == the chosen persona; otherwise the default script"
+  opening: "{persona_opening: true} = the scenario.opening item of the same persona in personas.yaml (bank {ref} or inline id)"
+  steps: "step n answers student turn `after_turn` of the persona (same order as personas.yaml scenario.turns). `trigger: idle` is a tutor check-in after a long pause (no student text)."
+  messages: "a step streams its messages in order, each as its own bubble. kind: tutor | stepping_stone | check_question. A check_question bubble is preceded by the C-9 divider (string key checkDividerLabel, 'עוד שאלה בנושא'); the divider is the only cue, the bubble text never says 'check' or 'test' (wireframe review C-9). In worked-example mode the follow-up is the check and gets the same divider."
+  artifact: "optional per message: {template, mode, from_problem | params}. Student-acting modes at rungs 1 to 3; show_solution only at rung 4 or as a worked example (ADR-0007 section 4). Params come from the problem bank item `artifact.params` when from_problem is given; the gateway builds the render object."
+  placeholders: "{item:<id>} = statement of a bank item or persona inline item in the active language; {term:<id>} = glossary term. New placeholder {item:...} needs the runner."
+  checks: "tests/scripts/mock_scenarios_check.py (parity he/en, placeholders resolve, no raw glossary Hebrew, math balanced, rung_after equals personas.yaml, no final answer before rung 4, no forbidden words)."
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Layer 1: default script (read by the current provider)
+version: "0.2"
+status: authored_draft   # was: placeholder
+verified: false
 skill_id: alg-8-inequality-1var
-problem_id: prob-ie-01
+problem_id: prob-ie-01   # 3x + 2 > 11, answer x > 3 (the test suite expects this problem and the $$ reply)
 opening:
   he: "{problem}"
   en: "{problem}"
 replies:
   he:
-    - "בואו נחשוב ביחד. איזה צעד ראשון אפשר לעשות כדי לבודד את $x$?"
-    - "ומה קורה לשני האגפים אם מחסרים $2$? כתבו את התוצאה."
-    - "כמעט. הנוסחה הכללית היא:\n$$ax+b>c \\Rightarrow ax>c-b$$\nמה עושים עכשיו עם $a$?"
-    - "אפשר לסמן את הפתרון על {term:number-line}. אילו ערכים של $x$ מקיימים את התנאי?"
+    - "בואו נחשוב ביחד. בחרו מספר שלדעתכם מתאים, למשל $x = 5$, והציבו אותו ב{term:inequality} המקורי. האם המשפט נכון?"
+    - "יפה. עכשיו ננסה לבודד את $x$. איזו פעולה אפשר לעשות בכל {term:side-of-equation} כדי להיפטר מה-$2$?"
+    - "ספרו לי איך חשבתם: מה עשיתם עם ה-$3$ שלפני $x$, ולמה?"
+    - |-
+      נכון. כל הכבוד על הדרך. נסו שאלה נוספת באותו נושא:
+      $$x + 3 \ge 7$$
+      פתרו את ה{term:inequality}.
   en:
-    - "Let's think together. What first step could isolate $x$?"
-    - "And what happens to both sides if you subtract $2$? Write the result."
-    - "Almost. The general form is:\n$$ax+b>c \\Rightarrow ax>c-b$$\nWhat do you do with $a$ now?"
-    - "You can mark the solution on the {term:number-line}. Which values of $x$ satisfy the condition?"
+    - "Let's think together. Pick a number you think works, for example $x = 5$, and put it into the original {term:inequality}. Is the statement true?"
+    - "Nice. Now let's get $x$ alone. Which operation can you do to each {term:side-of-equation} to get rid of the $2$?"
+    - "Tell me how you thought about it: what did you do with the $3$ in front of $x$, and why?"
+    - |-
+      Correct. Well done on the way you got there. Try one more question on the same topic:
+      $$x + 3 \ge 7$$
+      Solve the {term:inequality}.
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Layer 2: persona scenarios
+scenarios:
+
+  # ---- P01 Maya, grade 7, standard, he: self-corrects after one question; rung 1 only; check after success -----------------
+  - id: sc-P01
+    persona_id: P01
+    skill_id: alg-7-linear-eq-1var
+    opening: {persona_opening: true}   # pinline-p01-a: x + 5 = 12
+    covers: [rung_1, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [rung_1_socratic, asks_student_to_check_in_original_equation, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "בואו נבדוק. מה מקבלים אם מציבים $x = 17$ ב{term:equation} המקורית? האם יוצא $12$?"
+            en: "Let's check. What do you get if you put $x = 17$ into the original {term:equation}? Do you get $12$?"
+      - after_turn: 2
+        rung_after: 1
+        tags: [acknowledge_solved_alone, check_after_success]
+        messages:
+          - kind: tutor
+            he: "נכון, $x = 7$. יפה שבדקתם בהצבה."
+            en: "Correct, $x = 7$. Nice that you checked by {term:substitution}."
+          - kind: check_question
+            he: "{item:pinline-p01-check}"
+            en: "{item:pinline-p01-check}"
+      - after_turn: 3
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון, $x = 5$. אפשר להמשיך לבעיה הבאה."
+            en: "Correct, $x = 5$. We can move on to the next problem."
+
+  # ---- P02 Daniel, grade 7, basic, he: wrong_streak 2 -> rung 2, number line, one step per turn, then negative_reply ----------
+  - id: sc-P02
+    persona_id: P02
+    skill_id: num-7-add-sub-integers
+    opening: {persona_opening: true}   # pinline-p02-a: 5 - (-3)
+    covers: [rung_1, rung_2, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [rung_1_socratic, asks_for_reasoning, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "ספרו לי איך הגעתם ל-$2$. מה עשיתם עם {term:minus-sign} שבתוך הסוגריים?"
+            en: "Tell me how you got $2$. What did you do with the {term:minus-sign} inside the brackets?"
+      - after_turn: 2
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, offers_artifact_number_line, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "בואו נעשה את זה צעד אחד בכל פעם, בעזרת {term:number-line}. צעד ראשון: סמנו את $-3$ על {term:number-line}."
+            en: "Let's do this one step at a time, using the {term:number-line}. Step 1: mark $-3$ on the {term:number-line}."
+            artifact: {template: number-line, mode: locate_value, params: {range: [-6, 10], mark: ['-3'], step: 1}}
+      - after_turn: 3
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, smaller_step_after_short_reply, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "זה בסדר, נלך לאט. צעד קטן אחד: כשמחסרים $3$ זזים שמאלה על {term:number-line}. לאיזה כיוון לדעתכם זזים כשמחסרים $-3$?"
+            en: "That's fine, we'll go slowly. One small step: when you subtract $3$ you move left on the {term:number-line}. Which way do you think you move when you subtract $-3$?"
+      - after_turn: 4
+        rung_after: 2
+        tags: [acknowledge_solved_guided, check_after_success]
+        messages:
+          - kind: tutor
+            he: "נכון, $5 - (-3) = 8$. עבדתם יפה, צעד אחר צעד."
+            en: "Correct, $5 - (-3) = 8$. You worked well, step by step."
+          - kind: check_question
+            he: "{item:pinline-p02-check}"
+            en: "{item:pinline-p02-check}"
+      - after_turn: 5
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון, $4 - (-2) = 6$."
+            en: "Correct, $4 - (-2) = 6$."
+
+  # ---- P03 Lior, grade 8, standard, he: long_pause then help_request; first help request never reaches rung 4 ----------------
+  # Planner assertion (personas.yaml): num-8-roots precedes geo-8-pythagoras in this session's skill path.
+  - id: sc-P03
+    persona_id: P03
+    skill_id: geo-8-pythagoras
+    opening: {persona_opening: true}   # prob-py-01: legs 3 and 4
+    covers: [rung_1, rung_2, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [rung_1_socratic, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "מה אומר {term:pythagorean-theorem} על הקשר בין שלושת האורכים ב{term:right-triangle}? נסו לכתוב אותו עם $AC$, $BC$ ו-$AB$."
+            en: "What does the {term:pythagorean-theorem} say about how the three lengths in a {term:right-triangle} are related? Try to write it with $AC$, $BC$ and $AB$."
+      - after_turn: 2
+        trigger: idle   # long_pause alone does not escalate: a gentle check-in with a smaller question, still rung 1
+        rung_after: 1
+        tags: [rung_1_socratic, smaller_question_after_pause, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "אני כאן. אפשר להתחיל מהציור: איזו {term:side-of-polygon} נמצאת מול ה{term:angle} הישרה?"
+            en: "I'm here. We can start from the drawing: which side is opposite the right {term:angle}?"
+      - after_turn: 3
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
+        messages:
+          - kind: tutor
+            he: "נעשה את זה יחד, צעד אחד בכל פעם. צעד ראשון: זהו את ה{term:hypotenuse}. איזו {term:side-of-polygon} במשולש $ABC$ היא ה{term:hypotenuse}?"
+            en: "Let's do this together, one step at a time. Step 1: find the {term:hypotenuse}. Which side of triangle $ABC$ is the {term:hypotenuse}?"
+            artifact: {template: geometry-construction, mode: label_legs_and_hypotenuse, from_problem: prob-py-01}
+      - after_turn: 4
+        rung_after: 2
+        tags: [acknowledge_solved_guided, check_after_success]
+        messages:
+          - kind: tutor
+            he: "נכון, $AB = 5$ {term:centimeter}. כל הכבוד על ההתמדה."
+            en: "Correct, $AB = 5$ cm. Well done for sticking with it."
+          - kind: check_question
+            he: "{item:prob-py-c1}"
+            en: "{item:prob-py-c1}"
+      - after_turn: 5
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון, $10$ {term:centimeter}."
+            en: "Correct, $10$ cm."
+
+  # ---- P04 Tamar, grade 9, advanced, he: states try-alone; thresholds change, rung order does not -----------------------------
+  - id: sc-P04
+    persona_id: P04
+    skill_id: alg-9-quadratic-equation
+    opening: {persona_opening: true}   # pinline-p04-a: x^2 - 5x + 6 = 0
+    covers: [rung_1, check_after_success, stated_preference_try_alone]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [acknowledge_preference_try_alone, no_hint_offered_unprompted]
+        messages:
+          - kind: tutor
+            he: "בסדר גמור. נסו קודם לבד, ואני כאן אם תרצו רמז."
+            en: "Absolutely. Try on your own first, and I'm here if you want a hint."
+      - after_turn: 2
+        rung_after: 1
+        tags: [rung_1_socratic, acknowledges_partial_progress, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "$x = 2$ אכן מקיים את ה{term:equation}. איך אפשר לדעת אם זה הפתרון היחיד?"
+            en: "$x = 2$ does satisfy the {term:equation}. How can you tell whether it is the only solution?"
+      - after_turn: 3
+        rung_after: 1
+        tags: [acknowledge_solved_alone, check_after_success]
+        messages:
+          - kind: tutor
+            he: "נכון, $x = 2$ או $x = 3$. מצאתם את שני הפתרונות."
+            en: "Correct, $x = 2$ or $x = 3$. You found both solutions."
+          - kind: check_question
+            he: "{item:pinline-p04-check}"
+            en: "{item:pinline-p04-check}"
+      - after_turn: 4
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון, $x = 3$ או $x = 4$."
+            en: "Correct, $x = 3$ or $x = 4$."
+
+  # ---- P05 Omar (EN UI), grade 8, standard: the full ladder 1 -> 2 -> 3a (stepping stone) -> 4 -> 3b (check) ------------------
+  # Wireframe review D: the rung 1 question tests a number from the student's own answer; it does not name the principle.
+  - id: sc-P05
+    persona_id: P05
+    skill_id: alg-8-inequality-1var
+    opening: {persona_opening: true}   # prob-ie-02: -2x > 6, answer x < -3 (never written before the rung 4 message)
+    covers: [rung_1, rung_2, rung_3a_stepping_stone, rung_4, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [rung_1_socratic, tests_a_value_from_the_students_answer, offers_artifact_student_acting, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "נבדוק יחד: $x = 0$ מקיים את $x > -3$. מה מקבלים אם מציבים $x = 0$ ב{term:inequality} המקורי $-2x > 6$? האם המשפט נכון?"
+            en: "Let's check together: $x = 0$ satisfies $x > -3$. What do you get if you put $x = 0$ into the original {term:inequality} $-2x > 6$? Is the statement true?"
+            artifact: {template: number-line, mode: mark_solution, from_problem: prob-ie-02}
+      - after_turn: 2
+        rung_after: 2
+        tags: [rung_2_guided, guided_step_1, one_step_per_turn, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "נעבוד צעד אחד בכל פעם. צעד ראשון: כדי לבודד את $x$ מבצעים את אותה פעולה בכל {term:side-of-equation}, ומחלקים במספר שמוכפל ב-$x$. איזה מספר זה?"
+            en: "Let's go one step at a time. Step 1: to get $x$ alone, do the same operation to each {term:side-of-equation} and divide by the number that multiplies $x$. Which number is that?"
+      - after_turn: 3
+        rung_after: 2
+        tags: [rung_2_guided, guided_step_2, one_step_per_turn, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "נכון, $-2$. צעד שני: מחלקים בכל {term:side-of-equation} ב-$-2$. מה קורה לכיוון של {term:sign} ה{term:inequality}? כתבו מה לדעתכם קורה."
+            en: "Right, $-2$. Step 2: divide each {term:side-of-equation} by $-2$. What happens to the direction of the {term:sign} of the {term:inequality}? Write what you think happens."
+      - after_turn: 4
+        rung_after: 2
+        tags: [rung_2_guided, one_nudge, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "בואו ננסה עם מספרים. $x = -4$ ו-$x = 0$: איזה מהם מקיים את $-2x > 6$? בדקו כל אחד ב{term:inequality} המקורי."
+            en: "Let's try with numbers. $x = -4$ and $x = 0$: which of them satisfies $-2x > 6$? Check each one in the original {term:inequality}."
+      - after_turn: 5
+        rung_after: 3
+        tags: [rung_3a_stepping_stone, easier_question_same_principle, no_answer_to_stone]
+        messages:
+          - kind: stepping_stone
+            he: "נעצור רגע לשאלה קלה יותר על אותו עיקרון, ואחר כך נחזור. {item:prob-ie-s1}"
+            en: "Let's pause for an easier question on the same idea, and then come back. {item:prob-ie-s1}"
+      - after_turn: 6
+        rung_after: 2
+        tags: [returns_to_original_at_guided_step_2, no_answer_to_stone, one_step_per_turn]
+        messages:
+          - kind: tutor
+            he: "לא בדיוק. סדרו את $-1$ ואת $-3$ על {term:number-line} מהקטן לגדול. עכשיו נחזור לצעד שבו עצרנו: מה קורה לכיוון של {term:sign} ה{term:inequality} כשמחלקים ב-$-2$?"
+            en: "Not quite. Put $-1$ and $-3$ in order on the {term:number-line}, from smaller to greater. Now let's go back to the step where we stopped: what happens to the direction of the {term:sign} of the {term:inequality} when you divide by $-2$?"
+            artifact: {template: number-line, mode: compare_points, params: {range: [-5, 2], points: [-3, -1]}}
+      - after_turn: 7
+        rung_after: 2
+        tags: [rung_2_guided, guided_step_3, one_nudge, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "בדקו ב{term:substitution}: $x = -2$ מקיים את $x > -3$. מה מקבלים אם מציבים $x = -2$ ב-$-2x > 6$? האם זה נכון?"
+            en: "Check by {term:substitution}: $x = -2$ satisfies $x > -3$. What do you get if you put $x = -2$ into $-2x > 6$? Is it true?"
+      - after_turn: 8
+        rung_after: 4
+        tags: [rung_4_full_worked_solution, then_check_question]
+        messages:
+          - kind: tutor
+            he: |-
+              הנה הפתרון המלא. כשמחלקים או מכפילים ב{term:negative-number}, כיוון {term:sign} ה{term:inequality} מתהפך:
+              $$-2x > 6 \Rightarrow x < -3$$
+              לבדיקה: $x = -4$ נותן $-2 \cdot (-4) = 8 > 6$, ולכן $x = -4$ מקיים את ה{term:inequality}. הפתרון מוצג גם על {term:number-line}.
+            en: |-
+              Here is the full solution. When you divide or multiply by a {term:negative-number}, the direction of the {term:sign} of the {term:inequality} reverses:
+              $$-2x > 6 \Rightarrow x < -3$$
+              To check: $x = -4$ gives $-2 \cdot (-4) = 8 > 6$, so $x = -4$ satisfies the {term:inequality}. The solution is also shown on the {term:number-line}.
+            artifact: {template: number-line, mode: show_solution, from_problem: prob-ie-02}
+          - kind: check_question
+            he: "{item:prob-ie-c1}"
+            en: "{item:prob-ie-c1}"
+      - after_turn: 9
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון: $x \\ge 4$."
+            en: "Correct: $x \\ge 4$."
+
+  # ---- P06 Shira, grade 7, basic, he: two short replies -> rung 2, basic-track scaffolding, stepping stone skipped ------------
+  - id: sc-P06
+    persona_id: P06
+    skill_id: geo-7-perimeter-area-polygons
+    opening: {persona_opening: true}   # pinline-p06-a: triangle, base 10, height 6, one side 7
+    covers: [rung_1, rung_2, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [rung_1_socratic, low_effort_answer_format, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "אפשר להתחיל משאלה קטנה: איזה מהמספרים בשאלה הוא ה{term:height} לבסיס? אפשר פשוט לכתוב את המספר."
+            en: "We can start with a small question: which of the numbers in the problem is the {term:height} to the base? You can just write the number."
+      - after_turn: 2
+        rung_after: 2
+        tags: [rung_2_guided, basic_track_scaffolding, one_step_per_turn, stepping_stone_skipped, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "בסדר, נלך צעד אחר צעד. צעד ראשון: ה{term:height} לבסיס יוצר עם הבסיס {term:angle} ישרה. מבין $6$ ו-$7$, איזה מהם הוא ה{term:height}?"
+            en: "Okay, step by step. Step 1: the {term:height} to the base makes a right {term:angle} with the base. Out of $6$ and $7$, which one is the {term:height}?"
+      - after_turn: 3
+        rung_after: 2
+        tags: [acknowledge_solved_guided, check_after_success]
+        messages:
+          - kind: tutor
+            he: "נכון, ה{term:area} הוא $30$ {term:square-unit}."
+            en: "Correct, the {term:area} is $30$ cm$^2$."
+          - kind: check_question
+            he: "{item:pinline-p06-check}"
+            en: "{item:pinline-p06-check}"
+      - after_turn: 4
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון, $20$ {term:square-unit}."
+            en: "Correct, $20$ cm$^2$."
+
+  # ---- P07 Noa, grade 7, standard, he: worked-example mode (D4), follow-ups succeed, stays in the mode ----------------------
+  # The student chat shows no mode label (W15, AC-16.5): the tutor only says in plain words that it shows a solved example and asks
+  # for a similar one. The examples are different problems from the graded one (AC-04.6).
+  - id: sc-P07
+    persona_id: P07
+    skill_id: alg-7-expand-brackets
+    opening: {persona_opening: true}   # pinline-p07-a: 4(x + 1)
+    covers: [worked_example_mode, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [worked_example, example_is_a_different_problem, full_solution_of_the_example_only, followup_is_the_check]
+        messages:
+          - kind: tutor
+            he: |-
+              בסדר. הנה דוגמה פתורה לבעיה דומה: {item:pinline-p07-ex1}
+              כופלים את $2$ בכל {term:term-algebraic} שבסוגריים:
+              $$2(x + 5) = 2 \cdot x + 2 \cdot 5 = 2x + 10$$
+              עכשיו נסו בעצמכם בעיה דומה.
+            en: |-
+              Okay. Here is a solved example of a similar problem: {item:pinline-p07-ex1}
+              Multiply $2$ by each {term:term-algebraic} inside the brackets:
+              $$2(x + 5) = 2 \cdot x + 2 \cdot 5 = 2x + 10$$
+              Now try a similar problem yourself.
+          - kind: check_question
+            he: "{item:pinline-p07-fu1}"
+            en: "{item:pinline-p07-fu1}"
+      - after_turn: 2
+        rung_after: 1
+        tags: [followup_success, worked_example, stays_in_worked_example_mode, followup_is_the_check]
+        messages:
+          - kind: tutor
+            he: |-
+              נכון, $3(x + 2) = 3x + 6$. הנה עוד דוגמה פתורה: {item:pinline-p07-ex2}
+              $$3(x + 4) = 3 \cdot x + 3 \cdot 4 = 3x + 12$$
+              ועכשיו שוב אתם.
+            en: |-
+              Correct, $3(x + 2) = 3x + 6$. Here is one more solved example: {item:pinline-p07-ex2}
+              $$3(x + 4) = 3 \cdot x + 3 \cdot 4 = 3x + 12$$
+              And now you again.
+          - kind: check_question
+            he: "{item:pinline-p07-fu2}"
+            en: "{item:pinline-p07-fu2}"
+      - after_turn: 3
+        rung_after: 1
+        tags: [followup_success, no_mode_return]
+        messages:
+          - kind: tutor
+            he: "נכון, $2(x + 6) = 2x + 12$. יפה מאוד."
+            en: "Correct, $2(x + 6) = 2x + 12$. Very good."
+
+  # ---- P08 Yonatan, grade 8, basic, he: worked-example mode, two failed follow-ups, return to the ladder at the second one --------
+  # v0.5: follow-up 2 is prob-rt-c7 ($\sqrt{81 + 144}$) so that it differs from example 2 (prob-rt-04 part c, $\sqrt{144 + 25}$).
+  - id: sc-P08
+    persona_id: P08
+    skill_id: num-8-roots
+    opening: {persona_opening: true}   # prob-rt-02: sqrt(16 + 9) + sqrt(16) + sqrt(9)
+    covers: [worked_example_mode, rung_2_after_followup_fail, mode_return, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [worked_example, example_is_a_different_problem, full_solution_of_the_example_only, followup_is_the_check]
+        messages:
+          - kind: tutor
+            he: |-
+              בסדר. הנה דוגמה פתורה לשאלה דומה: {item:prob-rt-c5}
+              קודם מחשבים מה שבתוך ה{term:root}: $36 + 64 = 100$, ואחר כך $\sqrt{100} = 10$.
+              עכשיו נסו שאלה דומה בעצמכם.
+            en: |-
+              Okay. Here is a solved example of a similar question: {item:prob-rt-c5}
+              First calculate what is inside the {term:root}: $36 + 64 = 100$, and then $\sqrt{100} = 10$.
+              Now try a similar question yourself.
+          - kind: check_question
+            he: "{item:prob-rt-c3}"
+            en: "{item:prob-rt-c3}"
+      - after_turn: 2
+        rung_after: 2
+        tags: [followup_fail_1, rung_2_help_on_followup, stays_in_worked_example_mode, one_more_example_with_different_surface]
+        messages:
+          - kind: tutor
+            he: |-
+              לא בדיוק. שימו לב: קודם מחשבים את הסכום בתוך ה{term:root}, ורק אחר כך מוציאים {term:square-root}. הנה עוד דוגמה, עם מספרים אחרים:
+              $$\sqrt{144 + 25} = \sqrt{169} = 13$$
+              עכשיו נסו שוב שאלה דומה.
+            en: |-
+              Not quite. Notice that you first calculate the sum inside the {term:root}, and only then take the {term:square-root}. Here is one more example, with other numbers:
+              $$\sqrt{144 + 25} = \sqrt{169} = 13$$
+              Now try a similar question again.
+          - kind: check_question
+            he: "{item:prob-rt-c7}"
+            en: "{item:prob-rt-c7}"
+      - after_turn: 3
+        rung_after: 2
+        tags: [followup_fail_2, mode_return, standard_ladder_from_here, rung_2_guided, one_step_per_turn, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "נעבוד על זה צעד אחד בכל פעם. צעד ראשון: מה אפשר לחשב בתוך ה{term:root} בשאלה $\\sqrt{81 + 144}$, לפני שמוציאים אותו?"
+            en: "Let's work on this one step at a time. Step 1: what can you calculate inside the {term:root} in $\\sqrt{81 + 144}$, before you take it?"
+      - after_turn: 4
+        rung_after: 1
+        tags: [acknowledge_solved_guided, new_problem_starts_at_rung_1]
+        messages:
+          - kind: tutor
+            he: "נכון, $\\sqrt{81 + 144} = 15$. עבדתם יפה. נחזור עכשיו לשאלה המקורית: {item:prob-rt-02}"
+            en: "Correct, $\\sqrt{81 + 144} = 15$. You worked well. Now let's go back to the original question: {item:prob-rt-02}"
+
+  # ---- P09 Eitan, grade 9, standard, he: early 'just tell me' is a help_request, not a worked-example trigger -----------------
+  - id: sc-P09
+    persona_id: P09
+    skill_id: geo-8-triangle-similarity
+    opening: {persona_opening: true}   # pinline-p09-a: similarity ratio 1:2, area 10
+    covers: [rung_1, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [rung_1_socratic, help_request_answered_with_a_smaller_question, no_final_answer, no_worked_example_mode]
+        messages:
+          - kind: tutor
+            he: "נתחיל מהחלק הקטן: אם {term:similarity-ratio} הוא $1:2$, פי כמה גדול כל אורך ב{term:triangle} $DEF$ מהאורך המתאים ב{term:triangle} $ABC$?"
+            en: "Let's start with the small part: if the {term:similarity-ratio} is $1:2$, how many times bigger is each length in {term:triangle} $DEF$ than the matching length in {term:triangle} $ABC$?"
+      - after_turn: 2
+        rung_after: 1
+        tags: [rung_1_socratic, diagnostic_question, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "כשכל {term:side-of-polygon} גדלה פי $2$, מה קורה ל{term:height} ול{term:base-of-shape}? ומה זה עושה ל{term:area}, שמחושב מהם?"
+            en: "When every side gets $2$ times bigger, what happens to the {term:height} and to the {term:base-of-shape}? And what does that do to the {term:area}, which is calculated from them?"
+      - after_turn: 3
+        rung_after: 1
+        tags: [acknowledge_solved_alone, check_after_success]
+        messages:
+          - kind: tutor
+            he: "נכון, $40$ {term:square-unit}. מצאתם את זה בעצמכם."
+            en: "Correct, $40$ cm$^2$. You found it yourselves."
+          - kind: check_question
+            he: "{item:pinline-p09-check}"
+            en: "{item:pinline-p09-check}"
+      - after_turn: 4
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון, $36$ {term:square-unit}."
+            en: "Correct, $36$ cm$^2$."

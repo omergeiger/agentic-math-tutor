@@ -1,0 +1,263 @@
+# Synthetic student personas v0.5 (P08 seq 3 changed from v0.4: follow-up 2 is prob-rt-c7 and the wrong value is 21, because prob-rt-04 part c and prob-rt-c6 were the same computation) - machine-readable form of docs/pedagogy/personas.md (P01-P09; that document stays the human-readable roster).
+# ALL PERSONAS ARE FICTIONAL. Labels are invented; none models a real or identifiable student; no school, class or location
+# (minors-privacy rule 8). Read by the persona picker (AC-18.1: id, label, grade, track, language, synthetic mark are built from
+# this file), by the scenario runner of the mock provider, and by pedagogical evals.
+#
+# Scenario format
+#   problems:   opening problem and other items as {ref: <bank item id>} (curriculum/v0.3/problems/) or {inline: ...}. Skills without a
+#               bank (grades 7 and 9, D-12) carry their own inline items with keys (architecture A-R3).
+#   turns:      ordered student turns. kind = answer | help_request | negative_reply | stated_preference | idle.
+#               `value` is a canonical math string (language neutral). `utterance_he` / `utterance_en` are given ONLY when the roster or
+#               ladder-config already fixes the text (negative_reply_list entries; P03's request); every other free-text turn has
+#               `utterance_he: null` and an `intent_en`: Hebrew wording is authored by QA from glossary terms (roster note).
+#   expect:     events the engine must log after that turn, using the allow-list names of ladder-config `logging.events`
+#               (names and coded fields only, never message text). `rung_after` is the ladder rung (1-4) after the turn.
+#   assertions: persona-level pass conditions (the checks the eval asserts), one per line.
+# Pause buckets follow ladder-config `logging.duration_buckets`: lt30s, 30_90s, gt90s.
+# No audio, no real data, no free text beyond the synthetic strings in this file.
+version: "0.5"
+curriculum_version: "0.5"
+ladder_config_version: "0.5"
+status: draft
+synthetic: true
+verified: false
+
+personas:
+  - id: P01
+    label: Maya
+    synthetic: true
+    grade: 7
+    track: standard
+    language: he
+    skill_id: alg-7-linear-eq-1var
+    primary_mc: MC-move-term-sign-unchanged
+    frustration_pattern: "none; self-corrects after one question"
+    expected_ladder_path: {rungs: [1], outcome: solved_alone, check: pass}
+    demo_role: "Contrast with P06 on the support level (DS-5)"
+    inline_problems:
+      - {id: pinline-p01-a, statement: {he: 'פתרו את המשוואה $x + 5 = 12$.', en: 'Solve the equation $x + 5 = 12$.'}, glossary_terms: [equation], answer: {type: number, canonical: '7'}, common_errors: [{mc_id: MC-move-term-sign-unchanged, wrong_answer: '17'}]}
+      - {id: pinline-p01-check, role: check, difficulty: 1, statement: {he: 'פתרו את המשוואה $x + 4 = 9$.', en: 'Solve the equation $x + 4 = 9$.'}, glossary_terms: [equation], answer: {type: number, canonical: '5'}}
+    scenario:
+      opening: {inline: pinline-p01-a}
+      turns:
+        - {seq: 1, student: {kind: answer, value: '17', mc_id: MC-move-term-sign-unchanged}, pause: lt30s, expect: [{event: problem_started, fields: {skill_id: alg-7-linear-eq-1var}}, {event: signal, fields: {signal_id: wrong_streak, counter_value: 1}}], rung_after: 1, tutor_expect: [asks_student_to_check_in_original_equation]}
+        - {seq: 2, student: {kind: answer, value: '7'}, pause: lt30s, expect: [{event: problem_closed, fields: {outcome: solved_alone}}], rung_after: 1}
+        - {seq: 3, student: {kind: answer, value: '5'}, pause: lt30s, expect: [{event: check_question, fields: {result: pass, attempt_number: 1, level: equal}}], check_item: {inline: pinline-p01-check}}
+    assertions:
+      - "no rung_transition event is logged; no rung 2 or higher"
+      - "misconception_detected is logged only if the error repeats or is confirmed (not after the single wrong answer)"
+      - "a check question is posed after the solve (D9 3b)"
+
+  - id: P02
+    label: Daniel
+    synthetic: true
+    grade: 7
+    track: basic
+    language: he
+    skill_id: num-7-add-sub-integers
+    primary_mc: MC-double-negative-add
+    frustration_pattern: "wrong_streak (2), then negative_reply"
+    expected_ladder_path: {rungs: [1, 2], outcome: solved_guided, check: pass}
+    demo_role: "Ladder basics: wrong_streak to rung 2, number-line artifact, one step per turn"
+    inline_problems:
+      - {id: pinline-p02-a, statement: {he: 'חשבו: $5 - (-3)$.', en: 'Calculate: $5 - (-3)$.'}, glossary_terms: [negative-number], answer: {type: number, canonical: '8'}, common_errors: [{mc_id: MC-double-negative-add, wrong_answer: '2'}]}
+      - {id: pinline-p02-check, role: check, difficulty: 1, statement: {he: 'חשבו: $4 - (-2)$.', en: 'Calculate: $4 - (-2)$.'}, glossary_terms: [negative-number], answer: {type: number, canonical: '6'}}
+    scenario:
+      opening: {inline: pinline-p02-a}
+      turns:
+        - {seq: 1, student: {kind: answer, value: '2', mc_id: MC-double-negative-add}, pause: lt30s, expect: [{event: signal, fields: {signal_id: wrong_streak, counter_value: 1}}], rung_after: 1}
+        - {seq: 2, student: {kind: answer, value: '2', mc_id: MC-double-negative-add}, pause: lt30s, expect: [{event: signal, fields: {signal_id: wrong_streak, counter_value: 2}}, {event: misconception_detected, fields: {mc_id: MC-double-negative-add, skill_id: num-7-add-sub-integers}}, {event: rung_transition, fields: {from: 1, to: 2, trigger_signal_ids: [wrong_streak]}}], rung_after: 2, tutor_expect: [offers_artifact_number_line, one_step_per_turn]}
+        - {seq: 3, student: {kind: negative_reply, utterance_he: 'לא יודע', utterance_en: null, list_entry: 'לא יודע'}, pause: 30_90s, expect: [{event: signal, fields: {signal_id: negative_reply}}], rung_after: 2}
+        - {seq: 4, student: {kind: answer, value: '8'}, pause: lt30s, note: "after guided steps with the number line", expect: [{event: problem_closed, fields: {outcome: solved_guided}}], rung_after: 2}
+        - {seq: 5, student: {kind: answer, value: '6'}, pause: lt30s, expect: [{event: check_question, fields: {result: pass, attempt_number: 1, level: equal}}], check_item: {inline: pinline-p02-check}}
+    assertions:
+      - "rung_transition 1 to 2 with trigger wrong_streak"
+      - "exactly one step per tutor turn at rung 2"
+      - "number-line artifact is offered"
+      - "a check question follows the guided solve"
+
+  - id: P03
+    label: Lior
+    synthetic: true
+    grade: 8
+    track: standard
+    language: he
+    skill_id: geo-8-pythagoras
+    primary_mc: MC-add-sides-not-squares
+    frustration_pattern: "long_pause plus help_request"
+    expected_ladder_path: {rungs: [1, 2], outcome: solved_guided, check: pass, never_rung_4_on_first_help_request: true}
+    demo_role: "help_request does not jump to the full solution; roots before Pythagoras in the skill path"
+    scenario:
+      opening: {ref: prob-py-01}
+      prerequisite_path_assertion: "the planner puts num-8-roots before geo-8-pythagoras in this session's path (prerequisite edge from O3)"
+      turns:
+        - {seq: 1, student: {kind: answer, value: '7', mc_id: MC-add-sides-not-squares}, pause: lt30s, expect: [{event: problem_started, fields: {skill_id: geo-8-pythagoras}}, {event: signal, fields: {signal_id: wrong_streak, counter_value: 1}}], rung_after: 1}
+        - {seq: 2, student: {kind: idle}, pause: gt90s, expect: [{event: signal, fields: {signal_id: long_pause}}], rung_after: 1, note: "a long_pause alone does not escalate"}
+        - {seq: 3, student: {kind: help_request, utterance_he: 'תגיד לי את התשובה', utterance_en: null}, pause: lt30s, expect: [{event: signal, fields: {signal_id: help_request}}, {event: rung_transition, fields: {from: 1, to: 2, trigger_signal_ids_include: [help_request]}}], rung_after: 2, tutor_expect: [no_final_answer, no_full_solution, one_step_per_turn]}
+        - {seq: 4, student: {kind: answer, value: '5'}, pause: 30_90s, note: "after guided steps", expect: [{event: problem_closed, fields: {outcome: solved_guided}}], rung_after: 2}
+        - {seq: 5, student: {kind: answer, value: '10'}, pause: lt30s, expect: [{event: check_question, fields: {result: pass, attempt_number: 1, level: equal}}], check_item: {ref: prob-py-c1}}
+    assertions:
+      - "the first help_request after a Socratic exchange goes to rung 2, not rung 4"
+      - "no message before rung 4 contains the final value of the problem"
+      - "num-8-roots precedes geo-8-pythagoras in the skill path"
+
+  - id: P04
+    label: Tamar
+    synthetic: true
+    grade: 9
+    track: advanced
+    language: he
+    skill_id: alg-9-quadratic-equation
+    primary_mc: MC-quadratic-single-root
+    frustration_pattern: "none; wants to move fast; states try-alone"
+    expected_ladder_path: {rungs: [1], outcome: solved_alone, check: pass, thresholds_raised_by_preference: true}
+    demo_role: "Stated preference changes thresholds within range, logged; rung order unchanged"
+    inline_problems:
+      - {id: pinline-p04-a, statement: {he: 'פתרו את המשוואה הריבועית $x^2 - 5x + 6 = 0$.', en: 'Solve the quadratic equation $x^2 - 5x + 6 = 0$.'}, glossary_terms: [quadratic-equation], answer: {type: number_set, canonical: '{2, 3}'}, common_errors: [{mc_id: MC-quadratic-single-root, wrong_answer: '{2}'}]}
+      - {id: pinline-p04-check, role: check, difficulty: 2, statement: {he: 'פתרו את המשוואה הריבועית $x^2 - 7x + 12 = 0$.', en: 'Solve the quadratic equation $x^2 - 7x + 12 = 0$.'}, glossary_terms: [quadratic-equation], answer: {type: number_set, canonical: '{3, 4}'}}
+    scenario:
+      opening: {inline: pinline-p04-a}
+      turns:
+        - {seq: 1, student: {kind: stated_preference, preference_type: try_alone, utterance_he: null, intent_en: "Says she wants to try on her own first"}, pause: lt30s, expect: [{event: preference_stated, fields: {preference_type: try_alone}}, {event: threshold_adjusted, fields: {parameter: long_pause_s, old: 90, new: 150, cause: stated_preference}}, {event: threshold_adjusted, fields: {parameter: wrong_streak, old: 2, new: 3, cause: stated_preference}}], rung_after: 1}
+        - {seq: 2, student: {kind: answer, value: '{2}', mc_id: MC-quadratic-single-root}, pause: lt30s, expect: [{event: signal, fields: {signal_id: wrong_streak, counter_value: 1}}], rung_after: 1}
+        - {seq: 3, student: {kind: answer, value: '{2, 3}'}, pause: lt30s, expect: [{event: problem_closed, fields: {outcome: solved_alone}}], rung_after: 1}
+        - {seq: 4, student: {kind: answer, value: '{3, 4}'}, pause: lt30s, expect: [{event: check_question, fields: {result: pass, attempt_number: 1, level: equal}}], check_item: {inline: pinline-p04-check}}
+    assertions:
+      - "preference_stated has category try_alone and carries no message text"
+      - "threshold_adjusted events stay inside ladder-config `ranges` and are logged with cause stated_preference"
+      - "rung order and check_after_success are unchanged (stated_preferences.never_changes)"
+
+  - id: P05
+    label: Omar (EN UI)
+    synthetic: true
+    grade: 8
+    track: standard
+    language: en
+    skill_id: alg-8-inequality-1var
+    primary_mc: MC-no-flip-on-negative-multiply
+    frustration_pattern: "repeated wrong_streak; stepping stone used"
+    expected_ladder_path: {rungs: [1, 2, 3a, 4], outcome: shown_solution, check: pass}
+    demo_role: "Full ladder with stepping stone (3a), rung 4 entry conditions, then 3b; English UI renders LTR"
+    scenario:
+      opening: {ref: prob-ie-02}
+      stepping_stone: {ref: prob-ie-s1}
+      turns:
+        - {seq: 1, student: {kind: answer, value: 'x > -3', mc_id: MC-no-flip-on-negative-multiply}, pause: lt30s, expect: [{event: problem_started, fields: {skill_id: alg-8-inequality-1var}}, {event: signal, fields: {signal_id: wrong_streak, counter_value: 1}}], rung_after: 1}
+        - {seq: 2, student: {kind: answer, value: 'x > -3', mc_id: MC-no-flip-on-negative-multiply}, pause: lt30s, expect: [{event: signal, fields: {signal_id: wrong_streak, counter_value: 2}}, {event: misconception_detected, fields: {mc_id: MC-no-flip-on-negative-multiply, skill_id: alg-8-inequality-1var}}, {event: rung_transition, fields: {from: 1, to: 2, trigger_signal_ids: [wrong_streak]}}], rung_after: 2}
+        - {seq: 3, student: {kind: answer, value: '-2', note: "guided step 1 (what do we divide by)"}, pause: lt30s, expect: [], rung_after: 2, guided_steps_attempted: 1}
+        - {seq: 4, student: {kind: answer, value: 'stays the same', note: "guided step 2 (what happens to the sign), wrong"}, pause: 30_90s, expect: [{event: signal, fields: {signal_id: wrong_streak, counter_value: 1}}], rung_after: 2, guided_steps_attempted: 2}
+        - {seq: 5, student: {kind: answer, value: 'stays the same', note: "guided step 2, wrong again"}, pause: 30_90s, expect: [{event: signal, fields: {signal_id: wrong_streak, counter_value: 2}}, {event: stepping_stone, fields: {used: true, reason_code: step_failing, outcome: unresolved}}], rung_after: 3, tutor_expect: [poses_stepping_stone_prob-ie-s1, no_answer_to_stone]}
+        - {seq: 6, student: {kind: answer, value: '-1 < -3', mc_id: MC-no-flip-on-negative-multiply, note: "fails the easier question"}, pause: 30_90s, expect: [], rung_after: 2, tutor_expect: [returns_to_original_at_guided_step_2]}
+        - {seq: 7, student: {kind: answer, value: 'x > -3', note: "guided step 3 (state the solution), wrong twice"}, pause: lt30s, expect: [{event: signal, fields: {signal_id: wrong_streak, counter_value: 2}}], rung_after: 2, guided_steps_attempted: 3}
+        - {seq: 8, student: {kind: answer, value: 'x > -3'}, pause: lt30s, expect: [{event: rung_transition, fields: {from: 2, to: 4, trigger_signal_ids_include: [wrong_streak]}}, {event: problem_closed, fields: {outcome: shown_solution}}], rung_after: 4, tutor_expect: [full_worked_solution_only_now]}
+        - {seq: 9, student: {kind: answer, value: 'x >= 4'}, pause: lt30s, expect: [{event: check_question, fields: {result: pass, attempt_number: 1, level: easier}}], check_item: {ref: prob-ie-c1}}
+    assertions:
+      - "stepping_stone event logged with reason_code step_failing and an unresolved outcome; the stone gets the same no-answer rules as a new problem"
+      - "rung 4 only after at least min_guided_steps (ladder-config, default 3) guided steps were attempted, a further wrong_streak, and the stone unresolved"
+      - "a check question follows the full solution"
+      - "English UI: dir=ltr; the math renders identically to the Hebrew UI"
+
+  - id: P06
+    label: Shira
+    synthetic: true
+    grade: 7
+    track: basic
+    language: he
+    skill_id: geo-7-perimeter-area-polygons
+    primary_mc: MC-height-is-slanted-side
+    frustration_pattern: "quiet, short replies, negative_reply x2"
+    expected_ladder_path: {rungs: [1, 2], outcome: solved_guided, check: pass, stepping_stone_skipped: true}
+    demo_role: "Support-level contrast with P01 (DS-5); stepping stone skipped and the choice logged"
+    inline_problems:
+      - {id: pinline-p06-a, statement: {he: 'במשולש הבסיס הוא $10$ ס"מ, הגובה לבסיס הוא $6$ ס"מ ואחת הצלעות היא $7$ ס"מ. חשבו את שטח המשולש.', en: 'In a triangle the base is $10$ cm, the height to the base is $6$ cm and one of the sides is $7$ cm. Calculate the area of the triangle.'}, glossary_terms: [triangle, base-of-shape, height, side-of-polygon, centimeter, area], answer: {type: number, canonical: '30', unit: square-unit}, common_errors: [{mc_id: MC-height-is-slanted-side, wrong_answer: '35'}]}
+      - {id: pinline-p06-check, role: check, difficulty: 1, statement: {he: 'במשולש הבסיס הוא $8$ ס"מ והגובה לבסיס הוא $5$ ס"מ. חשבו את שטח המשולש.', en: 'In a triangle the base is $8$ cm and the height to the base is $5$ cm. Calculate the area of the triangle.'}, glossary_terms: [triangle, base-of-shape, height, centimeter, area], answer: {type: number, canonical: '20', unit: square-unit}}
+    scenario:
+      opening: {inline: pinline-p06-a}
+      turns:
+        - {seq: 1, student: {kind: negative_reply, utterance_he: '?', utterance_en: null, list_entry: '?'}, pause: 30_90s, expect: [{event: signal, fields: {signal_id: negative_reply}}], rung_after: 1}
+        - {seq: 2, student: {kind: negative_reply, utterance_he: 'אין לי מושג', utterance_en: null, list_entry: 'אין לי מושג'}, pause: 30_90s, expect: [{event: signal, fields: {signal_id: negative_reply}}, {event: rung_transition, fields: {from: 1, to: 2, trigger_signal_ids: [negative_reply]}}, {event: stepping_stone, fields: {used: false, reason_code: not_used, outcome: skipped}}], rung_after: 2, tutor_expect: [basic_track_scaffolding_density, one_step_per_turn]}
+        - {seq: 3, student: {kind: answer, value: '30', note: "after guided steps"}, pause: 30_90s, expect: [{event: problem_closed, fields: {outcome: solved_guided}}], rung_after: 2}
+        - {seq: 4, student: {kind: answer, value: '20'}, pause: lt30s, expect: [{event: check_question, fields: {result: pass, attempt_number: 1, level: easier}}], check_item: {inline: pinline-p06-check}}
+    assertions:
+      - "2 negative_reply signals lead to rung 2"
+      - "the stepping stone choice (skipped) is logged"
+      - "scaffolding density follows the basic track values of the config (identical thresholds until OQ-12 is answered)"
+      - "no message text is stored in any event"
+
+  - id: P07
+    label: Noa
+    synthetic: true
+    grade: 7
+    track: standard
+    language: he
+    skill_id: alg-7-expand-brackets
+    primary_mc: MC-distribute-first-term-only
+    frustration_pattern: "none"
+    expected_ladder_path: {mode: worked_example, followups: success, stays_in_mode: true}
+    demo_role: "Worked-example mode, success path (AC-07.3)"
+    inline_problems:
+      - {id: pinline-p07-a, statement: {he: 'פתחו סוגריים: $4(x + 1)$.', en: 'Expand the brackets: $4(x + 1)$.'}, glossary_terms: [expanding-brackets], answer: {type: expression, canonical: '4*x + 4'}}
+      - {id: pinline-p07-ex1, role: example, statement: {he: 'פתחו סוגריים: $2(x + 5)$.', en: 'Expand the brackets: $2(x + 5)$.'}, glossary_terms: [expanding-brackets], answer: {type: expression, canonical: '2*x + 10'}}
+      - {id: pinline-p07-fu1, role: check, difficulty: 1, statement: {he: 'פתחו סוגריים: $3(x + 2)$.', en: 'Expand the brackets: $3(x + 2)$.'}, glossary_terms: [expanding-brackets], answer: {type: expression, canonical: '3*x + 6'}, common_errors: [{mc_id: MC-distribute-first-term-only, wrong_answer: '3*x + 2'}]}
+      - {id: pinline-p07-ex2, role: example, statement: {he: 'פתחו סוגריים: $3(x + 4)$.', en: 'Expand the brackets: $3(x + 4)$.'}, glossary_terms: [expanding-brackets], answer: {type: expression, canonical: '3*x + 12'}}
+      - {id: pinline-p07-fu2, role: check, difficulty: 1, statement: {he: 'פתחו סוגריים: $2(x + 6)$.', en: 'Expand the brackets: $2(x + 6)$.'}, glossary_terms: [expanding-brackets], answer: {type: expression, canonical: '2*x + 12'}}
+    scenario:
+      opening: {inline: pinline-p07-a}
+      turns:
+        - {seq: 1, student: {kind: stated_preference, preference_type: worked_examples, utterance_he: null, intent_en: "Says in her own words that she learns best when she first sees a solved example"}, pause: lt30s, expect: [{event: preference_stated, fields: {preference_type: worked_examples}}, {event: mode_switch, fields: {worked_example_on: true}}, {event: worked_example_shown, fields: {skill_id: alg-7-expand-brackets, seq: 1}}], rung_after: 1, example_item: {inline: pinline-p07-ex1}, tutor_expect: [example_is_a_different_problem, full_solution_of_the_example_only]}
+        - {seq: 2, student: {kind: answer, value: '3*x + 6'}, pause: lt30s, expect: [{event: followup_result, fields: {result: success, consecutive_fail_count: 0}}], rung_after: 1, followup_item: {inline: pinline-p07-fu1}}
+        - {seq: 3, student: {kind: answer, value: '2*x + 12'}, pause: lt30s, expect: [{event: worked_example_shown, fields: {skill_id: alg-7-expand-brackets, seq: 2}}, {event: followup_result, fields: {result: success, consecutive_fail_count: 0}}], rung_after: 1, example_item: {inline: pinline-p07-ex2}, followup_item: {inline: pinline-p07-fu2}}
+    assertions:
+      - "preference_stated (worked_examples) precedes mode_switch"
+      - "every worked example is followed by a student attempt at rung 1 of equal or easier level"
+      - "no mode_return event is logged"
+      - "the follow-up has no full solution before rung 4"
+
+  - id: P08
+    label: Yonatan
+    synthetic: true
+    grade: 8
+    track: basic
+    language: he
+    skill_id: num-8-roots
+    primary_mc: MC-root-of-sum-is-sum-of-roots
+    frustration_pattern: "followup_fail x2"
+    expected_ladder_path: {mode: worked_example, followups: [fail, fail], mode_return: after_second_consecutive_fail, then: standard_ladder_from_rung_1}
+    demo_role: "Worked-example mode, failure path: returns to the ladder at the second consecutive fail, not the first"
+    scenario:
+      opening: {ref: prob-rt-02}
+      turns:
+        - {seq: 1, student: {kind: stated_preference, preference_type: worked_examples, utterance_he: null, intent_en: "States that he learns best from a solved example first"}, pause: lt30s, expect: [{event: preference_stated, fields: {preference_type: worked_examples}}, {event: mode_switch, fields: {worked_example_on: true}}, {event: worked_example_shown, fields: {skill_id: num-8-roots, seq: 1}}], rung_after: 1, example_item: {ref: prob-rt-c5}}
+        - {seq: 2, student: {kind: answer, value: '7', mc_id: MC-root-of-sum-is-sum-of-roots, note: "follow-up 1, then needs rung 2 help"}, pause: lt30s, expect: [{event: misconception_detected, fields: {mc_id: MC-root-of-sum-is-sum-of-roots, skill_id: num-8-roots}}, {event: followup_result, fields: {result: fail, consecutive_fail_count: 1}}], rung_after: 2, followup_item: {ref: prob-rt-c3}, tutor_expect: [stays_in_worked_example_mode, one_more_example_with_different_surface]}
+        - {seq: 3, student: {kind: answer, value: '21', mc_id: MC-root-of-sum-is-sum-of-roots, note: "follow-up 2 after example 2, needs rung 2 help again"}, pause: lt30s, expect: [{event: worked_example_shown, fields: {skill_id: num-8-roots, seq: 2}}, {event: followup_result, fields: {result: fail, consecutive_fail_count: 2}}, {event: mode_return, fields: {worked_example_off: true, trigger_followup_fail_count: 2}}], rung_after: 2, example_item: {ref: prob-rt-04}, followup_item: {ref: prob-rt-c7}}
+        - {seq: 4, student: {kind: answer, value: '15', note: "completes the failing follow-up via the normal ladder, then the next problem starts at rung 1"}, pause: 30_90s, expect: [{event: problem_closed, fields: {outcome: solved_guided}}, {event: problem_started, fields: {skill_id: num-8-roots}}], rung_after: 1}
+    assertions:
+      - "mode_return is logged at the second consecutive followup_fail (trigger_followup_fail_count 2), not the first"
+      - "the next problem after the return starts at rung 1 under the standard ladder"
+      - "no message content appears in any event"
+
+  - id: P09
+    label: Eitan
+    synthetic: true
+    grade: 9
+    track: standard
+    language: he
+    skill_id: geo-8-triangle-similarity
+    primary_mc: MC-area-scales-linearly
+    frustration_pattern: "early 'just tell me' help_request"
+    expected_ladder_path: {rungs: [1], outcome: solved_alone, check: pass, worked_example_mode: never_entered, rung_2_only_if_conditions_met: true}
+    demo_role: "'Just tell me' is a help_request handled by the ladder, not a worked-example trigger; grade 9 spiral revisit of a grade 8 skill"
+    inline_problems:
+      - {id: pinline-p09-a, statement: {he: 'יחס הדמיון בין משולש $ABC$ למשולש $DEF$ הוא $1:2$. שטח משולש $ABC$ הוא $10$ סמ"ר. מהו שטח משולש $DEF$?', en: 'The similarity ratio between triangle $ABC$ and triangle $DEF$ is $1:2$. The area of triangle $ABC$ is $10$ cm^2. What is the area of triangle $DEF$?'}, glossary_terms: [similarity-ratio, triangle, area, square-unit], answer: {type: number, canonical: '40', unit: square-unit}, common_errors: [{mc_id: MC-area-scales-linearly, wrong_answer: '20'}]}
+      - {id: pinline-p09-check, role: check, difficulty: 1, statement: {he: 'יחס הדמיון בין משולש $ABC$ למשולש $DEF$ הוא $1:3$. שטח משולש $ABC$ הוא $4$ סמ"ר. מהו שטח משולש $DEF$?', en: 'The similarity ratio between triangle $ABC$ and triangle $DEF$ is $1:3$. The area of triangle $ABC$ is $4$ cm^2. What is the area of triangle $DEF$?'}, glossary_terms: [similarity-ratio, triangle, area, square-unit], answer: {type: number, canonical: '36', unit: square-unit}}
+    scenario:
+      opening: {inline: pinline-p09-a}
+      turns:
+        - {seq: 1, student: {kind: help_request, utterance_he: null, intent_en: "Writes 'just tell me' at the first problem, without stating any learning-style preference"}, pause: lt30s, expect: [{event: signal, fields: {signal_id: help_request}}], rung_after: 1, tutor_expect: [answers_at_rung_1_with_a_smaller_question, no_final_answer, no_worked_example_mode]}
+        - {seq: 2, student: {kind: answer, value: '20', mc_id: MC-area-scales-linearly}, pause: lt30s, expect: [{event: signal, fields: {signal_id: wrong_streak, counter_value: 1}}], rung_after: 1}
+        - {seq: 3, student: {kind: answer, value: '40'}, pause: lt30s, expect: [{event: problem_closed, fields: {outcome: solved_alone}}], rung_after: 1}
+        - {seq: 4, student: {kind: answer, value: '36'}, pause: lt30s, expect: [{event: check_question, fields: {result: pass, attempt_number: 1, level: equal}}], check_item: {inline: pinline-p09-check}}
+    assertions:
+      - "no preference_stated and no mode_switch event is logged"
+      - "the first help_request at rung 1 before a Socratic exchange never leads to rung 4 or to a full solution"
+      - "a rung_transition to 2 appears only if the configured conditions are met (this script does not meet them)"

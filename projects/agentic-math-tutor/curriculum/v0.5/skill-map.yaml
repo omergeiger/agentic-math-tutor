@@ -1,0 +1,1000 @@
+# Skill map v0.5 - Agentic Math Tutor (MoE grades 7-9), grade 8 update
+#
+# CHANGES FROM v0.4 (v0.5, cycle 18): the only skill-map change is alg-8-inequality-1var `artifact_templates`:
+#   [number-line, equation-balancer] -> [number-line] (human answer OQ-31 option a; ADR-0007 Amendment 2). Everything else is
+#   identical to v0.4. NEXT item (not MVP): extend equation-balancer to inequalities with an explicit sign-flip step
+#   (`reveals_method: true`, `min_rung: 2`, new template `schema_version`); when it ships, re-add equation-balancer to this skill.
+#
+# CHANGES FROM v0.2 (see curriculum/CHANGELOG.md)
+# - Grade 8 updated from two sources (human directives D10, O10b):
+#     (1) MoE math_7_9.pdf, re-fetched and text-extracted on 2026-12-01 (grade 8 pp. 52-100, plus the grade 7 and
+#         grade 9 hour tables and the grade 7 powers/circle chapters). This is the authority. Extraction is
+#         automated and Hebrew RTL text is partly scrambled, so every MoE `source` below still says "teacher to confirm".
+#     (2) The secondary summary docs/references/israeli_8th_grade_math_curriculum_specification_for_ai_course_builder.md
+#         ("grade8-spec"). NOT an official MoE document. Items supported only by it carry `source: "grade8-spec <n>"`
+#         (n = its topic number, e.g. 2.1). Items supported by both carry the MoE source plus
+#         `also_supported_by: ["grade8-spec <n>"]`.
+# - Where the spec and the MoE program disagree, MoE wins. Conflicts are listed in the `grade8_conflicts` block below
+#   (C1-C9) and are NOT silently adopted: each is flagged on the affected skill with `conflict: [Cn]`.
+# - MoE re-check also showed that three v0.2 grade tokens were wrong (grade 8 skills that MoE places in another grade).
+#   Following the num-9-roots precedent (v0.2), they are retired (deprecated: true, replaced_by) rather than renamed:
+#     num-8-powers-rules  -> num-9-powers-rules   (MoE grade 7: natural-exponent powers, basic use only; algebraic
+#                                                  laws of powers are taught in grade 9, "powers and roots" 20 h)
+#     geo-8-circle-basics -> geo-7-circle-basics  (MoE grade 7 geometry: circle circumference and disk area)
+#     geo-9-triangle-similarity -> geo-8-triangle-similarity (MoE grade 8 round 2 geometry, 12 h; "moved earlier to grade 8")
+# - New skills (23): 20 grade 8, 2 grade 7 (num-7-roots-intro for OQ-13 option a, geo-7-circle-basics) and 1 grade 9
+#   (num-9-powers-rules). Entries: 4 anchors + 66 skill entries (62 active, 4 deprecated).
+# - Grades 7 and 9 remain UNVERIFIED except the incidental MoE findings noted in `moe_incidental_findings`.
+#
+# PROVENANCE AND UNCERTAINTY (read first)
+# - `source` values: "unverified" | "MoE math_7_9.pdf ..." (text extraction 2026-12-01, teacher to confirm) |
+#   "grade8-spec <n>" (secondary summary, not MoE-verified). Nothing is `verified` by a teacher.
+# - Domains stay THREE (MoE: numerical, algebraic, geometric). The spec's fourth domain (uncertainty: statistics and
+#   probability) is NOT adopted as a domain: the MoE program places grade 8 "percent, statistics and probability" (30 h)
+#   inside the NUMERICAL domain (grade 9 probability sits in the algebra hour table). Statistics/probability skills use
+#   domain numbers-operations plus the optional field `strand: statistics-probability`. Proposal P1 in `grade8_decisions`.
+# - Track (hakbatza) notes remain unverified hypotheses (OQ-12). The spec's A/B/C tracks are mapped, not adopted:
+#   see `track_reconciliation`.
+# - Optional top-level blocks added in v0.3 (`strands`, `track_reconciliation`, `grade8_pacing`, `grade8_scope_limits`,
+#   `grade8_conflicts`, `grade8_demo_subset_proposal`, `grade8_decisions`, `moe_incidental_findings`) are metadata for
+#   humans and QA; a loader may ignore them. New optional skill fields: `strand`, `also_supported_by`, `conflict`,
+#   `scope` (core | later | spec_only | moe_only).
+#
+# Field reference
+#   id: stable, never reused or renamed (retire with `deprecated: true` in a new version)
+#   domain: numbers-operations | algebra | geometry
+#   strand: (optional) sub-area inside a domain, e.g. statistics-probability
+#   grades: grades where the skill is taught or revisited
+#   he / en: names; Hebrew names are glossary-based and unverified until the glossary says otherwise
+#   prerequisites: skill IDs (cross-grade allowed; may include a 6th-grade assumed-knowledge ID prefixed "g6-")
+#   tracks: short notes for basic / standard / advanced (hakbatza) - UNVERIFIED hypotheses
+#   misconceptions: MC IDs defined in docs/pedagogy/misconceptions.md
+#   artifact_templates: suitable template IDs (architect owns the final IDs):
+#     function-grapher, geometry-construction, equation-balancer, number-line, quick-quiz
+#   source: curriculum section, "grade8-spec <n>", or "unverified"
+#   also_supported_by: (optional) additional sources
+#   conflict: (optional) IDs from `grade8_conflicts` that affect this skill
+#   scope: (optional) core = MoE and spec agree | moe_only = MoE has it, spec excludes or omits it |
+#          spec_only = only the secondary spec has it | later = valid but outside the grade 8 demo/MVP proposal
+
+version: "0.5"
+status: draft
+language_note: "Hebrew names are unverified; see glossary.yaml"
+
+domains:
+  - {id: numbers-operations, he: תחום מספרי, en: numerical domain, source: "MoE math_7_9.pdf intro (three domains); text extraction"}
+  - {id: algebra, he: תחום אלגברי, en: algebraic domain, source: "MoE math_7_9.pdf intro"}
+  - {id: geometry, he: תחום גאומטרי, en: geometric domain, source: "MoE math_7_9.pdf intro"}
+
+strands:   # PROPOSAL P1 (needs PRD decision): sub-areas, NOT domains
+  - {id: statistics-probability, domain: numbers-operations, en: statistics and probability, he: סטטיסטיקה והסתברות, source: "MoE grade 8 numerical domain, round 2 (30 h with percent); grade8-spec 4 calls it a fourth domain (uncertainty)", note: "MoE grade 9 hour table lists probability (15 h) under algebra; grade 9 not mapped in v0.3"}
+
+assumed_prior_knowledge:   # grade 6 entry points; not tutored in MVP, used as prerequisite anchors
+  - id: g6-whole-number-ops
+    en: whole number operations
+    he: פעולות חשבון במספרים שלמים
+    source: unverified
+  - id: g6-fraction-basics
+    en: fraction basics and simple fraction operations
+    he: שברים פשוטים ופעולות בסיסיות בשברים
+    source: unverified
+  - id: g6-decimals-basics
+    en: decimal numbers basics
+    he: שברים עשרוניים
+    source: unverified
+  - id: g6-geometry-basics
+    en: basic shapes, perimeter and area of rectangle
+    he: צורות בסיסיות, היקף ושטח מלבן
+    source: unverified
+
+track_reconciliation:   # OQ-12 is NOT answered here
+  skill_map_keys: [basic, standard, advanced]   # unchanged data keys (PRD OQ-12 recommendation (a))
+  grade8_spec_tracks:
+    - {spec: "Track A (מצוינות / מוגבר)", maps_to: advanced, he_alias: "מצוינות / מוגבר"}
+    - {spec: "Track B (רגיל)", maps_to: standard, he_alias: "רגיל"}
+    - {spec: "Track C (מצומצם / בסיסי)", maps_to: basic, he_alias: "מצומצם / בסיסי"}
+  status: "mapping is a proposal; names/count/per-school structure unverified (OQ-12 stays open)"
+  moe_position: "The MoE program defines no A/B/C tracks for grades 7-8: it is written 'for all Israeli students' in grades 7-8 and marks deepening 'for especially advanced students'; the enhanced-level split is mentioned for grade 9 (students heading to enhanced levels in high school). Track names therefore come only from the secondary spec and from school practice."
+  spec_track_content_vs_moe:
+    - "Spec Track A: 'fractional equations with variable in denominator optionally introduced' - MoE grade 8 round 2 teaches equations with algebraic fractions to the whole cohort (conflict C3), so this is not a track-A-only extension."
+    - "Spec Track A/C: multi-step vs 1-2 step geometric proofs - MoE grade 8 congruence and isosceles are pre-deductive without formal proofs (conflict C2). Track notes below keep reasoning depth, not formal proof writing."
+    - "Spec Track A: parameter questions in linear functions - kept as advanced note on alg-8-linear-function-analysis; spec only."
+    - "Spec Track C: concrete numeric models, visual function reading - kept as basic notes."
+  implementation_note: "No ladder threshold changes: ladder-config.yaml per-track overrides stay inactive until OQ-12 is answered."
+
+grade8_pacing:   # authoritative = MoE; spec table is reference only
+  moe:
+    total_hours: 150
+    domain_hours: {algebra: 58, numbers-operations: 54, geometry: 38}
+    note_hours: "Domain split read from the extracted intro text (RTL order scrambled: 58 algebra / 54 numerical / 38 geometric); sums to 150. Teacher to confirm."
+    structure: "spiral, three rounds (סבב) of three parallel topics, one per domain"
+    rounds:
+      - round: 1
+        topics:
+          - {domain: algebra, he: פונקציה קווית, אי-שוויון, hours: 20, skills: [alg-8-linear-function, alg-8-linear-function-analysis, alg-8-line-equation, alg-8-lines-relative-position, alg-8-linear-applications, alg-8-inequality-1var]}
+          - {domain: numbers-operations, he: יחס, פרופורציה, קנה מידה, hours: 20, skills: [num-8-ratio-division, num-8-proportion, num-8-scale]}
+          - {domain: geometry, he: "משולשים חופפים, תיכון ומשולש שווה שוקיים (קדם דדוקטיבי)", hours: 14, skills: [geo-8-triangle-congruence, geo-8-isosceles-special-segments]}
+      - round: 2
+        topics:
+          - {domain: algebra, he: "פתרון משוואות ממעלה ראשונה (העמקה), שאלות מילוליות וטכניקה אלגברית", hours: 20, skills: [alg-8-linear-eq-deepening, alg-8-factoring-expansion-identities, alg-8-algebraic-fractions-simplify, alg-8-fractional-equations, alg-8-zero-product, alg-7-word-problems]}
+          - {domain: numbers-operations, he: "אחוזים, סטטיסטיקה והסתברות", hours: 30, skills: [num-8-percent-applications, num-8-percent-reverse-change, num-8-frequency-data, num-8-central-tendency, num-8-probability-basic]}
+          - {domain: geometry, he: "דמיון משולשים, דמיון מצולעים", hours: 12, skills: [geo-8-triangle-similarity]}
+      - round: 3
+        topics:
+          - {domain: algebra, he: "מערכת משוואות של שתי משוואות מהמעלה הראשונה, ערך מוחלט ואי-שוויונות (העמקה)", hours: 18, skills: [alg-8-system-linear-eq, alg-8-system-word-problems], gap: "absolute value and inequality deepening is not yet a separate skill (see grade8_decisions G5)"}
+          - {domain: numbers-operations, he: שורש ריבועי ומספר אי-רציונאלי, hours: 4, skills: [num-8-roots]}
+          - {domain: geometry, he: "משפט פיתגורס במישור ובמרחב, גליל", hours: 12, skills: [geo-8-pythagoras, geo-8-cylinder]}
+    sequencing_note: "MoE: roots 'before or during Pythagoras'; percent is revisited from grade 7; similarity is taught together with ratio/proportion/scale."
+  spec_reference_only:
+    source: "grade8-spec 3"
+    weeks: "30-32 weeks, 9 linear modules with exam weights (algebra technique first, linear function 6 weeks / 18%, statistics+probability 3 weeks / 5%)"
+    differences_from_moe: [C6]
+  tutor_use: "The tutor does not enforce pacing. Pacing is used only (a) to order skills in the planner by round, and (b) as teacher-view context. Per-school pacing documents (yearly emphasis) are still unverified."
+
+grade8_scope_limits:   # for content generation and tutor guardrails; reconciled spec section 5 vs MoE
+  adopted_from_spec_and_consistent_with_moe:
+    - "Latin capital letters for geometric vertices (triangle ABC); Hebrew letters only for sub-question numbering (א', ב', ג')"
+    - "Hebrew text RTL, math LTR, coordinate pairs LTR, no mirrored parentheses (matches loop-plugin:hebrew-math-rtl)"
+    - "No trigonometry in grade 8 (the extracted MoE text has no trigonometry term in grades 7-9 at all)"
+    - "No quadrilateral-family proofs (parallelogram, rectangle, rhombus, square, trapezoid) in grade 8; MoE grade 9 geometry hour table holds them"
+    - "No Thales theorem in grade 8 (the extracted MoE text has no Thales term; spec says grade 9)"
+    - "General quadratic equation ax^2+bx+c=0 and parabolas are grade 9 (MoE grade 9 'quadratic functions' 30 h)"
+    - "Multiple-choice distractors must map to catalogued misconceptions (4 options: 1 correct, 3 mapped distractors)"
+  not_adopted_because_moe_differs:
+    - {spec: "No algebraic fractions with a variable in a denominator", moe: "Grade 8 round 2 teaches simplifying algebraic fractions by common factor, substitution domain, and equations with algebraic fractions", conflict: C3, handling: "skills exist with scope moe_only/later, outside the demo subset"}
+    - {spec: "No quadratic equations", moe: "Grade 8 technique includes zero-product property and ax^2 + bx = 0 (extraction of the accompanying parenthetical is ambiguous)", conflict: C4, handling: "alg-8-zero-product, scope later, outside demo"}
+    - {spec: "Formal two-column proofs (טענה | נימוק), proof rubric, CPCTC chains", moe: "Grade 8 congruence is 'pre-deductive, without formal proofs'", conflict: C2, handling: "tutor asks for justification in words, never requires a formal proof format in grade 8; rubric in spec section 4 is reference only (the tutor does not grade)"}
+  tutor_does_not: ["grade students", "use the spec exam blueprint (40/40/20) or point deductions", "enforce pacing"]
+
+grade8_conflicts:   # spec vs MoE; MoE wins. Also posted for PRD decision.
+  - id: C1
+    topic: domains
+    spec: "four domains (numerical, algebraic, geometric, uncertainty: statistics and probability)"
+    moe: "three domains; grade 8 'percent, statistics and probability' (30 h) sits in the numerical domain"
+    resolution: "keep three domains; use strand statistics-probability (proposal P1)"
+  - id: C2
+    topic: geometry proofs
+    spec: "3.1: formal deductive proofs, claim/justification structure, proof rubric (section 4B)"
+    moe: "grade 8 congruence, median and isosceles chapter is pre-deductive; congruence criteria justified with concrete means, no formal proofs; similarity: area ratio from special cases without formal proof"
+    resolution: "reasoning in words only; no formal proof requirement; conflicts also with spec track-C '1-2 step proofs' wording"
+  - id: C3
+    topic: algebraic fractions
+    spec: "section 5: do not include algebraic fractions with a variable in the denominator"
+    moe: "grade 8 round 2 includes substitution domain, simplification by common factor and equations with algebraic fractions (variable in denominator, e.g. 2/x + ...)"
+    resolution: "MoE wins: skills alg-8-algebraic-fractions-simplify and alg-8-fractional-equations added, scope moe_only / later, not in demo subset"
+  - id: C4
+    topic: quadratic-type equations
+    spec: "section 5: no quadratic equations"
+    moe: "grade 8 technique: zero-product property; ax^2 + bx = 0 (parenthetical on cancelling quadratic terms is ambiguous in the extraction; the same chapter also advises avoiding such cases at this stage)"
+    resolution: "MoE wins in principle; alg-8-zero-product added with scope later; teacher to confirm the exact MoE wording"
+  - id: C5
+    topic: similarity criteria and placement
+    spec: "3.4: AA, SAS and SSS similarity theorems, grade 8"
+    moe: "similarity of triangles and polygons is in grade 8 (agrees with spec placement) but the extracted text states only the equal-angles (AA) criterion and the proportional-sides definition; SAS/SSS similarity not found"
+    resolution: "geo-8-triangle-similarity keeps AA as standard; SAS/SSS similarity marked spec_only in tracks. v0.2 placed similarity in grade 9 (unverified): corrected to grade 8"
+  - id: C6
+    topic: pacing and weights
+    spec: "linear modules in weeks; statistics+probability 3 weeks / ~5%; roots+Pythagoras 4 weeks / ~11%"
+    moe: "3 spiral rounds, 150 h; percent+statistics+probability 30 h (20%); roots 4 h + Pythagoras and cylinder 12 h (about 11%)"
+    resolution: "MoE hours used; spec table kept as reference only"
+  - id: C7
+    topic: powers
+    spec: "1.3 prerequisite: 'powers of 2 from 7th grade'; no grade 8 power rules"
+    moe: "grade 7: powers with natural exponents, basic use only; 'algebraic laws of powers will be taught in grade 9'"
+    resolution: "agree with each other, but conflict with v0.2 num-8-powers-rules (unverified). Retired; replaced by num-9-powers-rules; roots now depend on num-7-powers-intro (O3 edge roots -> Pythagoras unchanged)"
+  - id: C8
+    topic: circle
+    spec: "3.5 prerequisites list circumference and area as already known"
+    moe: "circle circumference and disk area are in grade 7"
+    resolution: "v0.2 geo-8-circle-basics retired; replaced by geo-7-circle-basics"
+  - id: C9
+    topic: Pythagoras converse and two-stage probability
+    spec: "3.3 converse theorem, 4.2 two-stage experiments and tree diagrams, 4.1 weighted mean from frequency tables"
+    moe: "extracted grade 8 text has: proof activities, plane and space (cube, cuboid), RHS (hypotenuse-leg) congruence, cylinder; for probability: certain/impossible, complement sums to 1, equal-likelihood n/k, estimation by relative frequency; for statistics: range, mode, median, mean. No converse theorem, tree diagrams or weighted-mean wording found"
+    resolution: "kept as spec_only items (converse on geo-8-pythagoras advanced track; num-8-probability-two-stage scope later; weighted mean on num-8-central-tendency standard track marked spec)"
+  - id: C10
+    topic: "(non-conflict, recorded because the directive named it) roots and Pythagoras grade"
+    spec: "1.3 and 3.3 place roots and Pythagoras in grade 8"
+    moe: "same (roots 4 h, before or during Pythagoras 12 h)"
+    resolution: "no conflict; v0.2 placement confirmed by both sources"
+
+moe_incidental_findings:   # seen while checking grade 8; NOT applied to grades 7/9 unless stated
+  - "Grade 7 MoE hour table: numerical 'operations and laws, powers and square roots' 10 h (integer-result roots only): supports new num-7-roots-intro (OQ-13 option a)."
+  - "Grade 9 MoE hour table (algebra 90 h incl. probability): powers and roots 20, probability 15, algebraic technique 20, quadratic functions 30, applications 5. Geometry 60 h: kite and isosceles, basic constructions, parallel lines and trapezoid, parallelogram, rectangle, proof by contradiction, rhombus and square."
+  - "Grade 9 skills geo-9-trigonometry-intro, geo-9-circle-angles and geo-9-volume-surface (all unverified in v0.2) do not appear in the extracted grade 9 hour table or elsewhere; geo-9-triangle-similarity moved to grade 8 (see above). Flagged on those skills; grade 9 is otherwise untouched and still unverified."
+  - "MoE grade 8 'absolute value and inequalities - deepening' (round 3) and linear inequality (round 1) are both grade 8; v0.2 has only alg-8-inequality-1var and grade 7 abs value."
+
+grade8_demo_subset_proposal:   # answers the grade-8 part of OQ-09 only; PRD decides
+  rule: "At most 8 grade 8 skills so every demo criterion is demonstrable; all three domains; four of the five artifact templates; every skill has misconceptions with diagnostics and a persona or persona-candidate; no MoE-only/spec-only skill."
+  skills:
+    - {id: alg-8-linear-function, artifact: function-grapher, persona: "candidate (slope vs intercept)", why: "core of MoE round 1; function-grapher; supports DS track comparison"}
+    - {id: alg-8-line-equation, artifact: function-grapher, persona: "candidate", why: "two-point slope, spec canonical example A(2,5) B(4,11); MC slope inverted"}
+    - {id: alg-8-inequality-1var, artifact: number-line, persona: P05, why: "sign-flip is the clearest ladder demo"}
+    - {id: alg-8-system-linear-eq, artifact: "function-grapher, equation-balancer", persona: "candidate", why: "ties two linear functions to an intersection; shows spiral link"}
+    - {id: num-8-roots, artifact: "number-line, quick-quiz", persona: P08, why: "worked-example failure path; prerequisite of Pythagoras (O3)"}
+    - {id: num-8-percent-applications, artifact: quick-quiz, persona: "candidate", why: "text-only skill, no artifact dependency; successive percent change misconception"}
+    - {id: geo-8-pythagoras, artifact: geometry-construction, persona: P03, why: "help_request path; roots-before-Pythagoras"}
+    - {id: geo-8-triangle-congruence, artifact: geometry-construction, persona: "candidate", why: "pre-deductive, construct-and-check; SSA misconception"}
+  support_from_other_grades_already_in_personas: [alg-7-linear-eq-1var, alg-7-expand-brackets, num-7-add-sub-integers, geo-7-perimeter-area-polygons, alg-9-quadratic-equation, geo-8-triangle-similarity]
+  excluded_from_demo: [num-8-frequency-data, num-8-central-tendency, num-8-probability-basic, num-8-probability-two-stage, alg-8-algebraic-fractions-simplify, alg-8-fractional-equations, alg-8-zero-product, geo-8-cylinder, num-7-roots-intro]
+  excluded_reason: "statistics/probability: domain decision P1 open and no chart artifact template; MoE-only algebra: conflicts C3/C4 and heavy RTL fraction rendering; cylinder: needs a 3D artifact not in the five templates; grade 7 roots: covered by the num-8-roots diagnostic."
+
+grade8_decisions:   # differences needing a PRD decision; proposals are NOT adopted silently
+  - {id: P1, topic: domains, proposal: "Keep three domains; model statistics/probability as strand statistics-probability inside numbers-operations (MoE structure). Alternative: add a fourth domain 'uncertainty' (spec). Adopting the alternative changes the domain enum in skill-map, glossary and loader validation (AC-11.3).", recommendation: "keep three + strand"}
+  - {id: P2, topic: tracks, proposal: "Keep keys basic/standard/advanced; show Hebrew aliases from the spec only as unverified display hints; OQ-12 stays open.", recommendation: "as proposed"}
+  - {id: P3, topic: scope limits, proposal: "Adopt the spec section 5 guardrails except where MoE differs (C2, C3, C4); keep MoE-only algebra skills in the map but outside the demo subset.", recommendation: "as proposed"}
+  - {id: P4, topic: demo subset, proposal: "The 8 grade 8 skills in grade8_demo_subset_proposal.", recommendation: "as proposed"}
+  - {id: P5, topic: retired skills and IDs, proposal: "Retire num-8-powers-rules, geo-8-circle-basics and geo-9-triangle-similarity per MoE; persona P09 re-pointed to geo-8-triangle-similarity as a grade-9 revisit.", recommendation: "as proposed; PRD counts (43 skills, 4 anchors) change"}
+  - {id: G5, topic: absolute value and inequality deepening, proposal: "MoE round 3 lists it (inside the 18 h algebra topic); no spec content; not split into a skill in v0.3. Decide whether to add alg-8-abs-value-inequalities in v0.4.", recommendation: "defer"}
+
+skills:
+  # ===================== GRADE 7 - NUMBERS AND OPERATIONS =====================
+  - id: num-7-negative-numbers
+    domain: numbers-operations
+    grades: [7]
+    he: מספרים שליליים וציר המספרים
+    en: negative numbers and the number line
+    prerequisites: [g6-whole-number-ops]
+    tracks: {basic: "number line, comparing, temperature/debt contexts", standard: "plus ordering and placing on a line", advanced: "plus abstract reasoning about sign"}
+    misconceptions: [MC-neg-bigger-is-greater, MC-minus-means-subtract-only]
+    artifact_templates: [number-line, quick-quiz]
+    source: unverified
+  - id: num-7-abs-value
+    domain: numbers-operations
+    grades: [7, 8]
+    he: ערך מוחלט
+    en: absolute value (as distance from zero)
+    prerequisites: [num-7-negative-numbers]
+    tracks: {basic: "distance from zero on a line", standard: "simple expressions", advanced: "equations with absolute value (likely later)"}
+    misconceptions: [MC-abs-just-drop-sign]
+    artifact_templates: [number-line]
+    source: unverified
+  - id: num-7-add-sub-integers
+    domain: numbers-operations
+    grades: [7]
+    he: חיבור וחיסור מספרים שלמים (חיוביים ושליליים)
+    en: adding and subtracting signed integers
+    prerequisites: [num-7-negative-numbers]
+    tracks: {basic: "number-line models", standard: "rules plus fluency", advanced: "multi-term expressions"}
+    misconceptions: [MC-double-negative-add, MC-minus-means-subtract-only]
+    artifact_templates: [number-line, quick-quiz]
+    source: unverified
+  - id: num-7-mul-div-integers
+    domain: numbers-operations
+    grades: [7]
+    he: כפל וחילוק מספרים שלמים
+    en: multiplying and dividing signed integers
+    prerequisites: [num-7-add-sub-integers]
+    tracks: {basic: "sign rules with patterns", standard: "fluency", advanced: "justify sign rules"}
+    misconceptions: [MC-neg-times-neg-neg]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: num-7-order-of-operations
+    domain: numbers-operations
+    grades: [7, 8]
+    he: סדר פעולות חשבון
+    en: order of operations
+    prerequisites: [num-7-mul-div-integers]
+    tracks: {basic: "no nesting", standard: "parentheses and signed numbers", advanced: "nested, with powers"}
+    misconceptions: [MC-left-to-right-only]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: num-7-rational-fractions
+    domain: numbers-operations
+    grades: [7]
+    he: שברים ומספרים מעורבים - פעולות
+    en: fractions and mixed numbers - operations
+    prerequisites: [g6-fraction-basics]
+    tracks: {basic: "same-denominator then unlike", standard: "all four operations", advanced: "complex fractions"}
+    misconceptions: [MC-add-numerators-and-denominators]
+    artifact_templates: [number-line, quick-quiz]
+    source: unverified
+  - id: num-7-decimals-fractions-conversion
+    domain: numbers-operations
+    grades: [7]
+    he: מעבר בין שבר עשרוני לשבר פשוט
+    en: converting between decimals and fractions
+    prerequisites: [num-7-rational-fractions, g6-decimals-basics]
+    tracks: {basic: "common cases (1/2, 1/4, 1/5)", standard: "general", advanced: "repeating decimals (likely later; unverified)"}
+    misconceptions: []
+    artifact_templates: [number-line]
+    source: unverified
+  - id: num-7-ratio-proportion
+    domain: numbers-operations
+    grades: [7, 8]
+    he: יחס ופרופורציה
+    en: ratio and proportion
+    prerequisites: [num-7-rational-fractions]
+    tracks: {basic: "simple ratios", standard: "proportion word problems", advanced: "multi-part ratios"}
+    misconceptions: [MC-additive-instead-of-multiplicative]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: num-7-percent
+    domain: numbers-operations
+    grades: [7, 8]
+    he: אחוזים
+    en: percent
+    prerequisites: [num-7-ratio-proportion, num-7-decimals-fractions-conversion]
+    tracks: {basic: "percent of a quantity", standard: "increase/decrease, find whole", advanced: "successive percent changes"}
+    misconceptions: [MC-percent-up-down-symmetric]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: num-7-powers-intro
+    domain: numbers-operations
+    grades: [7, 8]
+    he: חזקות - מבוא
+    en: powers (introduction, natural exponents)
+    prerequisites: [num-7-mul-div-integers]
+    tracks: {basic: "repeated multiplication", standard: "with negative bases", advanced: "power rules (may be grade 8; unverified)"}
+    misconceptions: [MC-power-is-multiply-by-exponent]
+    artifact_templates: [quick-quiz]
+    source: unverified
+
+  # ===================== GRADE 7 - ALGEBRA =====================
+  - id: alg-7-variable-expression
+    domain: algebra
+    grades: [7]
+    he: משתנה וביטוי אלגברי
+    en: variable and algebraic expression
+    prerequisites: [num-7-order-of-operations]
+    tracks: {basic: "words to expressions, simple", standard: "substitution", advanced: "modelling from context"}
+    misconceptions: [MC-variable-is-a-label, MC-juxtaposition-is-concatenation]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: alg-7-collect-like-terms
+    domain: algebra
+    grades: [7]
+    he: כינוס איברים דומים
+    en: collecting like terms
+    prerequisites: [alg-7-variable-expression, num-7-add-sub-integers]
+    tracks: {basic: "one variable, positive coefficients", standard: "signed coefficients", advanced: "two variables"}
+    misconceptions: [MC-combine-unlike-terms]
+    artifact_templates: [equation-balancer, quick-quiz]
+    source: unverified
+  - id: alg-7-expand-brackets
+    domain: algebra
+    grades: [7, 8]
+    he: פתיחת סוגריים
+    en: expanding brackets (distributive law)
+    prerequisites: [alg-7-collect-like-terms, num-7-mul-div-integers]
+    tracks: {basic: "number times bracket", standard: "with signs", advanced: "binomial products (likely grade 8)"}
+    misconceptions: [MC-distribute-first-term-only, MC-minus-before-bracket-ignored]
+    artifact_templates: [quick-quiz]
+    source: unverified
+  - id: alg-7-linear-eq-1var
+    domain: algebra
+    grades: [7, 8]
+    he: משוואה לינארית עם נעלם אחד
+    en: linear equation in one unknown
+    prerequisites: [alg-7-collect-like-terms, alg-7-expand-brackets]
+    tracks: {basic: "one-step and two-step", standard: "unknown on both sides, brackets", advanced: "fractional coefficients"}
+    misconceptions: [MC-equals-means-compute, MC-operate-one-side-only, MC-move-term-sign-unchanged]
+    artifact_templates: [equation-balancer, quick-quiz]
+    source: unverified
+  - id: alg-7-word-problems
+    domain: algebra
+    grades: [7, 8]
+    he: בעיות מילוליות הפותרות באמצעות משוואה
+    en: word problems solved by equations
+    prerequisites: [alg-7-linear-eq-1var]
+    tracks: {basic: "one-step contexts", standard: "two-step contexts", advanced: "multi-quantity"}
+    misconceptions: [MC-unknown-misassigned]
+    artifact_templates: [equation-balancer]
+    source: unverified
+  - id: alg-7-number-patterns
+    domain: algebra
+    grades: [7]
+    he: סדרות חשבוניות ודפוסים (חוקיות)
+    en: number patterns and rules
+    prerequisites: [alg-7-variable-expression]
+    tracks: {basic: "continue the pattern", standard: "nth-term rule", advanced: "prove pattern rule"}
+    misconceptions: [MC-pattern-by-difference-only]
+    artifact_templates: [function-grapher, quick-quiz]
+    source: unverified
+  - id: alg-7-coordinate-plane
+    domain: algebra
+    grades: [7]
+    he: מערכת צירים ונקודות
+    en: coordinate plane and points
+    prerequisites: [num-7-negative-numbers]
+    tracks: {basic: "plot first quadrant", standard: "four quadrants", advanced: "shapes on the plane"}
+    misconceptions: [MC-swap-x-y]
+    artifact_templates: [function-grapher, number-line]
+    source: unverified
+  - id: alg-7-proportional-relation
+    domain: algebra
+    grades: [7, 8]
+    he: קשר ישר (פרופורציה ישרה) בטבלה, בגרף ובנוסחה
+    en: direct proportion in table, graph, formula
+    prerequisites: [num-7-ratio-proportion, alg-7-coordinate-plane]
+    tracks: {basic: "table and graph", standard: "formula y = kx", advanced: "compare relations"}
+    misconceptions: [MC-linear-always-through-origin]
+    artifact_templates: [function-grapher]
+    source: unverified
+
+  # ===================== GRADE 7 - GEOMETRY =====================
+  - id: geo-7-angles-basic
+    domain: geometry
+    grades: [7]
+    he: זוויות - סוגים וצמדים
+    en: angles - types and pairs (adjacent, vertical, supplementary)
+    prerequisites: [g6-geometry-basics]
+    tracks: {basic: "identify and measure", standard: "compute with pairs", advanced: "reason with algebraic angles"}
+    misconceptions: [MC-vertical-angles-supplementary]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-7-parallel-lines-angles
+    domain: geometry
+    grades: [7, 8]
+    he: זוויות בין ישרים מקבילים
+    en: angles formed by parallel lines and a transversal
+    prerequisites: [geo-7-angles-basic]
+    tracks: {basic: "corresponding and alternate", standard: "find missing angles", advanced: "prove parallelism"}
+    misconceptions: [MC-alternate-corresponding-confused]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-7-triangle-angle-sum
+    domain: geometry
+    grades: [7]
+    he: סכום זוויות במשולש וזווית חיצונית
+    en: triangle angle sum and exterior angle
+    prerequisites: [geo-7-angles-basic]
+    tracks: {basic: "angle sum 180", standard: "exterior angle", advanced: "multi-step proofs"}
+    misconceptions: [MC-exterior-angle-equals-adjacent]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-7-triangle-types
+    domain: geometry
+    grades: [7]
+    he: סוגי משולשים ותכונותיהם (שווה שוקיים, שווה צלעות)
+    en: triangle types and properties (isosceles, equilateral)
+    prerequisites: [geo-7-triangle-angle-sum]
+    tracks: {basic: "classify", standard: "use isosceles base angles", advanced: "short proofs"}
+    misconceptions: [MC-isosceles-wrong-equal-angles]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-7-angle-bisector
+    domain: geometry
+    grades: [7, 8]
+    he: חוצה זווית
+    en: angle bisector
+    prerequisites: [geo-7-angles-basic]
+    tracks: {basic: "construct and measure", standard: "compute", advanced: "properties in triangles"}
+    misconceptions: [MC-bisector-equals-median]
+    artifact_templates: [geometry-construction]
+    source: unverified
+  - id: geo-7-perimeter-area-polygons
+    domain: geometry
+    grades: [7]
+    he: היקף ושטח של מצולעים (מלבן, משולש, מקבילית, טרפז)
+    en: perimeter and area of polygons (rectangle, triangle, parallelogram, trapezoid)
+    prerequisites: [g6-geometry-basics, alg-7-variable-expression]
+    tracks: {basic: "rectangle and triangle", standard: "all four with formulas", advanced: "composite shapes, algebraic sides"}
+    misconceptions: [MC-height-is-slanted-side, MC-area-perimeter-confused]
+    artifact_templates: [geometry-construction, quick-quiz]
+    source: unverified
+  - id: geo-7-quadrilaterals
+    domain: geometry
+    grades: [7, 8]
+    he: מרובעים ותכונותיהם
+    en: quadrilaterals and their properties
+    prerequisites: [geo-7-parallel-lines-angles, geo-7-triangle-angle-sum]
+    tracks: {basic: "classify", standard: "use properties to find values", advanced: "prove properties"}
+    misconceptions: [MC-square-not-rectangle]
+    artifact_templates: [geometry-construction]
+    source: unverified
+
+
+  # ===================== GRADE 7 - ADDITIONS IN v0.3 (from the MoE grade 8 check) =====================
+  - id: num-7-roots-intro
+    domain: numbers-operations
+    grades: [7]
+    he: שורש ריבועי - מבוא (תוצאה שלמה)
+    en: square roots - introduction (integer results only)
+    prerequisites: [num-7-powers-intro]
+    tracks: {basic: "perfect squares up to 100 and their roots", standard: "roots of perfect squares, root as the inverse of squaring", advanced: "place a root of a perfect square in an expression"}
+    misconceptions: [MC-root-of-sum-is-sum-of-roots]
+    artifact_templates: [number-line, quick-quiz]
+    scope: later
+    source: "MoE math_7_9.pdf grade 7, numerical domain 1 'פעולות החשבון וחוקיהן, חזקות ושורשים ריבועיים' (10 h); grade 8 roots chapter states grade 7 students compute roots only when the result is an integer; text extraction, teacher to confirm"
+    note: "OQ-13 option (a), drafted for the PRD decision; not in the demo subset"
+  - id: geo-7-circle-basics
+    domain: geometry
+    grades: [7]
+    he: מעגל - היקף ושטח עיגול
+    en: circle - circumference and area of a disk
+    prerequisites: [geo-7-perimeter-area-polygons]
+    tracks: {basic: "formulas with given radius", standard: "composite shapes, diameter given", advanced: "algebraic and exact (in terms of pi) answers"}
+    misconceptions: [MC-diameter-radius-confused]
+    artifact_templates: [geometry-construction, quick-quiz]
+    conflict: [C8]
+    source: "MoE math_7_9.pdf grade 7, geometric domain 'היקף מעגל ושטח עיגול'; text extraction, teacher to confirm (replaces geo-8-circle-basics)"
+
+  # ===================== GRADE 8 - NUMERICAL DOMAIN =====================
+  - id: num-8-ratio-division
+    domain: numbers-operations
+    grades: [8]
+    he: חלוקה ביחס נתון
+    en: division in a given ratio
+    prerequisites: [num-7-ratio-proportion]
+    tracks: {basic: "two parts with a unit-part diagram", standard: "two and three parts, unit-part and fraction methods", advanced: "ratio given with an additional condition (difference, one part known)"}
+    misconceptions: [MC-ratio-divide-by-one-part, MC-additive-instead-of-multiplicative]
+    artifact_templates: [quick-quiz]
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 1 numerical 1 'יחס, פרופורציה, קנה מידה' (20 h, with algebraic uses); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 1.1"]
+  - id: num-8-proportion
+    domain: numbers-operations
+    grades: [8]
+    he: פרופורציה ושוויון יחסים
+    en: proportion (equality of ratios)
+    prerequisites: [num-7-ratio-proportion, alg-7-linear-eq-1var]
+    tracks: {basic: "complete a table of equal ratios", standard: "cross-multiplication and missing term, direct proportion word problems", advanced: "proportion inside percent and similarity contexts"}
+    misconceptions: [MC-additive-instead-of-multiplicative]
+    artifact_templates: [quick-quiz]
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 1 numerical 1 (equality of ratios used in similarity, percent, slope); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 1.1"]
+  - id: num-8-scale
+    domain: numbers-operations
+    grades: [8]
+    he: קנה מידה
+    en: scale (maps and drawings)
+    prerequisites: [num-8-proportion]
+    tracks: {basic: "one conversion with equal units", standard: "unit conversion cm to km, drawing and real distance", advanced: "area under scale (ties to similarity)"}
+    misconceptions: [MC-scale-units-not-converted]
+    artifact_templates: [quick-quiz]
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 1 numerical 1 (scale; one of the three emphasized topics 'ratio and scale'); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 1.1"]
+  - id: num-8-percent-applications
+    domain: numbers-operations
+    grades: [8]
+    he: אחוזים - יישומים (הנחה, ריבית, שינוי באחוזים)
+    en: percent applications (discount, interest, percent change)
+    prerequisites: [num-7-percent]
+    tracks: {basic: "single change", standard: "successive changes via multiplication factor (1.25 for +25%)", advanced: "mixtures and concentrations (MoE: for advanced); compound interest (unverified placement)"}
+    misconceptions: [MC-percent-up-down-symmetric]
+    artifact_templates: [quick-quiz]
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 2 numerical 2 'אחוזים, סטטיסטיקה והסתברות' (30 h, percent part: multiplicative view, successive changes commute, proportion of four quantities); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 1.2"]
+  - id: num-8-percent-reverse-change
+    domain: numbers-operations
+    grades: [8]
+    he: מציאת הכמות המקורית לפני התייקרות או הוזלה
+    en: finding the original quantity before a percent change
+    prerequisites: [num-8-percent-applications, alg-7-linear-eq-1var]
+    tracks: {basic: "one discount with a table or bar model", standard: "solve a factor equation (0.8x = 120), VAT", advanced: "reverse two successive changes"}
+    misconceptions: [MC-percent-reverse-add-to-reduced, MC-percent-up-down-symmetric]
+    artifact_templates: [quick-quiz, equation-balancer]
+    scope: core
+    source: "grade8-spec 1.2"
+    note: "MoE percent chapter mentions word problems combining percent with algebra; a separate reverse-change skill is the designer's split"
+  - id: num-8-frequency-data
+    domain: numbers-operations
+    strand: statistics-probability
+    grades: [8]
+    he: ארגון נתונים, שכיחות ושכיחות יחסית
+    en: organizing data, frequency and relative frequency
+    prerequisites: [num-7-percent, num-7-rational-fractions]
+    tracks: {basic: "read a frequency table and bar chart", standard: "relative frequency as fraction, decimal and percent; pie chart angles", advanced: "design a classification (disjoint and exhaustive groups)"}
+    misconceptions: []
+    artifact_templates: [quick-quiz]
+    scope: later
+    conflict: [C1]
+    source: "MoE math_7_9.pdf grade 8 round 2 numerical 2, statistics (data organization, frequency and relative frequency, charts incl. pictogram and points on axes); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 4.1"]
+  - id: num-8-central-tendency
+    domain: numbers-operations
+    strand: statistics-probability
+    grades: [8]
+    he: מדדי מרכז ופיזור - שכיח, חציון, ממוצע, טווח
+    en: measures of center and spread - mode, median, mean, range
+    prerequisites: [num-8-frequency-data]
+    tracks: {basic: "mode and range from a short list; median of odd N", standard: "median for even N, mean, missing data point given the mean", advanced: "effect of adding a constant or scaling on the measures; weighted mean from a frequency table (spec)"}
+    misconceptions: [MC-median-without-sorting, MC-mean-of-categories-unweighted]
+    artifact_templates: [quick-quiz]
+    scope: later
+    conflict: [C1, C9]
+    source: "MoE math_7_9.pdf grade 8 round 2 numerical 2, statistics ('מדדי מרכז: שכיח, חציון, ממוצע'; range of data); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 4.1"]
+  - id: num-8-probability-basic
+    domain: numbers-operations
+    strand: statistics-probability
+    grades: [8]
+    he: הסתברות - מושגי יסוד
+    en: probability - basic concepts
+    prerequisites: [num-8-frequency-data, num-7-rational-fractions]
+    tracks: {basic: "certain, impossible, equally likely, probability as a fraction", standard: "complementary event (sum is 1), n equally likely outcomes, estimate by relative frequency", advanced: "sample space of two dice (sums)"}
+    misconceptions: [MC-probability-part-to-part]
+    artifact_templates: [quick-quiz]
+    scope: later
+    conflict: [C1]
+    source: "MoE math_7_9.pdf grade 8 round 2 numerical 2, probability (introduction; certain=1, impossible=0, complement, equal likelihood, estimate by relative frequency); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 4.2"]
+  - id: num-8-probability-two-stage
+    domain: numbers-operations
+    strand: statistics-probability
+    grades: [8]
+    he: הסתברות - ניסוי דו-שלבי (טבלת מרחב מדגם, דיאגרמת עץ)
+    en: probability - two-stage experiments (sample space table, tree diagram)
+    prerequisites: [num-8-probability-basic]
+    tracks: {basic: "list outcomes of two coin tosses", standard: "sample space table for two dice, with and without replacement", advanced: "tree diagram, dependent stages"}
+    misconceptions: []
+    artifact_templates: [quick-quiz]
+    scope: spec_only
+    conflict: [C9]
+    source: "grade8-spec 4.2"
+    note: "Tree diagrams and without-replacement stages were not found in the extracted MoE grade 8 text (only 'sum of two dice' examples were); keep outside any MVP list until a teacher confirms"
+  - id: num-8-roots
+    domain: numbers-operations
+    grades: [8]
+    he: שורש ריבועי
+    en: square roots
+    prerequisites: [num-7-powers-intro, num-7-roots-intro]
+    tracks: {basic: "perfect squares, estimate between integers", standard: "non-integer roots, rational vs irrational numbers, estimate (MoE: at least to the nearest whole)", advanced: "simplify, operations, irrationality of sqrt 2 (MoE: advanced classes; further items unverified); product and quotient rules (spec)"}
+    misconceptions: [MC-root-of-sum-is-sum-of-roots, MC-root-gives-plus-minus]
+    artifact_templates: [number-line, quick-quiz]
+    scope: core
+    conflict: [C7]
+    source: "MoE math_7_9.pdf, grade 8, numbers 3 'שורש ריבועי ומספר אי-רציונאלי' (4 h): teach before or during Pythagoras; integer roots introduced in grade 7 (numbers 1). Grade header located by text extraction; teacher to confirm"
+    also_supported_by: ["grade8-spec 1.3"]
+    note: "v0.3: prerequisite changed from num-8-powers-rules (retired) to num-7-powers-intro and num-7-roots-intro (the latter added for OQ-13; the demo may treat it as covered by the num-8-roots diagnostic). The spec's memorization target (squares to 15^2, up to 20^2) is a spec item, not found in MoE."
+
+  # ===================== GRADE 8 - ALGEBRA =====================
+  - id: alg-8-linear-function
+    domain: algebra
+    grades: [8]
+    he: פונקציה קווית - שיפוע וחיתוך עם הצירים
+    en: linear function - slope and intercepts
+    prerequisites: [alg-7-proportional-relation, alg-7-linear-eq-1var]
+    tracks: {basic: "read slope and intercept from a graph or a context table", standard: "y = mx + b, meaning of m (constant rate of change) and b, increasing/decreasing/constant", advanced: "parameter questions (spec); perpendicular lines may be grade 9 (unverified)"}
+    misconceptions: [MC-slope-is-run-over-rise, MC-intercept-is-slope, MC-linear-always-through-origin]
+    artifact_templates: [function-grapher]
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 1 algebra 1 'פונקציה קווית, אי-שוויון' (20 h): uniform rate of change, graph is a line, form y = mx + b; text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 2.1"]
+  - id: alg-8-linear-function-analysis
+    domain: algebra
+    grades: [8]
+    he: חקירת פונקציה קווית - נקודות חיתוך ותחומי חיוביות ושליליות
+    en: analysing a linear function - intercepts and where it is positive or negative
+    prerequisites: [alg-8-linear-function, alg-8-inequality-1var]
+    tracks: {basic: "read the zero and sign from a graph", standard: "compute the zero (x = -b/m); positive/negative intervals of x", advanced: "full investigation with a parameter; area formed with the axes plus Pythagoras (spec high-order)"}
+    misconceptions: [MC-positivity-domain-in-y]
+    artifact_templates: [function-grapher, number-line]
+    scope: core
+    source: "grade8-spec 2.1"
+    note: "MoE round 1 links linear inequality with the graph of a linear function; the explicit positivity/negativity domain wording is spec only"
+  - id: alg-8-line-equation
+    domain: algebra
+    grades: [8]
+    he: מציאת משוואת ישר
+    en: finding the equation of a line
+    prerequisites: [alg-8-linear-function]
+    tracks: {basic: "from a graph with clear lattice points", standard: "from slope and a point; from two points (m = (y2 - y1)/(x2 - x1))", advanced: "line through a point parallel to a given line"}
+    misconceptions: [MC-slope-is-run-over-rise, MC-swap-x-y]
+    artifact_templates: [function-grapher]
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 1 algebra 1 (slope as rate of change, equation from data); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 2.1"]
+  - id: alg-8-lines-relative-position
+    domain: algebra
+    grades: [8]
+    he: מצב הדדי של שני ישרים
+    en: relative position of two lines (parallel, intersecting, coinciding)
+    prerequisites: [alg-8-line-equation]
+    tracks: {basic: "compare two graphs", standard: "compare slopes and intercepts of two equations", advanced: "condition on a parameter for parallel lines"}
+    misconceptions: []
+    artifact_templates: [function-grapher]
+    scope: core
+    source: "grade8-spec 2.1"
+    note: "MoE round 3 matches graphs with systems (parallel, coinciding); a stand-alone wording is spec"
+  - id: alg-8-linear-applications
+    domain: algebra
+    grades: [8]
+    he: פונקציה קווית בהקשרים - תוכניות תשלום, גרפי מרחק-זמן
+    en: linear functions in contexts (pricing plans, distance-time graphs)
+    prerequisites: [alg-8-line-equation]
+    tracks: {basic: "read a plan graph", standard: "write the formula and compare two plans", advanced: "piecewise graphs"}
+    misconceptions: [MC-intercept-is-slope]
+    artifact_templates: [function-grapher, quick-quiz]
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 2 numerical 2 example (two mobile plans as linear functions) and round 1 algebra; text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 2.1"]
+  - id: alg-8-inequality-1var
+    domain: algebra
+    grades: [8]
+    he: אי-שוויון לינארי עם נעלם אחד
+    en: linear inequality in one unknown
+    prerequisites: [alg-7-linear-eq-1var, num-7-negative-numbers]
+    tracks: {basic: "one-step on number line", standard: "multi-step with sign reversal for a negative factor, open/closed circle", advanced: "compound; sign flip reasoning; link to positivity of a linear function"}
+    misconceptions: [MC-no-flip-on-negative-multiply]
+    artifact_templates: [number-line]   # v0.5: equation-balancer removed (human answer OQ-31 option a, ADR-0007 Amendment 2); inequality mode with a sign-flip step is a Next item
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 1 algebra 1 'פונקציה קווית, אי-שוויון' (20 h, shared with the linear function); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 2.2"]
+  - id: alg-8-linear-eq-deepening
+    domain: algebra
+    grades: [8]
+    he: משוואות ממעלה ראשונה - העמקה (סוגריים, מכנים מספריים, מספר פתרונות)
+    en: first-degree equations - deepening (brackets, numeric denominators, number of solutions)
+    prerequisites: [alg-7-linear-eq-1var, alg-7-expand-brackets, num-7-rational-fractions]
+    tracks: {basic: "brackets, simple fraction coefficient", standard: "numeric denominators; no solution and infinitely many solutions", advanced: "two functions equal (find x); fractional equations with a parameter"}
+    misconceptions: [MC-neg-fraction-numerator-sign, MC-minus-before-bracket-ignored, MC-move-term-sign-unchanged]
+    artifact_templates: [equation-balancer, quick-quiz]
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 2 algebra 2 'פתרון משוואות ממעלה ראשונה (העמקה)... וטכניקה אלגברית' (20 h): equations with no solution or infinitely many; two functions equal; text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 2.2"]
+  - id: alg-8-factoring-expansion-identities
+    domain: algebra
+    grades: [8, 9]
+    he: פתיחת סוגריים מורחבת והוצאת גורם משותף (בסיסי)
+    en: extended distributive law (a+b)(c+d) and taking out a common factor
+    prerequisites: [alg-7-expand-brackets]
+    tracks: {basic: "common factor of two terms", standard: "(a+b)(c+d), common factor in a polynomial, area model", advanced: "difference of squares, perfect squares, grouping (not found in the extracted MoE grade 8 text; unverified, may be grade 9)"}
+    misconceptions: [MC-square-of-sum-distributes]
+    artifact_templates: [quick-quiz]
+    scope: moe_only
+    source: "MoE math_7_9.pdf grade 8 round 2 algebra 2 technique: (a+b)(c+d) = ac+bc+ad+bd via rectangle areas; taking out a common factor in a polynomial; text extraction, teacher to confirm"
+    note: "v0.3: ID kept (v0.2 name 'special products and basic factoring'); he/en narrowed to what MoE grade 8 lists. The spec has no matching topic."
+  - id: alg-8-algebraic-fractions-simplify
+    domain: algebra
+    grades: [8]
+    he: שברים אלגבריים - תחום הצבה וצמצום בגורם משותף
+    en: algebraic fractions - substitution domain and simplifying by a common factor
+    prerequisites: [alg-8-factoring-expansion-identities, num-7-rational-fractions]
+    tracks: {basic: "find where a denominator is zero", standard: "simplify by a common factor, state the domain", advanced: "explain why the simplified expression differs at excluded values"}
+    misconceptions: [MC-cancel-terms-not-factors]
+    artifact_templates: [quick-quiz]
+    scope: moe_only
+    conflict: [C3]
+    source: "MoE math_7_9.pdf grade 8 round 2 algebra 2 technique: simplify algebraic fractions by taking out a common factor; find the substitution domain; text extraction, teacher to confirm"
+    note: "Spec section 5 forbids a variable in the denominator; MoE wins. Outside the demo subset."
+  - id: alg-8-fractional-equations
+    domain: algebra
+    grades: [8]
+    he: משוואות עם שברים אלגבריים הניתנות להבאה לצורה ליניארית
+    en: equations with algebraic fractions reducible to a linear equation
+    prerequisites: [alg-8-algebraic-fractions-simplify, alg-8-linear-eq-deepening]
+    tracks: {basic: "not expected", standard: "multiply by the common denominator, check the domain", advanced: "word problems (rate, work)"}
+    misconceptions: [MC-cancel-terms-not-factors]
+    artifact_templates: [equation-balancer, quick-quiz]
+    scope: moe_only
+    conflict: [C3]
+    source: "MoE math_7_9.pdf grade 8 round 2 algebra 2 (equations with algebraic fractions, check solutions are in the substitution domain; avoid cases that give quadratic terms); text extraction, teacher to confirm"
+  - id: alg-8-zero-product
+    domain: algebra
+    grades: [8]
+    he: כלל המכפלה האפס ומשוואות מהצורה ax^2 + bx = 0
+    en: zero-product property and equations of the form ax^2 + bx = 0
+    prerequisites: [alg-8-factoring-expansion-identities]
+    tracks: {basic: "not expected", standard: "x(x + k) = 0", advanced: "factor first, then solve"}
+    misconceptions: [MC-zero-product-misapplied]
+    artifact_templates: [equation-balancer]
+    scope: later
+    conflict: [C4]
+    source: "MoE math_7_9.pdf grade 8 round 2 algebra 2 technique (product is zero iff a factor is zero; ax^2 + bx = 0); wording of the accompanying parenthetical is ambiguous in the extraction; teacher to confirm"
+  - id: alg-8-system-linear-eq
+    domain: algebra
+    grades: [8, 9]
+    he: מערכת של שתי משוואות לינאריות
+    en: system of two linear equations
+    prerequisites: [alg-8-line-equation, alg-8-linear-eq-deepening]
+    tracks: {basic: "graphical solution", standard: "substitution or elimination; classify unique/none/infinite", advanced: "special cases and parameters"}
+    misconceptions: [MC-solve-for-one-variable-only, MC-ordered-pair-reversed]
+    artifact_templates: [function-grapher, equation-balancer]
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 3 algebra 1 'מערכת משוואות של שתי משוואות מהמעלה הראשונה... ערך מוחלט ואי-שוויונות - העמקה' (18 h); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 2.3"]
+    note: "v0.3: prerequisite changed from alg-8-linear-function to alg-8-line-equation and alg-8-linear-eq-deepening. grade 9 revisit unverified."
+  - id: alg-8-system-word-problems
+    domain: algebra
+    grades: [8]
+    he: בעיות מילוליות הפותרות באמצעות מערכת משוואות
+    en: word problems solved by a system of two equations
+    prerequisites: [alg-8-system-linear-eq, alg-7-word-problems]
+    tracks: {basic: "two prices from a table", standard: "pricing, mixtures, digits, perimeters", advanced: "multi-condition problems"}
+    misconceptions: [MC-unknown-misassigned]
+    artifact_templates: [equation-balancer, quick-quiz]
+    scope: core
+    source: "MoE math_7_9.pdf grade 8 round 3 algebra 1 (suitable word problems); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 2.3"]
+
+  # ===================== GRADE 8 - GEOMETRY =====================
+  - id: geo-8-triangle-congruence
+    domain: geometry
+    grades: [8]
+    he: חפיפת משולשים
+    en: triangle congruence
+    prerequisites: [geo-7-triangle-types, geo-7-parallel-lines-angles]
+    tracks: {basic: "identify congruent pairs by constructing the triangle from the given data", standard: "use SAS, ASA, SSS; list corresponding sides and angles in order of vertices", advanced: "short written reasoning chains (pre-deductive, no formal proof format)"}
+    misconceptions: [MC-ssa-is-congruence, MC-aaa-is-congruence, MC-vertex-correspondence-mismatch]
+    artifact_templates: [geometry-construction]
+    scope: core
+    conflict: [C2]
+    source: "MoE math_7_9.pdf grade 8 round 1 geometric 1 'משולשים חופפים, תיכון ומשולש שווה שוקיים (קדם דדוקטיבי)' (14 h): three congruence criteria justified with concrete means, no formal proofs; text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 3.1"]
+    note: "Spec's claim/justification proof format and its grading rubric are not used (C2). RHS (hypotenuse-leg) congruence is added in the Pythagoras chapter."
+  - id: geo-8-isosceles-special-segments
+    domain: geometry
+    grades: [8]
+    he: משולש שווה שוקיים, תיכון, גובה וחוצה זווית
+    en: isosceles triangle with median, altitude and angle bisector
+    prerequisites: [geo-8-triangle-congruence, geo-7-angle-bisector]
+    tracks: {basic: "draw the three segments and compare", standard: "in an isosceles triangle the apex bisector, base median and altitude coincide; use to compute angles", advanced: "converse statements, short reasoning"}
+    misconceptions: [MC-bisector-equals-median, MC-isosceles-wrong-equal-angles]
+    artifact_templates: [geometry-construction]
+    scope: core
+    conflict: [C2]
+    source: "MoE math_7_9.pdf grade 8 round 1 geometric 1 (median and isosceles triangle, pre-deductive); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 3.2"]
+  - id: geo-8-triangle-similarity
+    domain: geometry
+    grades: [8, 9]
+    he: דמיון משולשים
+    en: triangle similarity
+    prerequisites: [geo-8-triangle-congruence, num-8-proportion, num-8-scale]
+    tracks: {basic: "scale factor, enlarge a figure", standard: "equal angles imply similar (AA), find a missing side by proportion, area ratio is k^2 (observed, not proved)", advanced: "SAS and SSS similarity (spec only); nested triangles with a parallel line; combine with grade 7 facts"}
+    misconceptions: [MC-similar-means-congruent, MC-area-scales-linearly, MC-similarity-part-to-part-ratio, MC-vertex-correspondence-mismatch]
+    artifact_templates: [geometry-construction]
+    scope: core
+    conflict: [C5]
+    source: "MoE math_7_9.pdf grade 8 round 2 geometric 2 'דמיון משולשים, דמיון מצולעים' (12 h): similarity moved earlier to grade 8; text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 3.4"]
+    note: "Replaces geo-9-triangle-similarity (retired). Grade 9 revisit is a persona-level spiral (P09), not an MoE statement. Thales is not part of grade 8 (spec: grade 9; not found in the extracted MoE text)."
+  - id: geo-8-pythagoras
+    domain: geometry
+    grades: [8]
+    he: משפט פיתגורס
+    en: Pythagorean theorem
+    prerequisites: [geo-7-perimeter-area-polygons, num-7-powers-intro, num-8-roots]
+    tracks: {basic: "find hypotenuse", standard: "find leg, word problems, cuboid face diagonal vs space diagonal", advanced: "converse (spec only), RHS congruence, 3D (MoE: plane and space, 12 h incl. cylinder)"}
+    misconceptions: [MC-pythagoras-on-any-triangle, MC-add-sides-not-squares, MC-pythagoras-leg-hypotenuse-swapped]
+    artifact_templates: [geometry-construction]
+    scope: core
+    conflict: [C9]
+    source: "MoE math_7_9.pdf, grade 8, geometry 3 'משפט פיתגורס במישור ובמרחב, גליל' (12 h); grade header by text extraction; track notes unverified"
+    also_supported_by: ["grade8-spec 3.3"]
+    note: "v0.3: num-8-powers-rules removed from prerequisites (retired; MoE has no power laws before grade 9); num-8-roots edge from O3 unchanged. Spec examples with isosceles altitude and distance between two points use Pythagoras; the latter needs the coordinate plane (alg-7-coordinate-plane)."
+  - id: geo-8-cylinder
+    domain: geometry
+    grades: [8]
+    he: גליל - פריסה, שטח מעטפת, שטח פנים ונפח
+    en: cylinder - net, lateral area, surface area and volume
+    prerequisites: [geo-7-circle-basics, geo-7-perimeter-area-polygons]
+    tracks: {basic: "volume with given base area and height", standard: "lateral area, total surface area, volume; net", advanced: "inverse problems (find r or h), open-top, effect of changing r or h, Pythagoras in a cylinder"}
+    misconceptions: [MC-diameter-radius-confused, MC-volume-area-units-confused]
+    artifact_templates: [quick-quiz, geometry-construction]
+    scope: later
+    source: "MoE math_7_9.pdf grade 8 round 3 geometric 3 (cylinder, right cylinder only; net, lateral area, surface area, volume; 12 h shared with Pythagoras); text extraction, teacher to confirm"
+    also_supported_by: ["grade8-spec 3.5"]
+    note: "No 3D artifact template among the five; outside the demo subset."
+
+  # ===================== GRADE 9 (coarse; still to split; UNVERIFIED except where stated) =====================
+  - id: num-8-powers-rules          # RETIRED in v0.3 (C7): MoE grade 7 has basic powers only; algebraic power laws are grade 9
+    deprecated: true
+    replaced_by: num-9-powers-rules
+    domain: numbers-operations
+    grades: [8]
+    he: חוקי חזקות
+    en: power rules
+    prerequisites: []        # v0.2 prerequisite num-7-powers-intro removed with the retirement
+    tracks: {}
+    misconceptions: []
+    artifact_templates: []
+    source: unverified
+  - id: geo-8-circle-basics         # RETIRED in v0.3 (C8): MoE grade 7
+    deprecated: true
+    replaced_by: geo-7-circle-basics
+    domain: geometry
+    grades: [8]
+    he: מעגל - היקף ושטח
+    en: circle - circumference and area
+    prerequisites: []
+    tracks: {}
+    misconceptions: []
+    artifact_templates: []
+    source: unverified
+  - id: geo-9-triangle-similarity   # RETIRED in v0.3 (C5): MoE grade 8
+    deprecated: true
+    replaced_by: geo-8-triangle-similarity
+    domain: geometry
+    grades: [9]
+    he: דמיון משולשים
+    en: triangle similarity
+    prerequisites: []
+    tracks: {}
+    misconceptions: []
+    artifact_templates: []
+    source: unverified
+  - id: num-9-roots          # RETIRED in v0.2: grade token was wrong; use num-8-roots. Kept so old references resolve.
+    deprecated: true
+    replaced_by: num-8-roots
+    domain: numbers-operations
+    grades: [9]
+    he: שורש ריבועי
+    en: square roots
+    prerequisites: []
+    tracks: {}
+    misconceptions: []
+    artifact_templates: []
+    source: unverified
+  - id: num-9-powers-rules
+    domain: numbers-operations
+    grades: [9]
+    he: חוקי חזקות
+    en: power rules
+    prerequisites: [num-7-powers-intro]
+    tracks: {basic: "natural exponents", standard: "incl. zero/negative exponents (unverified)", advanced: "mixed bases"}
+    misconceptions: [MC-power-is-multiply-by-exponent, MC-add-bases-when-multiplying]
+    artifact_templates: [quick-quiz]
+    scope: later
+    conflict: [C7]
+    source: "MoE math_7_9.pdf grade 7 numerical 1 ('algebraic laws of powers will be taught in grade 9') and grade 9 algebra table 'חזקות ושורשים' (20 h); text extraction, teacher to confirm; track notes unverified"
+  - id: alg-9-quadratic-equation
+    domain: algebra
+    grades: [9]
+    he: משוואה ריבועית
+    en: quadratic equation
+    prerequisites: [alg-8-factoring-expansion-identities, num-8-roots, alg-8-zero-product]
+    tracks: {basic: "simple forms", standard: "factoring and formula", advanced: "word problems, parameters"}
+    misconceptions: [MC-quadratic-single-root, MC-zero-product-misapplied]
+    artifact_templates: [function-grapher, equation-balancer]
+    source: unverified
+    note: "v0.3: alg-8-zero-product added as prerequisite. Grade 9 not verified."
+  - id: alg-9-quadratic-function
+    domain: algebra
+    grades: [9]
+    he: פונקציה ריבועית (פרבולה)
+    en: quadratic function (parabola)
+    prerequisites: [alg-8-linear-function, alg-9-quadratic-equation]
+    tracks: {basic: "read graph", standard: "vertex, intercepts", advanced: "analysis and parameters (placement unverified)"}
+    misconceptions: [MC-parabola-as-two-lines]
+    artifact_templates: [function-grapher]
+    source: "MoE math_7_9.pdf grade 9 algebra table 'פונקציות ריבועיות' (30 h) lists the topic; detail unverified; text extraction, teacher to confirm"
+  - id: alg-9-algebraic-fractions
+    domain: algebra
+    grades: [9]
+    he: שברים אלגבריים
+    en: algebraic fractions
+    prerequisites: [alg-8-algebraic-fractions-simplify, num-7-rational-fractions]
+    tracks: {basic: "simplify with common factor", standard: "operations", advanced: "equations with fractions"}
+    misconceptions: [MC-cancel-terms-not-factors]
+    artifact_templates: [quick-quiz]
+    source: unverified
+    note: "v0.3: MoE grade 8 already covers simplification and equations (alg-8-algebraic-fractions-simplify, alg-8-fractional-equations); the grade 9 split (operations on algebraic fractions) is unverified."
+  - id: geo-9-circle-angles
+    domain: geometry
+    grades: [9]
+    he: זוויות במעגל
+    en: angles in a circle (central, inscribed)
+    prerequisites: [geo-7-circle-basics, geo-7-triangle-types]
+    tracks: {basic: "central angle", standard: "inscribed angle", advanced: "cyclic quadrilateral (placement unverified)"}
+    misconceptions: [MC-inscribed-equals-central]
+    artifact_templates: [geometry-construction]
+    source: unverified
+    note: "v0.3 MoE check: not found in the extracted grade 9 geometry hour table (kite/isosceles, constructions, parallel lines and trapezoid, parallelogram, rectangle, proof by contradiction, rhombus and square); placement doubtful"
+  - id: geo-9-trigonometry-intro
+    domain: geometry
+    grades: [9]
+    he: טריגונומטריה במשולש ישר זווית
+    en: right-triangle trigonometry
+    prerequisites: [geo-8-pythagoras, geo-8-triangle-similarity]
+    tracks: {basic: "ratios definitions", standard: "find sides/angles", advanced: "applications"}
+    misconceptions: [MC-sin-cos-swapped]
+    artifact_templates: [geometry-construction]
+    source: unverified  # placement in grade 9 vs high school uncertain; may be removed
+    note: "v0.3 MoE check: no trigonometry term found anywhere in the extracted grades 7-9 text; likely outside middle school. Candidate for removal; decision for a later version."
+  - id: geo-9-volume-surface
+    domain: geometry
+    grades: [8, 9]
+    he: נפח ושטח פנים של גופים
+    en: volume and surface area of solids
+    prerequisites: [geo-7-perimeter-area-polygons, geo-7-circle-basics]
+    tracks: {basic: "prism", standard: "pyramid (cylinder: see geo-8-cylinder)", advanced: "composite solids"}
+    misconceptions: [MC-volume-area-units-confused]
+    artifact_templates: [quick-quiz]
+    source: unverified
+    note: "v0.3: cylinder moved to geo-8-cylinder (MoE grade 8). Pyramid/composite solids not found in the extracted grade 8 or grade 9 hour tables; placement unverified."

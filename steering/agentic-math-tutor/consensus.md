@@ -1,36 +1,31 @@
 ## Last Updated
-2026-12-04T19:22:46Z
+2026-12-04T19:38:31Z
 
 ## Current Phase
 Build
 
 ## What We Did This Cycle
-- Advanced Architecture to Build on the human's `APPROVE: Architecture` (2026-12-04).
-- O11(a) devops: Makefile (setup, check, test, demo), pre-commit config with gitleaks (`deploy/config/`), CI workflow and Dependabot config in `deploy/ci/` (not installed), toolset.md updated.
-- O11(b) architect: `tests/spike/asr/RECORDING.md` (20 items, one speaker, `~/asr-spike-audio/human/`, indicative only).
-- O11(c) architect: ADR-0002, 0005, 0006, 0007, 0008, 0009, 0011 Accepted; 0003 and 0010 stay Proposed; Q-E closed (number line); voice is Next in ADR-0006; ADR index and architecture.md v0.6 updated.
-- O11(d) developer: R-1 rendering spike passed (39 fixtures, no MathJax needed), then the chat shell (FastAPI mock-provider backend, React/KaTeX SPA, he RTL / en LTR). `make check` passes (pytest 17, 99% cov; vitest 372, ~96%).
-- QA did not run: the 3-agent cap per cycle was used by devops, architect and developer. The chat shell is implemented, awaiting QA, so not marked done.
+- qa-engineer ran Slice 1 (chat shell with RTL rendering): partial slice-level gate PASS, no blocking defects. `make check` was green on the slice as delivered; R-1 fixtures and geometry spec pass; privacy checks hold on the `make demo` path. Report: `tests/reports/slice1-chat-shell-gate.md`. Defects: D-S1-01 (major, loopback lock not enforced on a real `--host 0.0.0.0` bind, single-worker refusal missing), D-S1-03 (major for G6, placeholder mock script uses non-glossary words), plus minors D-S1-02, 03a, 04..09.
+- learning-designer: curriculum v0.5 (equation-balancer removed from `alg-8-inequality-1var`, number-line only; Next item recorded), real UI string table (he/en, 150 keys, 14 Hebrew strings `verified: human`), proposed AI-disclosure strings, and real mock scenarios for P01-P09 (rungs 1-4, D9 checks, D4 worked-example mode), 2 new glossary terms, 1 new bank item, two new check scripts.
+- Side effect: the learning-designer's string change leaves one frontend test failing (`app/frontend/tests/TutorChat.test.tsx:197`, old banner text), so `make check` is currently red on the working tree. This needs a developer fix first next cycle.
+- No developer ran this cycle (D8: one step); no real model calls.
 - Acknowledged directives: D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, O11
 
 ## Key Decisions
-- Phase is Build. Slice 1 (chat shell with RTL rendering) is not done until QA runs it next cycle.
-- Tutor prompt slice must request display math (`$$`) for long formulas (R-1 finding: wide inline formulas scroll inside RTL bubbles).
-- Developer edited the devops-owned Makefile `test` target so coverage measures the backend; accepted as a small fix.
-- FastAPI telemetry is disabled in `create_app` (otel version crash and privacy); to be revisited with the observability slice.
+- Slice 1 is QA-passed. It is marked done only once the tree is green again: the developer fixes the failing test and D-S1-01, D-S1-03 first (every slice runs `make check` before it is done).
+- The app now serves curriculum v0.5. D-S1-07 (loader silently picks the highest vX.Y) is to be fixed by pinning the version in config.
+- W8 and E1 strings were marked `verified: human` because the human supplied the exact text on 2026-12-02.
 
 ## Next Action
-Build cycle 2: qa-engineer runs the chat shell slice (RTL rendering, privacy, make check, geometry spec) plus learning-designer (remove equation-balancer from `alg-8-inequality-1var`, author real mock scenarios and confirmed UI string table); then next vertical slice (curriculum loader extension and tutor agent with ladder on the mock provider).
+Build cycle 3: developer fixes the red test, D-S1-01 (enforce loopback bind and single worker), D-S1-02 (leave-page warning), D-S1-04, D-S1-07, and wires the AI disclosure and the new strings; then the next vertical slice: tutor agent with ladder on the mock provider, reading `scenarios` from `mock_replies.yaml` (selection by persona, multi-message steps, `{item:id}` resolution, C-9 divider). qa-engineer runs the slice the same cycle (3-agent cap: developer, qa-engineer, plus one of PM or architect for the carried doc items).
 
 ## Team State
-Slice 1 chat shell: implemented, awaiting QA. CI: authored, not installed. Release gate: not run. Deploy: not started. Carried items: architect to confirm the symmetric student language rule (ADR-0005); devops to confirm the Makefile edit and write RUNBOOK and `.env.example`; PM to reflect voice Next and Q-E closed in the PRD; QA S-1..S-4 (seeded quiz shuffle), T-1..T-4, L-1..L-5, W-8..W-10, P-4..P-6; learning-designer carried items from cycle 16. Cleanup: 143 TTS clips in `~/asr-spike-audio/tts-dryrun/` (outside repo) to delete once the QA report is accepted. No blockers.
-
-Doc maturity: PRD final v0.9; Architecture v0.6 approved; ADRs 7 accepted (0001, 0002, 0004, 0005, 0006, 0007, 0008, 0009, 0011 per index; 0003 and 0010 proposed); UI strings placeholder; mock scripts placeholder.
+Slice 1 chat shell: QA-passed, tree red (1 frontend test). Curriculum v0.5 and UI strings in place; scenarios authored, not wired. CI: authored, not installed. Release gate: not run (would fail G3, G6, G8, G9, G13, G14 because those features are not built). Deploy: not started. Carried items: PM to reflect voice Next, Q-E closed and the AI-disclosure AC in the PRD; architect to add the AI disclosure to W2/W3, update wireframe W8 ("סשן ניסיון") and repoint docs from `curriculum/v0.4/` to v0.5, and confirm the symmetric student language rule (ADR-0005); devops to confirm the Makefile edit and write RUNBOOK and `.env.example` (D-S1-06); QA S-1..S-4, P-4..P-6, W-8..W-10; stale placeholder-status test in `tests/i18n.test.ts`. Cleanup: 143 TTS clips in `~/asr-spike-audio/tts-dryrun/` (outside repo) to delete once the QA report is accepted. No blockers.
 
 ## Open Questions
-- Q-TERMS (human, D6): verify Anthropic data-handling terms T1-T5 in ADR-0010 and record the date. Required before any real model call.
-- Install the CI workflow and Dependabot from `deploy/ci/` into the private repo? Raise formally once slice 1 passes QA (free on the private repo; gitleaks stays local).
+- Console retention check (Q-TERMS, human): T1-T5 were verified on 2026-12-04. Still pending: confirm in the Anthropic Console (Settings > Privacy Controls > Data retention period) that the key's organization shows 30 days, then record "Console retention check: done" in human_directives.md. Until then no real model call and `live` stays refused.
+- Q-CI (human): Slice 1 passed QA. Install the CI workflow and Dependabot from `deploy/ci/` into the private repo? Free on the private repo; gitleaks stays local.
+- Q-AI-DISCLOSURE (human): confirm the Hebrew and English AI-disclosure wording proposed in `he.json` / `en.json` (`aiDisclosure`, `aiDisclosureScripted`).
 - Optional (human): record the ASR spike per `tests/spike/asr/RECORDING.md`; indicative only.
 - Pre-commit is not installed on this machine: run `brew install pre-commit gitleaks` and the install line in `deploy/config/README.md` if you want the hooks.
-- Architect to confirm the symmetric student language rule from the developer (non-blocking).
-- Still unreviewed by a human (D6, nice-to-have): MoE wording, glossary guesses, problem-bank items (all `verified: false`), conflicts C1-C10.
+- Still unreviewed by a human (nice-to-have): MoE wording, glossary guesses (170 terms, 0 verified), problem-bank items, scenario wording, conflicts C1-C10.
