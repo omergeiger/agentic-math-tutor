@@ -132,7 +132,7 @@ Each project lives across three top-level spaces (`steering/`, `auto-outputs/`, 
 ### 6. When the loop stops itself
 - **Unadapted project** (missing `steering/<active>/consensus.md`) - the loop exits immediately; run `/adapt`.
 - **Validation failure or no-op cycle** - consensus is restored from the pre-cycle in-memory snapshot and the consecutive-error counter increments; five in a row trips the circuit breaker and exits. Check `auto-outputs/<active>/logs/loop.log` and the failing cycle's `metadata.json` / `output.json`. See [Consensus Validation & Recovery](#consensus-validation--recovery).
-- **Rate limit / billing** - in continuous mode the loop waits before retrying; in gated mode it exits.
+- **Usage / rate limit** (e.g. the plan's credits ran out) - in continuous mode the loop waits `rate_limit_wait_seconds` (default 1 h) and retries the cycle, up to `rate_limit_max_retries` (default 12) times in a row, then exits with state `rate_limit_exhausted`. These failures do not count toward the circuit breaker, and the retries do not use up `--cycles` (it counts successful cycles). Detection reads the CLI's structured error (`api_error_status` 429, `api_error` such as `usage_limit_reached`) as well as the error text. In gated mode it exits.
 - **Cycle timeout** - if consensus was updated and still valid, progress is kept; otherwise the cycle counts as a failure.
 
 ### Developing the framework itself
@@ -250,6 +250,8 @@ Each iteration:
 | `git_sync` | Enable pre/post-cycle commit+push |
 | `loop_interval_seconds` | Sleep between cycles in continuous mode |
 | `cycle_timeout_seconds` | Watchdog timeout for a single cycle |
+| `rate_limit_wait_seconds` | Wait before retrying after a usage/rate limit (default 3600) |
+| `rate_limit_max_retries` | Consecutive usage/rate-limit retries before the loop exits (default 12) |
 | `verbosity` | Persist the full stream-json transcript per cycle |
 | `max_cycle_logs` | Retention cap for per-cycle log folders |
 
