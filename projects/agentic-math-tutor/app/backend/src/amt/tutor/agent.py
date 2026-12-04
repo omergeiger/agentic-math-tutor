@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from amt.curriculum.loader import Curriculum
 from amt.tutor.events import make_event, record
 from amt.tutor.mastery import CHECK, MAIN, counted_closed_problems
-from amt.tutor.results import is_non_final, is_wrong
+from amt.tutor.results import check_results, is_non_final, is_wrong
 from amt.tutor.script import ScenarioBook, Step
 from amt.tutor.signals import SignalEngine, SignalRules, TurnResult
 from amt.tutor.state import LADDER, WORKED_EXAMPLE, TutorState
@@ -134,6 +134,8 @@ class TutorAgent:
         record(state.events, make_event(self._allow, "problem_started", fields))
 
     def _apply(self, state: TutorState, persona_id: str, step: Step) -> None:
+        # normalize first: an unknown word raises before any state is touched (D-S7-02)
+        check_results(step.expect)
         names = {e["event"] for e in step.expect}
         was_after_solution = state.after_solution
         old = 3 if was_after_solution else state.rung  # after a full solution the log is already at 3 (3b)

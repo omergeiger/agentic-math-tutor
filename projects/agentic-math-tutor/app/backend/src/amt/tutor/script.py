@@ -13,6 +13,7 @@ from typing import Any
 
 from amt.curriculum.loader import Curriculum, CurriculumError
 from amt.tutor.events import make_event
+from amt.tutor.results import check_results
 
 _TERM = re.compile(r"\{term:([a-z0-9-]+)\}")
 _ITEM = re.compile(r"\{item:([A-Za-z0-9-]+)\}")
@@ -173,6 +174,10 @@ class ScenarioBook:
                 if after > rung and (rung, after) not in _ALLOWED_UP:
                     raise ScriptError(f"{where}: rung {rung} -> {after} skips the ladder")
                 events = self._events_of(pid, raw)
+                try:
+                    check_results(events)
+                except ValueError as exc:  # the word itself is never echoed (no content in errors)
+                    raise ScriptError(f"{where}: unknown or malformed result word ({exc})") from None
                 if after == 4:
                     self._check_rung_four_entry(where, pid, raw, events, guided_steps, stones)
                 if after == 2:

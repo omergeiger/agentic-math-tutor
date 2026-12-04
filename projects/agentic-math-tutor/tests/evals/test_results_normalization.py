@@ -34,3 +34,9 @@ def test_partial_and_none_are_non_final_and_nothing_else() -> None:
     assert [is_non_final(w) for w in ["partial", "none", None, "correct", "pass", "incorrect", "fail"]] == [
         True, True, True, False, False, False, False,
     ]
+
+
+def test_error_message_never_contains_the_raw_word() -> None:
+    with pytest.raises(ValueError) as ei:
+        normalize_result("zzwordzz")
+    assert "zzwordzz" not in str(ei.value)

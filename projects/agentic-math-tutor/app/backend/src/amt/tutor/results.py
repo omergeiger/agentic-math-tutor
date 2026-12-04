@@ -6,6 +6,9 @@ onto it here and nowhere else; the engine reasons only on the canonical value. I
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from typing import Any
+
 CORRECT = "correct"
 INCORRECT = "incorrect"
 PARTIAL = "partial"
@@ -33,7 +36,12 @@ def normalize_result(raw: object) -> str:
         return word
     if word in _ALIASES:
         return _ALIASES[word]
-    raise ValueError(f"unknown result value: {raw!r}")
+    raise ValueError("unknown result value")  # never echo the word: no content in errors (minors-privacy)
+
+
+def check_results(events: Iterable[dict[str, Any]]) -> list[str]:
+    """Normalize the `result` of every event that carries one, before anything is mutated. Raises ValueError (content-free)."""
+    return [normalize_result(e["result"]) for e in events if "result" in e]
 
 
 def is_wrong(raw: object) -> bool:
@@ -45,4 +53,4 @@ def is_non_final(raw: object) -> bool:
     return normalize_result(raw) in NON_FINAL
 
 
-__all__ = ["CANONICAL", "NON_FINAL", "is_non_final", "is_wrong", "normalize_result"]
+__all__ = ["CANONICAL", "check_results", "NON_FINAL", "is_non_final", "is_wrong", "normalize_result"]

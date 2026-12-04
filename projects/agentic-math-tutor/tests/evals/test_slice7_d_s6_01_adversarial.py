@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import logging
+from pathlib import Path
 from dataclasses import replace
 from typing import Any
 
@@ -104,20 +105,40 @@ def test_d_followup_result_wrongness_and_pending_flag() -> None:
         assert st.followup_pending is pending, word
 
 
-def test_e_unknown_word_raises_and_leaves_partial_state_in_apply() -> None:
-    """Documents runtime behaviour: the engine mutates state before raising (caller must roll back, routes.py does)."""
+def test_e_unknown_word_raises_and_mutates_nothing_in_apply() -> None:
+    """D-S7-02: result words are normalized before any state change; the error carries no raw word (D-S7-01 privacy)."""
     st = TutorState()
     st.rung, st.problem_open = 3, True
     before = copy.deepcopy(st)
-    ex = (_sig("wrong_streak"), {"event": "followup_result", "result": "wrong"})
+    ex = (_sig("wrong_streak"), {"event": "followup_result", "result": "zzwordzz"})
     with pytest.raises(ValueError) as ei:
         _agent()._apply(st, "P05", _step(3, ex))
-    assert (
-        "wrong" in str(ei.value)
-    )  # message echoes the raw word: a script id today, content if a model/student ever supplied it
-    assert (
-        st != before
-    )  # D-S7-02 evidence: _apply is not atomic, the signal event was recorded before the raise
+    assert "zzwordzz" not in str(ei.value) and "zzwordzz" not in repr(ei.value.args)
+    assert st == before
+
+
+def test_e2_unknown_word_rejected_at_load() -> None:
+    """D-S7-01: a bad result word in persona script data fails at startup with a content-free ScriptError."""
+    import yaml
+    from amt.llm import mock as mock_mod
+    from amt.tutor.script import ScenarioBook, ScriptError
+
+    cur = Curriculum(CFG.curriculum_dir, CFG.curriculum_version)
+    path = Path(mock_mod.__file__).parents[3] / "data" / "mock_replies.yaml"
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    ScenarioBook(doc, cur)  # the unmodified script loads
+    bad = [
+        e
+        for p in cur._personas_doc
+        for t in p["scenario"]["turns"]
+        for e in t.get("expect", [])
+        if "result" in e.get("fields", {})
+    ]
+    assert bad, "fixture needs a persona expect event with a result"
+    bad[0]["fields"]["result"] = "zzwordzz"
+    with pytest.raises(ScriptError) as ei:
+        ScenarioBook(doc, cur)
+    assert "zzwordzz" not in str(ei.value)
 
 
 @pytest.mark.parametrize("bad", [True, 1, ["fail"], {"a": 1}])
