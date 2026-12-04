@@ -46,7 +46,12 @@ def _signals(state: TutorState) -> list[tuple[str, int]]:
 def test_trigger_ids_come_from_transition_reasons(cur: Curriculum) -> None:
     allow, reasons = cur.event_allow_list, cur.transition_reasons
     assert reasons.student_signals == {"wrong_streak", "long_pause", "negative_reply", "help_request"}
-    assert reasons.engine_derived == {"followup_fail", "unaided_correct_step", "full_solution_shown"}
+    assert reasons.engine_derived == {
+        "followup_fail",
+        "unaided_correct_step",
+        "full_solution_shown",
+        "check_wrong_first_answer",
+    }
     for ok in (["wrong_streak"], ["long_pause", "wrong_streak"], ["full_solution_shown"]):
         make_event(allow, "rung_transition", {"from": 2, "to": 3, "trigger_signal_ids": ok}, reasons)
 

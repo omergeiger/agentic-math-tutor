@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-PINNED_CURRICULUM_VERSION = "0.6"  # D-S1-07: the served curriculum is pinned, never "highest directory"
+PINNED_CURRICULUM_VERSION = "0.7"  # D-S1-07: the served curriculum is pinned, never "highest directory"
 PROJECT_ROOT = Path(__file__).resolve().parents[4]  # projects/agentic-math-tutor
 
 

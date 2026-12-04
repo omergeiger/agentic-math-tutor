@@ -26,7 +26,7 @@ from amt.tutor.state import TutorState
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[2]
-CUR_DIR = ROOT / "curriculum" / "v0.6"
+CUR_DIR = ROOT / "curriculum" / "v0.7"
 LADDER: dict[str, Any] = yaml.safe_load(
     (CUR_DIR / "ladder-config.yaml").read_text(encoding="utf-8")
 )
@@ -39,7 +39,7 @@ VECTORS = LADDER["student_text_signals"]["test_vectors"]
 
 @pytest.fixture(scope="module")
 def cur() -> Curriculum:
-    return Curriculum(ROOT / "curriculum", "0.6")
+    return Curriculum(ROOT / "curriculum", "0.7")
 
 
 def _engine(cur: Curriculum, track: str = "") -> SignalEngine:
@@ -316,15 +316,15 @@ def test_every_valid_reason_is_accepted(cur: Curriculum) -> None:
 def test_missing_transition_reasons_is_a_load_error(tmp_path: Path) -> None:
     import shutil
 
-    shutil.copytree(ROOT / "curriculum" / "v0.6", tmp_path / "v0.6")
+    shutil.copytree(ROOT / "curriculum" / "v0.7", tmp_path / "v0.7")
     lad = yaml.safe_load(
-        (tmp_path / "v0.6" / "ladder-config.yaml").read_text(encoding="utf-8")
+        (tmp_path / "v0.7" / "ladder-config.yaml").read_text(encoding="utf-8")
     )
     del lad["transition_reasons"]
-    (tmp_path / "v0.6" / "ladder-config.yaml").write_text(
+    (tmp_path / "v0.7" / "ladder-config.yaml").write_text(
         yaml.safe_dump(lad, allow_unicode=True), encoding="utf-8"
     )
-    c = Curriculum(tmp_path, "0.6")
+    c = Curriculum(tmp_path, "0.7")
     with pytest.raises(Exception, match="transition_reasons"):
         _ = c.transition_reasons
 

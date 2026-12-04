@@ -1,6 +1,6 @@
 """Slice 2 pedagogical eval: all nine synthetic persona scenarios, both UI languages, on the mock provider.
 
-Independent of the developer's tests: the student turns come from curriculum/v0.6/personas.yaml (QA reads the persona file, not
+Independent of the developer's tests: the student turns come from curriculum/v0.7/personas.yaml (QA reads the persona file, not
 the script), the checks follow loop-plugin:escalation-ladder, and the "final answer" oracles below are written by QA per persona.
 Synthetic personas and sentinel strings only (loop-plugin:minors-privacy rule 8).
 
@@ -30,7 +30,7 @@ from amt.main import create_app
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[2]
-CUR = ROOT / "curriculum" / "v0.6"
+CUR = ROOT / "curriculum" / "v0.7"
 PERSONAS: list[dict[str, Any]] = yaml.safe_load(
     (CUR / "personas.yaml").read_text(encoding="utf-8")
 )["personas"]
@@ -674,7 +674,7 @@ def test_launcher_refusal_is_a_clean_message() -> None:
 
 
 def test_curriculum_is_pinned_to_v06() -> None:
-    assert load_config({}).curriculum_version == "0.6"
+    assert load_config({}).curriculum_version == "0.7"
     assert load_config({"AMT_MOCK_DELAY_MS": "0"}).workers == 1
 
 

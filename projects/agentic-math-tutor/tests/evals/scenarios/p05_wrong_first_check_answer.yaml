@@ -1,5 +1,6 @@
 # P05 variant (QA cycle 22, D-S3-03): the first answer to the check after the full solution is WRONG.
-# SPEC ONLY. Not replayable until the app is bumped to curriculum v0.7 and the tutor uses check_wrong_first_answer (next cycle).
+# Replayable since cycle 23 (app on v0.7, tutor logs check_wrong_first_answer). The mock script has no wrong-first-check branch, so
+# the replay drives real P05 to the pending check, then applies turns A and B as synthetic steps (tests/evals/test_ladder_diff.py).
 # Baseline: curriculum/v0.7/personas.yaml P05 up to the turn where rung 4 full_solution_shown (4 to 3) is logged; then diverge.
 id: P05-V1
 base_persona: P05

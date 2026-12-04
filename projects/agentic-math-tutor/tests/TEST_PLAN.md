@@ -39,7 +39,7 @@ S-1..S-4 quiz shuffle (needs quiz slice), T-1..T-4 toolset privacy, L-1..L-5 liv
 
 ## Slice 2 traceability (tutor agent and ladder on the mock provider)
 
-Suite: `tests/evals/test_slice2_pedagogy_eval.py` (all nine personas, he and en, student turns read from `curriculum/v0.5/personas.yaml`).
+Suite: `tests/evals/test_slice2_pedagogy_eval.py` (all nine personas, he and en, student turns read from `curriculum/v0.7/personas.yaml`).
 Run: `uv run --project app/backend pytest -c app/backend/pyproject.toml tests/evals --no-cov`. `xfail(strict=True)` marks an open defect (D-S2-xx); fixing it turns the run red until the marker is removed. `make check` now runs these suites (`make qa-suites`) and the pre-commit hooks (`make precommit`, no git hook installed).
 
 | Rule (escalation-ladder, D4, D9, privacy) | Test | Status 2026-12-04 |
@@ -64,3 +64,16 @@ Run: `uv run --project app/backend pytest -c app/backend/pyproject.toml tests/ev
 - Artifact template spec tests (G8) and teacher view (G9): N/A until those slices.
 - CI is authored but not installed (`deploy/ci/`); G1 "CI green" cannot be evidenced yet.
 - Screenshot baselines are advisory (ADR-0005); geometry and DOM assertions are the gate.
+
+## Slice 5 traceability (curriculum v0.7, check_wrong_first_answer, D-S3-03)
+
+Report: `tests/reports/slice5-v07-check-exit-gate.md`. App pinned to v0.7; QA-suite pin edits reviewed (version strings only, no assertion loosened).
+
+| Rule | Test | Status 2026-12-04 |
+| --- | --- | --- |
+| v0.7 ladder-config adds only `check_wrong_first_answer` to engine_derived | `tests/evals/test_ladder_diff.py` (6 tests) | pass |
+| Wrong first check answer after a full solution: one 3 to 1 transition with that id, never rung 4, exclusive with unaided_correct_step | `test_p05_v1_wrong_first_check_answer_scenario` (replay: real P05 to the pending check, then synthetic steps from `scenarios/p05_wrong_first_check_answer.yaml`; mutation-checked) | pass (synthetic: mock never reads student text, D-S2-09) |
+| Developer unit tests: correct first answer, help_request / negative_reply before an answer, wrong check after a normal solve logs none | `app/backend/tests/test_check_exit.py` | pass |
+| Events carry ids and coded fields only (replay path included) | P05-V1 replay allow-list check; `test_events_are_coded_...` | pass |
+
+Open: the wrong-first-answer is not derived from a live typed answer (no answer-checker on check turns in the mock); re-run P05-V1 against the live engine when it exists.

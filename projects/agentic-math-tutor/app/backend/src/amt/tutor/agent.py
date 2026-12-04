@@ -26,6 +26,14 @@ from amt.tutor.state import LADDER, WORKED_EXAMPLE, TutorState
 # Logged trigger ids for transitions the engine makes itself (ladder doc section 3 and 4).
 DE_ESCALATION_SIGNAL = "unaided_correct_step"
 FULL_SOLUTION_SIGNAL = "full_solution_shown"
+CHECK_WRONG_FIRST_SIGNAL = (
+    "check_wrong_first_answer"  # v0.7 (D-S3-03): exit 3 -> 1 on a wrong first check answer
+)
+CHECK_WRONG_RESULTS = frozenset({"incorrect", "fail"})
+CHECK_EXIT_SIGNALS = (
+    "help_request",
+    "negative_reply",
+)  # a signal on the check before any answer keeps its own id
 
 
 @dataclass(frozen=True)
@@ -127,7 +135,8 @@ class TutorAgent:
 
     def _apply(self, state: TutorState, persona_id: str, step: Step) -> None:
         names = {e["event"] for e in step.expect}
-        old = 3 if state.after_solution else state.rung  # after a full solution the log is already at 3 (3b)
+        was_after_solution = state.after_solution
+        old = 3 if was_after_solution else state.rung  # after a full solution the log is already at 3 (3b)
         state.after_solution = False
         new_problem = {"problem_started", "problem_closed"} <= names  # a close then a start: a boundary
         for e in step.expect:
@@ -143,7 +152,11 @@ class TutorAgent:
         if step.rung_after != old and "rung_transition" not in names and not new_problem:
             triggers = list(step.trigger_signal_ids)
             if not triggers and step.rung_after < old:
-                triggers = [DE_ESCALATION_SIGNAL]  # de-escalation: the student's unaided correct step
+                # de-escalation: the student's unaided correct step, or for the exit from state 3 (D-S3-03) exactly one of
+                # check_wrong_first_answer / the help_request or negative_reply that came before any answer.
+                triggers = [
+                    self._exit_trigger(step) if old == 3 and was_after_solution else DE_ESCALATION_SIGNAL
+                ]
             self._transition(state, old, step.rung_after, triggers)
         state.rung = step.rung_after
         if step.rung_after == 4:
@@ -158,7 +171,20 @@ class TutorAgent:
             state.mode = LADDER
         self._log_artifacts(state, persona_id, step)
         kinds = [m.kind for m in step.messages]
-        state.check_pending = kinds[-1] == "check_question"  # D9 3b: the next turn answers it
+        state.check_pending = kinds[-1:] == ["check_question"]  # D9 3b: the next turn answers it
+
+    @staticmethod
+    def _exit_trigger(step: Step) -> str:
+        """Trigger id of the 3 -> 1 exit after a full solution (ladder doc section 6a, v0.5). Exclusive: a signal on the check
+        before any answer wins, then a wrong first answer, otherwise the unaided correct step. Ids only, no content."""
+        for sid in CHECK_EXIT_SIGNALS:
+            if any(e["event"] == "signal" and e.get("signal_id") == sid for e in step.expect):
+                return sid
+        if any(
+            e["event"] == "check_question" and e.get("result") in CHECK_WRONG_RESULTS for e in step.expect
+        ):
+            return CHECK_WRONG_FIRST_SIGNAL
+        return DE_ESCALATION_SIGNAL
 
     @staticmethod
     def _logged(step: Step, old: int, new: int) -> bool:
