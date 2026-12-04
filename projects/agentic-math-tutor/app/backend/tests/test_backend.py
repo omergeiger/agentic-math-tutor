@@ -123,6 +123,7 @@ def test_no_message_content_in_logs_or_session_state(caplog: pytest.LogCaptureFi
         "followup_pending",
         "after_solution",
         "closed_problems",
+        "signals",
         "events",
     }  # numbers, flags and coded outcome/role tokens only
 
@@ -157,7 +158,7 @@ def test_config_locks() -> None:
         with pytest.raises(ConfigError):
             load_config(env)
     assert load_config({"WEB_CONCURRENCY": "1"}).workers == 1
-    assert load_config({}).curriculum_version == "0.5"
+    assert load_config({}).curriculum_version == "0.6"
     assert load_config({"AMT_PORT": "9000", "AMT_MOCK_DELAY_MS": "0"}).port == 9000
 
 
@@ -174,7 +175,7 @@ def test_log_event_allow_list() -> None:
 
 def test_curriculum_loader(tmp_path: Path) -> None:
     cur = Curriculum(CFG.curriculum_dir, CFG.curriculum_version)
-    assert cur.version == "0.5"  # pinned (D-S1-07), not the highest directory
+    assert cur.version == "0.6"  # pinned (D-S1-07), not the highest directory
     assert pick_version(CFG.curriculum_dir, None) >= cur.version
     assert cur.term("equation", "en") == "equation"
     with pytest.raises(CurriculumError):

@@ -543,7 +543,8 @@ def test_check_role_followup_close_is_not_a_closed_main_problem() -> None:
     tutor = app.state.store.get(sid).tutor
     assert tutor.closed_problems == [{"outcome": "solved_guided", "role": "check"}]
     assert app.state.agent.mastery_closed(tutor) == []  # counts_problem_roles: [main]
-    assert all("role" not in e for e in tutor.events)  # the role is session state, not an event field
+    closed = [e for e in tutor.events if e["event"] == "problem_closed"]
+    assert [e["role"] for e in closed] == ["check"]  # v0.6: the role is an event field, read by consumers
 
 
 def test_a_main_problem_close_counts_for_mastery() -> None:
@@ -551,13 +552,12 @@ def test_a_main_problem_close_counts_for_mastery() -> None:
     assert [p["role"] for p in app.state.agent.mastery_closed(app.state.store.get(sid).tutor)] == ["main"]
 
 
-def test_p08_escalation_and_de_escalation_carry_triggers() -> None:
+def test_p08_escalation_carries_followup_fail_and_a_new_problem_is_not_a_de_escalation() -> None:
     app, sid = _play("P08")
     moves = [e for e in app.state.store.get(sid).tutor.events if e["event"] == "rung_transition"]
     assert [(e["from"], e["to"], e["trigger_signal_ids"]) for e in moves] == [
         (1, 2, ["followup_fail"]),
-        (2, 1, ["unaided_correct_step"]),
-    ]
+    ]  # the next problem starts at rung 1 with problem_started only (v0.6)
 
 
 def test_full_solution_logs_four_to_three_immediately_then_the_check_starts_at_rung_one() -> None:
@@ -592,7 +592,7 @@ def test_loader_rejects_rung_four_without_a_trigger_or_with_a_resolved_stone(
     bad = copy.deepcopy(doc)
     sc = next(s for s in bad["scenarios"] if s["persona_id"] == "P05")
     last = max(sc["steps"], key=lambda s: int(s["after_turn"]) if s["rung_after"] == 4 else -1)
-    last["events"] = [{"event": "problem_closed", "fields": {"outcome": "shown_solution"}}]
+    last["events"] = [{"event": "problem_closed", "fields": {"outcome": "shown_solution", "role": "main"}}]
     with pytest.raises(ScriptError, match="trigger"):
         ScenarioBook(bad, cur)
     stone = copy.deepcopy(doc)

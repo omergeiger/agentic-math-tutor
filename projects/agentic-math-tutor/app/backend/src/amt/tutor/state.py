@@ -10,6 +10,20 @@ WORKED_EXAMPLE = "worked_example"  # D4 mode
 
 
 @dataclass
+class SignalCounters:
+    """Per-problem counters (scope in ladder-config). Counts only: nothing here can hold text."""
+
+    wrong_streak: int = 0
+    help_request: int = 0
+    negative_reply: int = 0
+    long_pause: int = 0
+    pause_registered: bool = False  # one long_pause per pause, however long
+    long_pause_on_step: bool = False  # a long_pause was registered on this step
+    aided_on_step: bool = False  # a help_request or negative_reply since the step was posed
+    other_signal_on_step: bool = False  # a signal of another id with counter >= 1 on this step
+
+
+@dataclass
 class TutorState:
     rung: int = 1
     mode: str = LADDER
@@ -28,4 +42,5 @@ class TutorState:
     closed_problems: list[dict[str, str]] = field(
         default_factory=list
     )  # {"outcome", "role"}; never message content
+    signals: SignalCounters = field(default_factory=SignalCounters)
     events: list[dict[str, Any]] = field(default_factory=list)

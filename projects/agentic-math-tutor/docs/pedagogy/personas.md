@@ -1,4 +1,4 @@
-# Synthetic Student Personas v0.2 (P09 skill ID updated for curriculum v0.3)
+# Synthetic Student Personas v0.3 (v0.2 content; trigger ids and roles aligned with ladder config 0.6, machine-readable form `curriculum/v0.6/personas.yaml`)
 
 All personas are fictional and synthetic. Names are invented labels; none models a real or identifiable student. Used for the demo, the teacher view and pedagogical evals. Aligned with `curriculum/v0.2/skill-map.yaml`, `misconceptions.md` and `escalation-ladder.md`. No student audio or real data is involved.
 
@@ -40,3 +40,7 @@ Each persona is scripted as: opening problem, wrong answers (matching the primar
 - Hebrew wording of persona turns is authored by QA using glossary terms; unverified terms are reported by the glossary gate.
 - Adding a persona: new ID, never reuse; keep one primary MC ID and one expected ladder path.
 - Privacy: no persona carries school, class or location details.
+
+## v0.6 alignment (cycle 21)
+
+No persona, skill, grade, track or outcome changed. The machine-readable file `curriculum/v0.6/personas.yaml` now expects the v0.6 transition reasons and roles (`escalation-ladder.md` section 6a): P05 logs 2 to 3 `wrong_streak` (stepping stone), 4 to 3 `full_solution_shown` in the turn the solution is shown, and 3 to 1 `unaided_correct_step` when the check is answered; P08 logs 1 to 2 `followup_fail` after the first failed follow-up, and its last turn closes a role `check` item (guided close, no second check, not a mastery problem). Every other `problem_closed` has role `main`. P03 and P09-style `help_request` text and the `negative_reply` entries come from `student_text_signals` (section 10); the personas' typed utterances are the synthetic test inputs.

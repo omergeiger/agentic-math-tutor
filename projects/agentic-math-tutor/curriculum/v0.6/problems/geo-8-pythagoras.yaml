@@ -1,0 +1,200 @@
+# Problem bank v0.4 - skill geo-8-pythagoras. Field reference: FORMAT.md in this directory.
+# All items verified: false. Hebrew terms from glossary.yaml only. Triangle vertices use Latin capital letters; Hebrew letters
+# only number sub-questions (UI renders them from part keys). No trigonometry, no Thales, no converse theorem (spec-only, advanced
+# track, not used here).
+version: "0.6"
+skill_id: geo-8-pythagoras
+problems:
+  - id: prob-py-01
+    role: main
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: grade8-spec 3.3
+    verified: false
+    statement:
+      he: 'במשולש ישר זווית $ABC$ ($\angle C = 90^\circ$) הניצבים הם $AC = 3$ ס"מ ו-$BC = 4$ ס"מ. מהו אורך היתר $AB$?'
+      en: 'In the right triangle $ABC$ ($\angle C = 90^\circ$) the legs are $AC = 3$ cm and $BC = 4$ cm. What is the length of the hypotenuse $AB$?'
+    glossary_terms: [right-triangle, leg, hypotenuse, centimeter, triangle, angle]
+    answer: {type: number, canonical: '5', unit: centimeter}
+    verify_sympy: 'sqrt(3**2 + 4**2) == 5'
+    solution_outline:
+      - {goal: identify_hypotenuse, math: 'AB is opposite the right angle'}
+      - {goal: write_theorem, math: 'AB^2 = AC^2 + BC^2 = 9 + 16 = 25'}
+      - {goal: take_root, math: 'AB = 5'}
+    common_errors:
+      - {mc_id: MC-add-sides-not-squares, wrong_answer: '7', derivation: 'AB = 3 + 4.'}
+    check_pool: [prob-py-c1, prob-py-c2]
+    stepping_stone_pool: []
+    artifact: {template: geometry-construction, params: {triangles: [{labels: ABC, right_angle_at: C, sides: {AC: 3, BC: 4}, unknown: AB}], mode: label_legs_and_hypotenuse}}
+  - id: prob-py-02
+    role: main
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'במשולש ישר זווית $ABC$ ($\angle C = 90^\circ$) היתר $AB = 13$ ס"מ והניצב $AC = 5$ ס"מ. מהו אורך הניצב $BC$?'
+      en: 'In the right triangle $ABC$ ($\angle C = 90^\circ$) the hypotenuse is $AB = 13$ cm and the leg is $AC = 5$ cm. What is the length of the leg $BC$?'
+    glossary_terms: [right-triangle, hypotenuse, leg, centimeter, triangle, angle]
+    answer: {type: number, canonical: '12', unit: centimeter}
+    verify_sympy: 'sqrt(13**2 - 5**2) == 12'
+    solution_outline:
+      - {goal: identify_hypotenuse, math: 'AB = 13 is the hypotenuse'}
+      - {goal: write_theorem, math: 'BC^2 = AB^2 - AC^2 = 169 - 25 = 144'}
+      - {goal: take_root, math: 'BC = 12'}
+    common_errors:
+      - {mc_id: MC-pythagoras-leg-hypotenuse-swapped, wrong_answer: 'sqrt(194)', derivation: 'Adds the squares: sqrt(13^2 + 5^2).'}
+    check_pool: [prob-py-c1, prob-py-c2, prob-py-01]
+    stepping_stone_pool: [prob-py-s1, prob-py-c1]
+    artifact: {template: geometry-construction, params: {triangles: [{labels: ABC, right_angle_at: C, sides: {AB: 13, AC: 5}, unknown: BC}], mode: label_legs_and_hypotenuse}}
+  - id: prob-py-03
+    role: main
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 3.3
+    verified: false
+    statement:
+      he: 'במשולש שווה שוקיים כל אחת מהשוקיים היא $13$ ס"מ, ואורך הבסיס הוא $10$ ס"מ. חשבו את שטח המשולש.'
+      en: 'In an isosceles triangle each leg is $13$ cm and the base is $10$ cm. Calculate the area of the triangle.'
+    glossary_terms: [isosceles-triangle, legs-of-isosceles, base-of-shape, centimeter, area, triangle, square-unit]
+    answer: {type: number, canonical: '60', unit: square-unit}
+    verify_sympy: 'sqrt(13**2 - 5**2) == 12 and 10 * 12 / 2 == 60'
+    solution_outline:
+      - {goal: draw_height_to_base, math: 'the height to the base splits it into 5 and 5'}
+      - {goal: pythagoras_for_height, math: 'h^2 = 13^2 - 5^2 = 144, h = 12'}
+      - {goal: area_formula, math: '10 * 12 / 2 = 60'}
+    common_errors:
+      - {mc_id: MC-pythagoras-leg-hypotenuse-swapped, wrong_answer: '5*sqrt(194)', derivation: 'Height computed as sqrt(13^2 + 5^2), then 10 * h / 2.'}
+    check_pool: [prob-py-c1, prob-py-c2, prob-py-01]
+    stepping_stone_pool: [prob-py-s1, prob-py-c1]
+    artifact: {template: geometry-construction, params: {triangles: [{labels: ABC, type: isosceles, sides: {AB: 13, AC: 13, BC: 10}, draw_height_from: A}], mode: find_height}}
+  - id: prob-py-04
+    role: main
+    difficulty: 3
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 3.3
+    verified: false
+    statement:
+      he: 'אלכסון של מלבן הוא $17$ ס"מ, ואחת מצלעותיו היא $8$ ס"מ.'
+      en: 'A diagonal of a rectangle is $17$ cm and one of its sides is $8$ cm.'
+      parts:
+        - {key: a, he: 'מהו אורך הצלע השנייה?', en: 'What is the length of the other side?'}
+        - {key: b, he: 'מהו שטח המלבן?', en: 'What is the area of the rectangle?'}
+    glossary_terms: [diagonal, rectangle, side-of-polygon, centimeter, area, square-unit]
+    answer:
+      type: multi_part
+      parts:
+        a: {type: number, canonical: '15', unit: centimeter}
+        b: {type: number, canonical: '120', unit: square-unit}
+    verify_sympy: 'sqrt(17**2 - 8**2) == 15 and 15 * 8 == 120'
+    solution_outline:
+      - {goal: find_right_triangle, math: 'the diagonal is the hypotenuse, the sides are legs'}
+      - {goal: write_theorem, math: 'x^2 = 17^2 - 8^2 = 225, x = 15'}
+      - {goal: area_formula, math: '15 * 8 = 120'}
+    common_errors:
+      - {mc_id: MC-pythagoras-leg-hypotenuse-swapped, wrong_answer: {a: 'sqrt(353)', b: '8*sqrt(353)'}, derivation: 'Adds the squares: sqrt(17^2 + 8^2).'}
+    check_pool: [prob-py-c1, prob-py-c2, prob-py-c3, prob-py-c4]
+    stepping_stone_pool: [prob-py-s1, prob-py-c2]
+    artifact: {template: geometry-construction, params: {rectangles: [{labels: ABCD, sides: {AB: 8}, diagonal: {AC: 17}}], mode: find_missing_side}}
+  - id: prob-py-c1
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'במשולש ישר זווית הניצבים הם $6$ ס"מ ו-$8$ ס"מ. מהו אורך היתר?'
+      en: 'In a right triangle the legs are $6$ cm and $8$ cm. What is the length of the hypotenuse?'
+    glossary_terms: [right-triangle, leg, hypotenuse, centimeter, triangle]
+    answer: {type: number, canonical: '10', unit: centimeter}
+    verify_sympy: 'sqrt(6**2 + 8**2) == 10'
+    solution_outline:
+      - {goal: write_theorem, math: 'c^2 = 36 + 64 = 100, c = 10'}
+    common_errors:
+      - {mc_id: MC-add-sides-not-squares, wrong_answer: '14', derivation: 'c = 6 + 8.'}
+    artifact: {template: geometry-construction, params: {triangles: [{labels: ABC, right_angle_at: C, sides: {AC: 6, BC: 8}, unknown: AB}], mode: label_legs_and_hypotenuse}}
+  - id: prob-py-c2
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'במשולש ישר זווית הניצבים הם $5$ ס"מ ו-$12$ ס"מ. מהו אורך היתר?'
+      en: 'In a right triangle the legs are $5$ cm and $12$ cm. What is the length of the hypotenuse?'
+    glossary_terms: [right-triangle, leg, hypotenuse, centimeter, triangle]
+    answer: {type: number, canonical: '13', unit: centimeter}
+    verify_sympy: 'sqrt(5**2 + 12**2) == 13'
+    choices:
+      - {id: a, label: {latex: '17'}, value: '17', correct: false, mc_id: MC-add-sides-not-squares, mc_fit: direct, why: 'Adds the sides: 5 + 12.'}
+      - {id: b, label: {latex: '\sqrt{119}'}, value: 'sqrt(119)', correct: false, mc_id: MC-pythagoras-leg-hypotenuse-swapped, mc_fit: direct, why: 'Subtracts: sqrt(12^2 - 5^2), treating a leg as the hypotenuse.'}
+      - {id: c, label: {latex: '13'}, value: '13', correct: true, mc_id: null}
+    solution_outline:
+      - {goal: write_theorem, math: 'c^2 = 25 + 144 = 169, c = 13'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-py-c3
+    role: check
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'במשולש ישר זווית היתר הוא $10$ ס"מ ואחד הניצבים הוא $6$ ס"מ. מהו אורך הניצב השני?'
+      en: 'In a right triangle the hypotenuse is $10$ cm and one leg is $6$ cm. What is the length of the other leg?'
+    glossary_terms: [right-triangle, hypotenuse, leg, centimeter, triangle]
+    answer: {type: number, canonical: '8', unit: centimeter}
+    verify_sympy: 'sqrt(10**2 - 6**2) == 8'
+    choices:
+      - {id: a, label: {latex: '8'}, value: '8', correct: true, mc_id: null}
+      - {id: b, label: {latex: '\sqrt{136}'}, value: 'sqrt(136)', correct: false, mc_id: MC-pythagoras-leg-hypotenuse-swapped, mc_fit: direct, why: 'Adds the squares: sqrt(10^2 + 6^2).'}
+      - {id: c, label: {latex: '16'}, value: '16', correct: false, mc_id: MC-add-sides-not-squares, mc_fit: direct, why: 'Adds the sides: 10 + 6.'}
+    solution_outline:
+      - {goal: write_theorem, math: 'x^2 = 100 - 36 = 64, x = 8'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-py-c4
+    role: check
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'במשולש $ABC$ נתון $\angle C = 70^\circ$, $AC = 6$ ס"מ ו-$BC = 8$ ס"מ. תלמיד חישב $AB = \sqrt{6^2 + 8^2} = 10$. האם החישוב נכון?'
+      en: 'In triangle $ABC$, $\angle C = 70^\circ$, $AC = 6$ cm and $BC = 8$ cm. A student calculated $AB = \sqrt{6^2 + 8^2} = 10$. Is the calculation correct?'
+    glossary_terms: [triangle, angle, centimeter, pythagorean-theorem, right-triangle]
+    answer: {type: enum, canonical: b, values: [a, b, c]}
+    verify_sympy: 'sqrt(6**2 + 8**2 - 2*6*8*cos(pi/2)) == 10 and abs(sqrt(6**2 + 8**2 - 2*6*8*cos(70*pi/180)).evalf() - 10) > 1'
+    choices:
+      - {id: a, label: {he: 'לא, $AB = 14$ ס"מ', en: 'No, $AB = 14$ cm'}, value: a, correct: false, mc_id: MC-add-sides-not-squares, mc_fit: direct, why: 'Adds the sides: 6 + 8.'}
+      - {id: b, label: {he: 'לא, המשולש אינו משולש ישר זווית ולכן אי אפשר להשתמש במשפט פיתגורס', en: 'No, the triangle is not a right triangle, so the Pythagorean theorem cannot be used'}, value: b, correct: true, mc_id: null}
+      - {id: c, label: {he: 'כן, $AB = 10$ ס"מ', en: 'Yes, $AB = 10$ cm'}, value: c, correct: false, mc_id: MC-pythagoras-on-any-triangle, mc_fit: direct, why: 'Applies the theorem to a triangle without a right angle.'}
+    solution_outline:
+      - {goal: check_for_right_angle, math: 'the given angle is 70 degrees, not 90'}
+      - {goal: conclude, math: 'the theorem applies only in a right triangle'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-py-s1
+    role: stepping_stone
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'מהו $3^2 + 4^2$?'
+      en: 'What is $3^2 + 4^2$?'
+    glossary_terms: []
+    answer: {type: number, canonical: '25'}
+    verify_sympy: '3**2 + 4**2 == 25'
+    solution_outline:
+      - {goal: square_each_number, math: '9 and 16'}
+      - {goal: add_the_squares, math: '25'}
+    common_errors:
+      - {mc_id: MC-add-sides-not-squares, wrong_answer: '7', derivation: 'Computes 3 + 4.'}
+    artifact: {template: quick-quiz, mode: short_answer}

@@ -1,6 +1,6 @@
 """Slice 2 pedagogical eval: all nine synthetic persona scenarios, both UI languages, on the mock provider.
 
-Independent of the developer's tests: the student turns come from curriculum/v0.5/personas.yaml (QA reads the persona file, not
+Independent of the developer's tests: the student turns come from curriculum/v0.6/personas.yaml (QA reads the persona file, not
 the script), the checks follow loop-plugin:escalation-ladder, and the "final answer" oracles below are written by QA per persona.
 Synthetic personas and sentinel strings only (loop-plugin:minors-privacy rule 8).
 
@@ -30,7 +30,7 @@ from amt.main import create_app
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[2]
-CUR = ROOT / "curriculum" / "v0.5"
+CUR = ROOT / "curriculum" / "v0.6"
 PERSONAS: list[dict[str, Any]] = yaml.safe_load(
     (CUR / "personas.yaml").read_text(encoding="utf-8")
 )["personas"]
@@ -673,8 +673,8 @@ def test_launcher_refusal_is_a_clean_message() -> None:
     assert p.returncode == 2 and "Traceback" not in p.stderr
 
 
-def test_curriculum_is_pinned_to_v05() -> None:
-    assert load_config({}).curriculum_version == "0.5"
+def test_curriculum_is_pinned_to_v06() -> None:
+    assert load_config({}).curriculum_version == "0.6"
     assert load_config({"AMT_MOCK_DELAY_MS": "0"}).workers == 1
 
 
@@ -706,10 +706,12 @@ def test_ai_disclosure_strings_exist_in_both_languages_and_name_ai_and_scripted(
 
 
 # ---- E10: glossary conformance of every persona script (G6) ------------------------------------------------------------------
-# Hebrew math words that are typed inline in student-facing scenario text although they are not glossary terms.
-# Hebrew math words that must never be typed inline in student-facing scenario text (D-S2-01, closed in cycle 20).
-# Matched with attached prefixes (ו ב כ ל מ ה ש, כש, מה ...), as tests/scripts/mock_scenarios_check.py does.
-NON_GLOSSARY_MATH = {"מחסרים", "לבודד", "הסכום", "סכום"}
+# Glossary lookup (ladder doc section 9, D-S2-12; replaces the deny-list): a QA-curated candidate list of Hebrew math words. One typed inline
+# (with attached prefixes, as tests/scripts/mock_scenarios_check.py does) must be an entry of a glossary term's `he_forms` in the served curriculum.
+MATH_WORD_CANDIDATES = {
+    "מחסרים", "לבודד", "בודדו", "מבודדים", "בידוד", "מחלקים", "מכפילים", "כופלים", "מוציאים", "מתהפך", "מחברים", "הופכים",
+    "מחסר", "מחלק", "כופל", "מוציא", "הופך", "נחסר", "נחלק", "נכפול", "נחבר", "הסכום", "סכום", "הפרש", "מכפלה",
+}  # fmt: skip
 _PREFIX = r"ו?(?:כש|מש|ש)?[בכלמ]?ה?"
 
 
@@ -739,10 +741,19 @@ def test_no_new_unglossaried_math_words_in_persona_scripts() -> None:
 
 
 def test_persona_scripts_type_no_math_words_outside_the_glossary() -> None:
-    text = _he_scenario_text()  # D-S2-01: prefixed forms count (הסכום, כשמחסרים, לבודד)
+    text = _he_scenario_text()  # D-S2-01/12: prefixed forms count (הסכום, כשמחסרים, לבודד)
+    glossary = yaml.safe_load((CUR / "glossary.yaml").read_text(encoding="utf-8"))["terms"]
+    forms = {f for t in glossary for f in (t.get("he_forms") or [])}
     bad = [
         w
-        for w in NON_GLOSSARY_MATH
+        for w in sorted(MATH_WORD_CANDIDATES - forms)
         if re.search(rf"(?<![א-ת]){_PREFIX}{w}(?![א-ת])", text)
     ]
-    assert not bad
+    assert not bad, bad
+
+
+def test_he_forms_lookup_is_live_not_vacuous() -> None:
+    glossary = yaml.safe_load((CUR / "glossary.yaml").read_text(encoding="utf-8"))["terms"]
+    forms = {f for t in glossary for f in (t.get("he_forms") or [])}
+    assert {"מחסרים", "לבודד", "מחלקים", "כופלים", "מוציאים", "מתהפך"} <= forms
+    assert any(re.search(rf"(?<![א-ת]){_PREFIX}{w}(?![א-ת])", _he_scenario_text()) for w in forms)

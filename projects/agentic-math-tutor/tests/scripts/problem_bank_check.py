@@ -308,6 +308,8 @@ print('skills with a stepping_stone item:', sorted({it['_skill'] for it in items
 
 # ---- ladder
 EXTRA_ALLOWED = {'logging'}  # logging.events may only gain entries
+# Deliberate additive field changes per event (v0.6, D-S2-13): an existing event may gain exactly these fields and lose none.
+ALLOWED_EVENT_FIELD_ADDITIONS = {'problem_closed': {'role'}}
 if lad2:
     for k in lad2:
         if k in ('ladder_config_version', 'bound_curriculum_version'): continue
@@ -315,7 +317,12 @@ if lad2:
             for ek, ev in lad2['logging'].items():
                 if ek == 'events':
                     for en, ef in ev.items():
-                        if lad['logging']['events'].get(en) != ef: err(f'ladder: logging.events.{en} changed vs previous version')
+                        new = lad['logging']['events'].get(en)
+                        if new == ef: continue
+                        if not isinstance(new, list) or not isinstance(ef, list): err(f'ladder: logging.events.{en} changed vs previous version'); continue
+                        lost, gained = set(ef) - set(new), set(new) - set(ef)
+                        if lost: err(f'ladder: logging.events.{en} lost fields {sorted(lost)} vs previous version')
+                        if gained - ALLOWED_EVENT_FIELD_ADDITIONS.get(en, set()): err(f'ladder: logging.events.{en} gained undeclared fields {sorted(gained - ALLOWED_EVENT_FIELD_ADDITIONS.get(en, set()))} vs previous version')
                 elif lad['logging'].get(ek) != ev: err(f'ladder: logging.{ek} changed vs previous version')
         elif lad.get(k) != lad2[k]: err(f'ladder differs from previous version on existing key {k}')
 if lad['ladder_config_version'] != CURVER or lad['bound_curriculum_version'] != CURVER: err('ladder version fields do not equal the curriculum directory version')

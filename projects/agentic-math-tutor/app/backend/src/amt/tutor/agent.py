@@ -20,6 +20,7 @@ from amt.curriculum.loader import Curriculum
 from amt.tutor.events import make_event, record
 from amt.tutor.mastery import CHECK, MAIN, counted_closed_problems
 from amt.tutor.script import ScenarioBook, Step
+from amt.tutor.signals import SignalEngine, SignalRules, TurnResult
 from amt.tutor.state import LADDER, WORKED_EXAMPLE, TutorState
 
 # Logged trigger ids for transitions the engine makes itself (ladder doc section 3 and 4).
@@ -42,6 +43,19 @@ class TutorAgent:
         self._book = book
         self._allow = curriculum.event_allow_list
         self._cur = curriculum
+        self._engines: dict[str, SignalEngine] = {}
+        self.engine("")  # a bad cue list fails at startup, not in front of a student
+
+    def engine(self, track: str) -> SignalEngine:
+        """The student-text signal engine for a track (cues and limits from ladder-config, loaded once)."""
+        if track not in self._engines:
+            rules = SignalRules(self._cur.ladder, track)
+            self._engines[track] = SignalEngine(rules, self._allow)
+        return self._engines[track]
+
+    def read_turn(self, state: TutorState, text: str, expected: tuple[str, ...] = ()) -> TurnResult:
+        """Classify one typed turn (section 10), update counters, log signal events. The text is discarded here."""
+        return self.engine(state.track).on_text(state, text, expected)
 
     def knows(self, persona_id: str) -> bool:
         return self._book.has(persona_id)
@@ -100,6 +114,7 @@ class TutorAgent:
         names = {e["event"] for e in step.expect}
         old = 3 if state.after_solution else state.rung  # after a full solution the log is already at 3 (3b)
         state.after_solution = False
+        new_problem = {"problem_started", "problem_closed"} <= names  # a close then a start: a boundary
         for e in step.expect:
             if e["event"] == "problem_started":
                 self._start_problem(state, persona_id, e, first=False)
@@ -107,17 +122,20 @@ class TutorAgent:
             if e["event"] == "followup_result":
                 state.followup_pending = e.get("result") == "fail"
             if e["event"] == "problem_closed":
-                self._close_problem(state, e)
+                e = self._close_problem(state, e)
             record(state.events, e)
-        if step.rung_after != old and "rung_transition" not in names:
+        # Every problem starts at rung 1; the boundary is problem_started only, never a 2 -> 1 de-escalation.
+        if step.rung_after != old and "rung_transition" not in names and not new_problem:
             triggers = list(step.trigger_signal_ids)
             if not triggers and step.rung_after < old:
                 triggers = [DE_ESCALATION_SIGNAL]  # de-escalation: the student's unaided correct step
             self._transition(state, old, step.rung_after, triggers)
         state.rung = step.rung_after
         if step.rung_after == 4:
-            # protocol: 4 -> 3 always, immediately; the check (3b) then starts at rung 1 when the student answers it
-            self._transition(state, 4, 3, [FULL_SOLUTION_SIGNAL])
+            # protocol: 4 -> 3 always, immediately; the check (3b) then starts at rung 1 when the student answers it.
+            # A script that already carries the 4 -> 3 (full_solution_shown) is not logged twice.
+            if not self._logged(step, 4, 3):
+                self._transition(state, 4, 3, [FULL_SOLUTION_SIGNAL])
             state.after_solution = True
         if "worked_example" in step.tags:
             state.mode = WORKED_EXAMPLE
@@ -127,20 +145,32 @@ class TutorAgent:
         kinds = [m.kind for m in step.messages]
         state.check_pending = kinds[-1] == "check_question"  # D9 3b: the next turn answers it
 
+    @staticmethod
+    def _logged(step: Step, old: int, new: int) -> bool:
+        return any(
+            e["event"] == "rung_transition" and e.get("from") == old and e.get("to") == new
+            for e in step.expect
+        )
+
     def _transition(self, state: TutorState, old: int, new: int, triggers: list[str]) -> None:
         record(
             state.events,
             make_event(
-                self._allow, "rung_transition", {"from": old, "to": new, "trigger_signal_ids": triggers}
+                self._allow,
+                "rung_transition",
+                {"from": old, "to": new, "trigger_signal_ids": triggers},
+                self._cur.transition_reasons,
             ),
         )
 
-    def _close_problem(self, state: TutorState, event: dict[str, object]) -> None:
-        """Close the open problem. One closed while a D4 follow-up is failing is the follow-up (a check), not a main problem."""
+    def _close_problem(self, state: TutorState, event: dict[str, object]) -> dict[str, object]:
+        """Close the open problem and return the event with its role. One closed while a D4 follow-up is failing is the
+        follow-up (a check), not a main problem; the engine's role wins over the script's (a mismatch is a script bug)."""
         role = CHECK if state.followup_pending else MAIN
         state.followup_pending = False
         state.problem_open = False
         state.closed_problems.append({"outcome": str(event.get("outcome")), "role": role})
+        return {**event, "role": role}
 
     def _log_artifacts(self, state: TutorState, persona_id: str, step: Step) -> None:
         for m in step.messages:

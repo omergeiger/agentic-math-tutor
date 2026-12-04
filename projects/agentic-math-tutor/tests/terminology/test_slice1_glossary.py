@@ -23,12 +23,12 @@ CHECKED_WORDS = {"אגפים", "לבודד", "מחסרים"}
 
 
 def _cur() -> Curriculum:
-    return Curriculum(ROOT / "curriculum", "0.5")  # pinned to the served curriculum version
+    return Curriculum(ROOT / "curriculum", "0.6")  # pinned to the served curriculum version
 
 
-def test_glossary_is_v05_170_terms_all_unverified() -> None:
-    doc = yaml.safe_load((ROOT / "curriculum" / "v0.5" / "glossary.yaml").read_text(encoding="utf-8"))
-    assert len(doc["terms"]) == 170
+def test_glossary_is_v06_terms_all_unverified() -> None:
+    doc = yaml.safe_load((ROOT / "curriculum" / "v0.6" / "glossary.yaml").read_text(encoding="utf-8"))
+    assert len(doc["terms"]) == 177
     assert sum(1 for t in doc["terms"] if t["verified"]) == 0  # agents never flip verified
 
 
@@ -45,7 +45,7 @@ def test_every_term_placeholder_in_scripts_and_ui_resolves() -> None:
 
 
 def test_forbidden_variants_never_shown() -> None:
-    cur_doc = yaml.safe_load((ROOT / "curriculum" / "v0.5" / "glossary.yaml").read_text(encoding="utf-8"))
+    cur_doc = yaml.safe_load((ROOT / "curriculum" / "v0.6" / "glossary.yaml").read_text(encoding="utf-8"))
     forb = [v for t in cur_doc["terms"] for v in (t.get("forbidden_variants") or [])]
     shown = " ".join(
         [

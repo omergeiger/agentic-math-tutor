@@ -107,7 +107,10 @@ class ScenarioBook:
         """Events logged in this step: the step's own `events` list when the script moves them (D-S2-08), else the persona's."""
         if "events" in raw:
             allow = self._cur.event_allow_list
-            return [make_event(allow, e["event"], e.get("fields", {})) for e in raw["events"]]
+            return [
+                make_event(allow, e["event"], e.get("fields", {}), self._cur.transition_reasons)
+                for e in raw["events"]
+            ]
         return self._expect(persona_id, int(raw["after_turn"]))
 
     def _expect(self, persona_id: str, turn: int) -> list[dict[str, Any]]:
@@ -119,7 +122,9 @@ class ScenarioBook:
             for t in p["scenario"]["turns"]:
                 if int(t["seq"]) == turn:
                     for e in t.get("expect", []):
-                        out.append(make_event(allow, e["event"], e.get("fields", {})))
+                        out.append(
+                            make_event(allow, e["event"], e.get("fields", {}), self._cur.transition_reasons)
+                        )
         return out
 
     def _check_rung_four_entry(

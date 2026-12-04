@@ -2,6 +2,17 @@
 
 Rules: released versions are never edited in place. Changes go into a new `curriculum/vX.Y/` directory and are logged here, including yearly MoE emphasis/pacing updates.
 
+## v0.6 - 2026-12-04 (draft)
+
+Cycle 21 (QA Slice 2 gate defects D-S2-03, 04, 05, 12, 13, 14 and the Slice 3 spec for D-S2-09). Created `v0.6/` by copying v0.5 (all files, version fields set to "0.6"); v0.5 is untouched and still served by the app (pinned). Nothing is released. Skill map, misconceptions, demo subset and problem bank: no content change.
+
+- Ladder config 0.6 (`bound_curriculum_version: "0.6"`): every threshold and rule value unchanged. Adds four blocks: `transition_reasons` (the only ids allowed in `rung_transition.trigger_signal_ids`: the four student signals plus the engine-derived `followup_fail`, `unaided_correct_step`, `full_solution_shown`, each with definition, threshold, emitted events; no signal event or counter for the engine ones; empty or unknown ids invalid), `problem_roles` (`main`, `check`, `stepping_stone`), `check_role_rules` (checks after solves and full solutions; the D-S2-03 exception for the guided close of a failing worked-example follow-up, now data; mastery counts only `main`) and `student_text_signals` (D-S2-09: normalization, class precedence, cue lists in Hebrew and English, matching limits, counters, 17 synthetic test vectors). ONE deliberate change to an existing key: `logging.events.problem_closed` gains the field `role`; `rung_transition` gains a comment (trigger ids never empty). The v0.5 to v0.6 diff in `tests/scripts/problem_bank_check.py` will flag `logging.events.problem_closed` by design.
+- Log convention settled (D-S2-05, D-S2-14): rung 3 appears in `rung_transition` as 2 to 3 (stone, trigger `wrong_streak`) and as 4 to 3 `full_solution_shown` followed by 3 to 1 `unaided_correct_step` on a correct check; a normal solve logs `problem_closed` and `check_question` only; a new problem is never a de-escalation. Open for v0.7: the exit 3 to 1 when the first check answer is wrong has no trigger id.
+- D-S2-12 ruling: operation verbs are math vocabulary, not exempt. Glossary: 7 verb terms added (add-verb, subtract-verb, multiply-verb, divide-verb, take-root-verb, isolate-unknown-verb, reverse-inequality-sign-verb), all `verified: false`, `source: unverified`; glossary now 177 terms, 0 verified. New optional field `he_forms` (inflected forms accepted inline; the loader ignores it). General Hebrew words without a mathematical definition (עיקרון, צעד, לבדוק) are exempt. The QA check should switch from a deny-list to a glossary lookup that includes `he_forms`.
+- Personas (`v0.6/personas.yaml`, `docs/pedagogy/personas.md`): same roster; expectations now carry v0.6 trigger ids (P05 2 to 3, 4 to 3, 3 to 1; P08 1 to 2 `followup_fail`), every `problem_closed` has `role` (P08 seq 4 `check`), assertions added. Scripts, outcomes and Hebrew wording unchanged.
+- Docs: `docs/pedagogy/escalation-ladder.md` v0.4 (sections 3, 5, 6, 6a, 7, 8, 9, new 10).
+- Not done: app, tests and `mock_replies.yaml` (developer and QA; the app is pinned to v0.5 until they move); teacher verification of any term, list or cue; the 3 to 1 exit on a wrong first check answer.
+
 ## v0.5 - 2026-12-04 (draft)
 
 Cycle 18 (human answer OQ-31 option a, ADR-0007 Amendment 2; authored UI string table and mock scenarios). Created `v0.5/` by copying v0.4 (all files, version fields set to "0.5"); v0.4 is untouched. Nothing is released. The backend loader and `gen-terms.mjs` pick the highest version directory, so the app now reads v0.5.

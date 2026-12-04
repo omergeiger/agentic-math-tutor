@@ -13,6 +13,8 @@ from typing import Any
 
 import yaml
 
+from amt.tutor.events import TriggerReasons
+
 _VERSION_DIR = re.compile(r"^v(\d+)\.(\d+)$")
 
 
@@ -139,6 +141,22 @@ class Curriculum:
     def event_allow_list(self) -> dict[str, frozenset[str]]:
         """Event names and their coded field names, from ladder-config `logging.events` (no content fields exist)."""
         return {name: frozenset(fields) for name, fields in self.ladder["logging"]["events"].items()}
+
+    @cached_property
+    def transition_reasons(self) -> TriggerReasons:
+        """Valid rung_transition trigger ids (ladder-config `transition_reasons`); a config without them is a load error."""
+        tr = self.ladder.get("transition_reasons")
+        if not tr:
+            raise CurriculumError("ladder-config has no transition_reasons")
+        return TriggerReasons(tr["student_signal"], tr["engine_derived"].keys())
+
+    @cached_property
+    def student_text_signals(self) -> dict[str, Any]:
+        """Cue lists and limits for the student-text signal engine (ladder-config `student_text_signals`)."""
+        cfg = self.ladder.get("student_text_signals")
+        if not cfg:
+            raise CurriculumError("ladder-config has no student_text_signals")
+        return dict(cfg)
 
     def min_guided_steps(self, track: str) -> int:
         """Guided steps required before rung 4: the track value, else the default (ladder-config `resolution`)."""

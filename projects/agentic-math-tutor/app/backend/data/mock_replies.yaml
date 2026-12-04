@@ -1,5 +1,5 @@
 # Scripted replies of the mock provider (ADR-0002: mock is the default, no paid call).
-# AUTHORED by the learning-designer (cycle 18) from the synthetic personas in curriculum/v0.5/personas.yaml. Replaces the developer's
+# AUTHORED by the learning-designer (cycle 18) from the synthetic personas in curriculum/v0.6/personas.yaml. Replaces the developer's
 # placeholder script. Every string is verified: false (teacher review pending, D6). Synthetic data only; no real student.
 #
 # DATA RULES (loop-plugin:hebrew-math-rtl, loop-plugin:escalation-ladder, loop-plugin:artifact-template-spec)

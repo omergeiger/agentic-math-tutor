@@ -44,9 +44,13 @@ FORBID = [(re.compile(r'סשן'), 'session wording (use שיחה)'), (re.compile
 # Hebrew attached prefixes before a word: optional ו, then optional כש / מש / ש, then optional one of ב כ ל מ, then optional ה
 # (so ב, ל, ה, ו, מ, ש, כש, מה, בה, וה, ולכש ... match; a letter run inside a verb such as שמוכפל does not).
 PREFIX = r'ו?(?:כש|מש|ש)?[בכלמ]?ה?'
-# Hebrew math words seen in scenario drafts that are NOT glossary terms (defect D-S2-01). A word on this list must never appear, with or
-# without a prefix. Extend it when review finds another; the exact stems of the word are listed (stems are matched with prefixes).
-NON_GLOSSARY_MATH = ['מחסרים', 'לבודד', 'בודדו', 'מבודדים', 'בידוד']
+# Glossary lookup (ladder doc section 9, D-S2-12; replaces the deny-list). Hebrew math words that scenarios may need, QA-curated: when one appears
+# inline (with an optional prefix) it must be an entry of some glossary term's `he_forms`; otherwise it is an unglossaried math word. A glossary
+# term's own `he` / `he_plural` stays forbidden inline (placeholder rule above). Unknown math words not in this candidate list are not detectable
+# by code: Hebrew scenario lines still need teacher review. Extend the candidates when review finds another word.
+HE_FORMS = {f for t in terms.values() for f in (t.get('he_forms') or [])}
+MATH_WORD_CANDIDATES = ['מחסרים', 'לבודד', 'בודדו', 'מבודדים', 'בידוד', 'מחלקים', 'מכפילים', 'כופלים', 'מוציאים', 'מתהפך', 'מחברים', 'הופכים',
+                        'מחסר', 'מחלק', 'כופל', 'מוציא', 'הופך', 'נחסר', 'נחלק', 'נכפול', 'נחבר', 'סכום', 'הפרש', 'מכפלה', 'מנה']
 
 def strip_math(s): return re.sub(r'\$\$.*?\$\$|\$.*?\$', ' ', s, flags=re.S)
 def spans(s): return [m.group(1) or m.group(2) for m in re.finditer(r'\$\$(.*?)\$\$|\$(.*?)\$', s, flags=re.S)]
@@ -67,8 +71,9 @@ def check_text(where, lang, s):
         text = strip_math(left)
         for w in heb_terms:
             if re.search(rf'(?<![{HEB}]){PREFIX}{re.escape(w)}(?![{HEB}])', text): err(f'{where} he: hand-typed glossary term "{w}" (use the {{term:id}} placeholder; prefixed forms count)')
-        for w in NON_GLOSSARY_MATH:
-            if re.search(rf'(?<![{HEB}]){PREFIX}{re.escape(w)}(?![{HEB}])', text): err(f'{where} he: Hebrew math word "{w}" is not in the glossary (rephrase with a glossary {{term:id}} or add it to the glossary as verified: false)')
+        for w in MATH_WORD_CANDIDATES:
+            if w in HE_FORMS: continue
+            if re.search(rf'(?<![{HEB}]){PREFIX}{re.escape(w)}(?![{HEB}])', text): err(f'{where} he: Hebrew math word "{w}" is not a glossary he_forms entry (rephrase with a glossary {{term:id}} or add it to the glossary as verified: false)')
         if re.search(r'[A-Za-z]{3,}', text): warn(f'{where} he: Latin words outside math: {re.findall(r"[A-Za-z]{3,}", text)}')
     if re.search(r'[^\x00-\x7F]', strip_math(left)) and lang == 'en' and re.search(rf'[{HEB}]', s): err(f'{where} en: Hebrew letters in English text')
 

@@ -1,6 +1,8 @@
-# Escalation Ladder Specification v0.3
+# Escalation Ladder Specification v0.4
 
 Owner: learning-designer. Follows `loop-plugin:escalation-ladder`, amended by human directives D9 (easier-question step) and D4 (worked-example mode). Where they differ, D4 and D9 win. Rung order and forbidden behaviors are fixed; thresholds are data (see Config) and are tunable.
+
+Version note: doc v0.4 pairs with ladder config 0.6 (`curriculum/v0.6/ladder-config.yaml`). v0.4 adds the transition reasons `followup_fail`, `unaided_correct_step`, `full_solution_shown` and the `check` problem role (section 6a), rules the open items D-S2-03/04/05/13/14, and specifies how the four signals are computed from typed text (section 10, D-S2-09). No threshold value changed.
 
 Status: thresholds are design defaults to be tuned on personas and confirmed with teachers (PRD risk R-3).
 
@@ -35,6 +37,7 @@ Rules: the list for `negative_reply` is data and is unverified teen Hebrew usage
 - 4 to 3b: always, immediately after the worked solution.
 - De-escalation: a correct answer without help on a step returns the next step one rung lower (not below 1). The `wrong_streak` counter resets on a correct step.
 - Check question outcome: success closes the problem. If the check fails (a `wrong_streak` reached on it), the tutor runs the ladder on it from rung 1; at most 2 check questions per problem. After that the problem is logged `skill_not_secured`, the tutor moves on and the skill stays flagged for later review (no content kept).
+- Every `rung_transition` carries at least one trigger id from `transition_reasons` (the four signals plus the three engine-derived reasons of section 6a); an empty or unknown id is invalid. Log convention for rung 3: it appears in `rung_transition` only as 2 to 3 (stepping stone 3a, trigger `wrong_streak`; the return to the stopped step is recorded by `stepping_stone.outcome`, not as a transition) and as 4 to 3 then 3 to 1 around a full solution. A normal solve (alone or guided) is recorded by `problem_closed` and `check_question` only. Starting a new problem (rung 1) is a problem boundary, logged by `problem_started`, never a de-escalation. This settles the 4 to 3 versus 3b wording (D-S2-05, D-S2-14): "3" is the state label of the rung-3 box; the check item itself runs at rung 1 (`easier_question.check_after_success.starts_at_rung: 1`).
 - Forbidden: any final answer or full solution at rungs 1 and 2, and at 3a (the easier question gets the same rules as a new problem).
 
 ## 4. Adaptation of thresholds (hakbatza and stated preference)
@@ -67,7 +70,7 @@ Follow-up success: the student solves the follow-up at rung 1 (no rung 2 walkthr
 
 Return to the ladder (chosen threshold): signal `followup_fail` = a follow-up not succeeding as defined above. When `followup_fail` occurs 2 consecutive times (config `worked_example_return_fails: 2`), the mode ends and the tutor returns to the standard ladder for the next problem. One failure alone does not end the mode: the tutor gives one more worked example with a different surface. A success resets the count. The return is for the rest of the session unless the student explicitly restates the preference after a later success (then the mode may restart once; log both). The failing follow-up itself is completed via the normal ladder (rung 2, then rung 4 only on its own entry conditions), which may include a full solution as the last resort.
 
-Ruling D-S2-03 (cycle 20, learning-designer): a failing follow-up that is then solved with guidance (rung 2 or 3a) ends with NO additional check question. Reason: in this mode the follow-up is itself the D9 3b check (`followup_is_the_check: true`), and a check never triggers another check (`solved_check_triggers_another_check: false`); asking a second check right after the student has just needed two examples and a walkthrough would be a third consecutive test of the same thing without new teaching. The tutor acknowledges the solve and returns to the original question (the mode has already ended, section above); the original problem is the real re-test of the skill, and it gets its own 3b check when it is solved. A full solution (rung 4) of a failing follow-up still ends with a check (3b), because rung 4 is an exception-case teaching event, not a check item. So P08 turn 4 (guided close, return to the original question, no check bubble) is a legitimate scenario ending, not a defect. Consequence for QA: assertion "after every solve a check is posed" applies to solves of MAIN problems and to full solutions; it does not apply to the guided close of a worked-example-mode follow-up. Open for developer/architect: the follow-up is a check-role item, so its close should not count as a closed main problem for mastery (`mastery.counts_problem_roles: [main]`); personas.yaml v0.5 still lists `problem_closed solved_guided` for P08 turn 4, which must not be scored as a main problem. Not changed in v0.5 (released); resolve in the next persona/config version.
+Ruling D-S2-03 (cycle 20, learning-designer): a failing follow-up that is then solved with guidance (rung 2 or 3a) ends with NO additional check question. Reason: in this mode the follow-up is itself the D9 3b check (`followup_is_the_check: true`), and a check never triggers another check (`solved_check_triggers_another_check: false`); asking a second check right after the student has just needed two examples and a walkthrough would be a third consecutive test of the same thing without new teaching. The tutor acknowledges the solve and returns to the original question (the mode has already ended, section above); the original problem is the real re-test of the skill, and it gets its own 3b check when it is solved. A full solution (rung 4) of a failing follow-up still ends with a check (3b), because rung 4 is an exception-case teaching event, not a check item. So P08 turn 4 (guided close, return to the original question, no check bubble) is a legitimate scenario ending, not a defect. Consequence for QA: assertion "after every solve a check is posed" applies to solves of MAIN problems and to full solutions; it does not apply to the guided close of a worked-example-mode follow-up. Resolved in v0.6 (D-S2-13): the follow-up is a problem with role `check`; `problem_closed` now carries `role` (`main`, `check`, `stepping_stone`), mastery counts only `main`, and the exception above is data in `check_role_rules`. P08 seq 4 in personas v0.6 logs `problem_closed solved_guided role check`.
 
 Why 2: matches the ladder's `wrong_streak` of 2 and keeps a single slip from ending the student's chosen mode; 1 is too twitchy, 3 leaves a struggling student cycling through examples. Tunable range 2-3; QA assert exactly the configured value.
 
@@ -83,7 +86,7 @@ Session-scoped random ID only; no message content, no names, no clock time tied 
 | `misconception_detected` | MC ID, skill ID |
 | `stepping_stone` | used (yes/no), reason code, outcome |
 | `check_question` | result (pass/fail), attempt number, level (easier/equal) |
-| `problem_closed` | outcome: solved_alone, solved_guided, shown_solution; `skill_not_secured` flag |
+| `problem_closed` | outcome: solved_alone, solved_guided, shown_solution; `skill_not_secured` flag; `role` (v0.6: `main`, `check`, `stepping_stone`) |
 | `threshold_adjusted` | parameter, old, new, cause (track or stated preference) |
 | `preference_stated` | preference type (`worked_examples`, `try_alone`, `hints_sooner`) - the category only, not the wording |
 | `mode_switch` | worked_example_on, with `preference_stated` reference |
@@ -96,11 +99,23 @@ Session-scoped random ID only; no message content, no names, no clock time tied 
 
 Artifact events carry coded fields only: never the student's answer, a coordinate, a value, an option text or free text (the config lists `forbidden_fields`). Their effect on the ladder: a committed `artifact_event` resets the `long_pause` counter; a wrong `answer_submitted` counts toward `wrong_streak` on the same step exactly like a typed wrong answer, and a correct one resets it; an `interaction` or `reset` alone changes no counter; the tutor opening an artifact does not reset `long_pause`; solution-revealing artifact modes are allowed only at rung 4 or in worked-example mode (`artifact_events.rung_policy`).
 
+### 6a. Transition reasons and the check role (v0.6)
+
+`rung_transition.trigger_signal_ids` takes only ids from config `transition_reasons`. The four student signals (`wrong_streak`, `long_pause`, `negative_reply`, `help_request`) also write a `signal` event with a counter. The three engine-derived reasons below are not student signals: no `signal` event, no counter, no message content. Each is a plain token and the events stay session-scoped.
+
+| ID | Definition | Threshold | Emits |
+| --- | --- | --- | --- |
+| `followup_fail` | Worked-example mode only: the follow-up (role `check`) is not solved at rung 1 (first wrong answer, help request or abandonment on it). Moves the follow-up from rung 1 to 2 (an allowed exception to the `wrong_streak` of 2; never rung 4). | 1 per follow-up; the mode ends at `worked_example_return_fails` consecutive (default 2, range 2-3); a follow-up solved at rung 1 resets the count | `rung_transition` 1 to 2, `followup_result` (fail, count), `mode_return` at the threshold |
+| `unaided_correct_step` | A correct first-attempt answer to a step or to a check, with no `help_request` and no `negative_reply` since the step was posed; a nudge the tutor gave inside the step does not make it aided. | 1 | `rung_transition` to one rung lower for the next step (floor 1), also 3 to 1 when the check after a full solution is answered correctly; resets `wrong_streak` |
+| `full_solution_shown` | The tutor sent the complete solution of the current problem (rung 4). A worked example of a different problem is not this (it logs `worked_example_shown`). | 1 | `rung_transition` 4 to 3 in the same turn, `problem_closed` with outcome `shown_solution` |
+
+Check role: the 3b check question, the worked-example follow-up (it is the 3b check) and the stepping-stone item are not main problems. `problem_closed` carries `role`; consumers (teacher view, mastery) filter on it. Checks follow every solve of a main problem and every full solution; a check closing never triggers another check; the one ruled exception is the guided close of a failing follow-up (section 5). Open for v0.7: the exit 3 to 1 when the first answer to a check is wrong has no trigger id.
+
 The teacher view's teaching path lists these in order, in teacher-facing language, with the triggering signal for each escalation, each stepping-stone choice and reason, each check result, and the three worked-example events (preference stated, mode on, return to ladder).
 
 ## 7. Config (data, loaded by the tutor; not in prompts)
 
-**Source of truth for all numbers: `curriculum/vX.Y/ladder-config.yaml` (the file in the selected curriculum version directory; currently `curriculum/v0.5/ladder-config.yaml`, ladder config 0.5; ADR-0004 Amendment 1). The unversioned root file was removed in cycle 14.** This doc states behavior only and repeats no thresholds; if a value is needed, read the config key. Until OQ-12 is answered, the data file applies one default to all tracks (the per-track proposals sit inactive in `proposed_track_overrides_inactive`).
+**Source of truth for all numbers: `curriculum/vX.Y/ladder-config.yaml` (the file in the selected curriculum version directory; currently `curriculum/v0.6/ladder-config.yaml`, ladder config 0.6; ADR-0004 Amendment 1). The unversioned root file was removed in cycle 14.** This doc states behavior only and repeats no thresholds; if a value is needed, read the config key. Until OQ-12 is answered, the data file applies one default to all tracks (the per-track proposals sit inactive in `proposed_track_overrides_inactive`).
 
 Config keys relevant to this doc:
 
@@ -112,6 +127,8 @@ Config keys relevant to this doc:
 | Tracks and ranges | `default`, `tracks`, `resolution`, `proposed_track_overrides_inactive`, `ranges` |
 | Stated preferences | `stated_preferences` |
 | Worked-example mode (D4) | `worked_example_mode` (`trigger`, `followup_start_rung`, `followup_success`, `worked_example_return_fails`, `return_scope`, `restart_after_return`) |
+| Transition reasons, roles (v0.6) | `transition_reasons`, `problem_roles`, `check_role_rules` |
+| Student-text signals (v0.6) | `student_text_signals` (normalization, precedence, cue lists, `test_vectors`) |
 | Logging | `logging.events` (includes the three artifact events), `logging.duration_buckets`, `logging.content_allowed` |
 | Artifacts (v0.4) | `artifact_events` (enumerations, `forbidden_fields`, `signal_effects`, `rung_policy`) |
 | Teacher view rows (v0.4) | `teacher_view_row_types` |
@@ -124,11 +141,29 @@ Config keys relevant to this doc:
 - Every transition has a logged trigger; logs contain no message text.
 - Artifact events: an event with a field outside the allow-list is rejected; a wrong `answer_submitted` increments `wrong_streak` like a typed wrong answer; a committed `artifact_event` resets `long_pause`; a revealing artifact mode before rung 4 (outside worked-example mode) is refused and logged as `artifact_failed` with `mode_not_allowed_at_rung`.
 
+- v0.6: every `rung_transition` has a trigger id in `transition_reasons`; the stone entry 2 to 3 carries `wrong_streak`, a full solution logs 4 to 3 `full_solution_shown` in the same turn, a correct check after it logs 3 to 1 `unaided_correct_step`, a failed first follow-up logs 1 to 2 `followup_fail`; `problem_closed` always has a `role`, and mastery ignores `check` and `stepping_stone`.
+- Student-text signals (section 10): the classifier unit tests use `student_text_signals.test_vectors`; a `negative_reply` or `help_request` cue inside a long message does not fire; the LLM never sets a counter.
+
 ## Open items
 - Real Hebrew `negative_reply` list and teen phrasing: teacher check.
 - Track names/count (OQ-12) and whether thresholds should differ per grade.
 - Whether the demo wants a visible "ladder state" indicator for the teacher view only.
 
-## 9. Scenario terminology check (D-S2-01, cycle 20)
+## 9. Scenario terminology check (D-S2-01, D-S2-12; rulings cycles 20 and 21)
 
-Hebrew student-facing text in scenario scripts contains no hand-typed glossary term and no Hebrew math word outside the glossary. Hebrew attaches one-letter prefixes to words (ב, ל, ה, ו, מ, ש and combinations such as כש, מה, וה), so a check that matches whole words only misses forms like הסכום or כשמחסרים. The check (`tests/scripts/mock_scenarios_check.py`, QA-owned) therefore matches every glossary term, singular and plural, with an optional prefix (`ו?(?:כש|מש|ש)?[בכלמ]?ה?`), and also a deny-list of known non-glossary math words (`NON_GLOSSARY_MATH`: מחסרים, לבודד and forms). Limits: it cannot detect an unknown math word that is neither a glossary term nor on the deny-list; every Hebrew scenario line still needs teacher review, and when a new math word is needed it is added to the glossary as `verified: false` (never typed inline) and the CHANGELOG records it. Rephrase with an existing term when one fits (cycle 20: `{term:subtraction}`, `{term:sum}`, `{term:substitution}`, `{term:triangle}`, `{term:base-of-shape}`; "to isolate x" became "so that only x stays in one side").
+Hebrew student-facing text in scenario scripts contains no hand-typed glossary term and no Hebrew math word outside the glossary. Hebrew attaches one-letter prefixes (ב, ל, ה, ו, מ, ש, כש), so the check matches glossary terms, singular and plural, with an optional prefix (`ו?(?:כש|מש|ש)?[בכלמ]?ה?`).
+
+Ruling D-S2-12 (cycle 21): operation verbs and verb collocations are math vocabulary, not exempt. Seven verb terms were added to glossary v0.6 (all `verified: false`): `add-verb` לחבר, `subtract-verb` לחסר, `multiply-verb` לכפול, `divide-verb` לחלק, `take-root-verb` להוציא שורש, `isolate-unknown-verb` לבודד נעלם, `reverse-inequality-sign-verb` להפוך את כיוון האי-שוויון. A `{term:id}` placeholder cannot inflect, so a term may carry the optional field `he_forms` (inflected forms such as מחלקים, כופלים, מוציאים, מתהפך, מחסרים). Rule for QA and the developer: an inline Hebrew math word is accepted when it equals a term's `he`, `he_plural` or an entry of `he_forms`, with an optional prefix; the infinitive `he` of a verb term and every noun term are still written with the `{term:id}` placeholder. This replaces the deny-list (`NON_GLOSSARY_MATH`) by a glossary lookup: the deny-list entries מחסרים and לבודד become allowed forms because they are now glossary data. Exempt (no entry needed): general Hebrew words with no mathematical definition (for example עיקרון, צעד, לבדוק, להסביר, לחשב); when unsure, add the word as `verified: false` rather than typing it. Unknown math words are still not detectable by code, so every Hebrew scenario line needs teacher review, and the CHANGELOG records each new term. Active scripts are pinned to curriculum v0.5, whose glossary lacks `he_forms`; the lookup applies when the app is pinned to v0.6.
+
+## 10. Student-text signal computation (D-S2-09, Slice 3)
+
+Data, not code: all cues, limits and test strings are in config `student_text_signals` (ladder config 0.6); this section states the rules. Lists are unverified teen usage in Hebrew and English (teacher check, PRD R-3). The engine is deterministic: the LLM phrases the reply and never decides a counter, a class or a sentiment; ambiguity means no signal. Behavioral form matching only (no emotion, tone, profanity or message length as frustration).
+
+1. Normalize the typed text in memory: Unicode NFKC, trim, strip niqqud, lowercase Latin, collapse repeated punctuation ("???" to "?"), mask math spans for cue matching, collapse whitespace. Hebrew cues also match with one attached prefix letter.
+2. Classify each typed turn into exactly one class, first match wins: (a) `answer_attempt` if the answer checker parses a candidate answer for the current step (a hedge like "אולי 7, לא בטוח" is still an attempt and fires no other signal); (b) `help_request` if the message contains a help cue (Hebrew and English lists, for example "תגיד לי את התשובה", "just tell me", "רמז", "hint") and has at most 8 tokens once math is masked; (c) `negative_reply` if the whole message equals a list entry, or an entry plus at most 2 filler words ("ממש לא יודעת", "idk lol", "?", "..."); (d) `other` otherwise: a content question, an explanation, or unparseable text. `other` creates no signal and no counter change.
+3. `wrong_streak`: +1 when an `answer_attempt` is marked wrong by the answer checker (never by the LLM; equivalent forms are correct) or an artifact answer is incorrect; a repeated identical wrong answer counts; resets on a correct answer, a new step or a new problem. Unparseable text is `other`, never "wrong".
+4. `help_request`: counter per problem; the second one in a problem is the "repeated" request used for the 2 to 4 entry; the first at rung 1 before a Socratic exchange is answered with a smaller question (unchanged).
+5. `negative_reply`: counter per problem; resets on an unaided correct step; 2 escalate (unchanged).
+6. `long_pause`: not text-based. The client reports idle seconds (a flag or a bucket, never a timestamp); registered once per pause at the configured seconds, never while `long_pause_rules.suspended_while` holds. "Any other signal" for the 1 to 2 rule means a signal event of another id with counter at least 1 in the turn that ends the pause or on the same step before it (a wrong answer counts as `wrong_streak` 1).
+7. Precedence examples: "לא יודע, תגיד לי את התשובה" is a `help_request`; "$x = 7$" is an `answer_attempt`; "למה מחלקים ב-2?" is `other`. `test_vectors` holds 17 synthetic cases for the classifier unit tests.
+8. Privacy: the text lives only for the turn; the log gets the signal id and the counter (and the pause bucket), never the text, the normalized text, the matched cue or exception text.
