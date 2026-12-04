@@ -127,14 +127,14 @@
       "ref": "W10"
     },
     "aiDisclosure": {
-      "he": false,
-      "en": false,
-      "ref": "PROPOSAL cycle 18: shown at the start of every student chat; teacher/legal review (OQ-06) pending"
+      "he": "human",
+      "en": "human",
+      "ref": "shown at the start of every student chat; confirmed by the human 2026-12-04 (Q-AI-DISCLOSURE); legal review (OQ-06) still gates real-student use"
     },
     "aiDisclosureScripted": {
-      "he": false,
-      "en": false,
-      "ref": "PROPOSAL cycle 18: second line, shown only while the mock provider answers (AC-20.2)"
+      "he": "human",
+      "en": "human",
+      "ref": "second line, shown only while the mock provider answers (AC-20.2); confirmed by the human 2026-12-04 (Q-AI-DISCLOSURE)"
     },
     "trialNotice": {
       "he": "human",
@@ -750,6 +750,11 @@
       "he": false,
       "en": false,
       "ref": "W15b row 5; states a stated preference, never that the student is weak"
+    },
+    "pickerLoadError": {
+      "he": false,
+      "en": false,
+      "ref": "W1/W14 picker load failure (slice 9 proposal, teacher review pending)"
     }
   }
 }

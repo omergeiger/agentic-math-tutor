@@ -149,5 +149,6 @@
   "inProgressHeader": "בתהליך - אירועים עד כה",
   "inProgressNoProblem": "השיחה עדיין בתהליך ועדיין לא נסגרה בעיה. תצוגה מלאה תופיע בהמשך.",
   "endedTeacherNotice": "השיחה הסתיימה והנתונים נמחקו. אין מה להציג.",
-  "workedExamplePreferenceRow": "התלמיד/ה ביקש/ה ללמוד כך: דוגמאות פתורות"
+  "workedExamplePreferenceRow": "התלמיד/ה ביקש/ה ללמוד כך: דוגמאות פתורות",
+  "pickerLoadError": "מסך הבחירה לא נטען - נסו שוב"
 }

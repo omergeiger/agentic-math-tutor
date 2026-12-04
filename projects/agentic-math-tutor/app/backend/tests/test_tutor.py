@@ -265,6 +265,15 @@ def test_personas_endpoint_lists_scripted_synthetic_personas(client: TestClient)
     assert set(rows[0]) == {"id", "label", "grade", "track", "lang"}
 
 
+def test_personas_endpoint_exposes_free_try_options_and_scripted_flag(client: TestClient) -> None:
+    j = client.get("/api/personas").json()
+    assert j["options"]["tracks"] == ["basic", "standard", "advanced"]
+    assert {7, 8, 9} <= set(j["options"]["grades"])
+    assert j["options"]["languages"] == ["he", "en"]
+    assert j["scripted"] is True  # tests run on the mock provider
+    assert set(j) == {"personas", "options", "scripted"}  # no free-text or identifying field
+
+
 def test_multi_message_step_streams_bubbles_in_order_with_the_c9_divider(client: TestClient) -> None:
     sid = start(client, "P01")
     turn(client, sid)  # step 1

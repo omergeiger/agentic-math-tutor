@@ -81,3 +81,12 @@ Open: the wrong-first-answer is not derived from a live typed answer (no answer-
 ## Slice 6 traceability (D-S5-01 fix, ladder doc v0.6 section 6b)
 
 Report: `tests/reports/slice6-d-s5-01-gate.md`. Suite: `tests/evals/test_slice6_rulings_6b.py` (P05 replay without 3 to 2; same-step long_pause plus wrong first check answer; result vocabulary incorrect/fail/partial/none/pass/success). Open: D-S6-01 (partial then incorrect, 2 failing tests left red on purpose).
+
+## Slice 9: persona picker (2026-12-05)
+| AC | Test |
+| --- | --- |
+| AC-18.1, 18.3, AC-01.3 | `app/frontend/tests/PersonaPicker.test.tsx`, `PersonaPickerQA.test.tsx`, `tests/privacy/test_slice9_picker.py` |
+| AC-14.4 (notice only) | `PersonaPicker.test.tsx` mock/live notice |
+| AC-18.5 | Tab order in jsdom; 1280x720 pixel check pending e2e |
+| Privacy (storage, payload) | `PersonaPickerQA.test.tsx`, `test_slice9_picker.py` |
+Report: `tests/reports/slice9-persona-picker-gate.md`.

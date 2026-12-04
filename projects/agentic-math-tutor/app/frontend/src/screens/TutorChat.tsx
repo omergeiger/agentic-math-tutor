@@ -9,16 +9,20 @@ import type { StringKey } from "../i18n";
 import { dirOf, detectStudentLang } from "../rendering/language";
 import type { Lang } from "../rendering/language";
 import { typedToMessage } from "../rendering/typedInput";
-import type { SessionInfo, TutorApi } from "../api";
+import type { SessionInfo, StartParams, TutorApi } from "../api";
 import { SessionGoneError } from "../api";
 
 interface Props {
   api: TutorApi;
   initialLang?: Lang;
+  /** What the picker chose; defaults keep the chat usable on its own (tests, dev). The language follows the live switch. */
+  params?: Omit<StartParams, "lang">;
+  /** Back to the start screen, offered once the conversation has ended (its data is already dropped). */
+  onBack?: () => void;
 }
 type Phase = "starting" | "chat" | "confirm-end" | "ended" | "failed";
 
-export function TutorChat({ api, initialLang = "he" }: Props) {
+export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [phase, setPhase] = useState<Phase>("starting");
@@ -32,6 +36,8 @@ export function TutorChat({ api, initialLang = "he" }: Props) {
   const langRef = useRef(lang);
   langRef.current = lang;
   const dir = dirOf(lang);
+  const paramsRef = useRef(params);
+  paramsRef.current = params;
 
   // document root follows the session language (AC-17.1); the choice is in memory only
   useEffect(() => {
@@ -45,7 +51,12 @@ export function TutorChat({ api, initialLang = "he" }: Props) {
     setRetry(null);
     setInput("");
     try {
-      const s = await api.createSession({ grade: 8, track: "standard", lang: langRef.current });
+      const s = await api.createSession({
+        grade: paramsRef.current?.grade ?? 8,
+        track: paramsRef.current?.track ?? "standard",
+        personaId: paramsRef.current?.personaId,
+        lang: langRef.current,
+      });
       sessionRef.current = s;
       setSession(s);
       setMessages([{ id: nextId.current++, role: "tutor", text: s.opening, lang: s.lang }]);
@@ -222,6 +233,11 @@ export function TutorChat({ api, initialLang = "he" }: Props) {
           <button type="button" className="primary" onClick={() => void start()}>
             {L("newSession")}
           </button>
+          {onBack && (
+            <button type="button" onClick={onBack} data-testid="to-picker">
+              {L("toPicker")}
+            </button>
+          )}
         </div>
       ) : (
         <div className="messages" ref={listRef} role="log" aria-live="polite">

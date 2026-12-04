@@ -1,10 +1,12 @@
-import type { SessionInfo, TurnPart, TutorApi } from "../src/api";
+import type { PickerData, SessionInfo, TurnPart, TutorApi } from "../src/api";
 import type { Lang } from "../src/rendering/language";
 
 export interface FakeApi extends TutorApi {
   calls: { text: string; lang: Lang }[];
   ended: string[];
   created: number;
+  created_params: Parameters<TutorApi["createSession"]>[0][];
+  picker: PickerData;
   script: (TurnPart[] | Error)[]; // one entry per turn; an Error rejects the turn
   gate?: Promise<void>; // when set, the stream waits for it after the first token
 }
@@ -14,9 +16,23 @@ export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשוב�
     calls: [],
     ended: [],
     created: 0,
+    created_params: [],
+    picker: {
+      personas: [
+        { id: "P05", label: "Omar", grade: 8, track: "standard", lang: "en" },
+        { id: "P03", label: "Lior", grade: 8, track: "standard", lang: "he" },
+        { id: "P01", label: "Maya", grade: 7, track: "basic", lang: "he" },
+      ],
+      options: { grades: [7, 8, 9], tracks: ["basic", "standard", "advanced"], languages: ["he", "en"] },
+      scripted: true,
+    },
     script,
+    async getPicker() {
+      return api.picker;
+    },
     async createSession(p) {
       api.created += 1;
+      api.created_params.push(p);
       const info: SessionInfo = {
         sessionId: `s${api.created}`,
         grade: p.grade,

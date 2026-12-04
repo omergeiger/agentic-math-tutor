@@ -149,5 +149,6 @@
   "inProgressHeader": "In progress - events so far",
   "inProgressNoProblem": "The conversation is still in progress and no problem has been closed yet. The full view will appear later.",
   "endedTeacherNotice": "The conversation ended and the data was deleted. There is nothing to show.",
-  "workedExamplePreferenceRow": "The student asked to learn this way: worked examples"
+  "workedExamplePreferenceRow": "The student asked to learn this way: worked examples",
+  "pickerLoadError": "The start screen could not be loaded - try again"
 }

@@ -12,6 +12,26 @@ export interface SessionInfo {
   opening: string;
 }
 
+export interface PersonaCard {
+  id: string;
+  label: string;
+  grade: number;
+  track: Track;
+  lang: Lang;
+}
+/** Picker data: synthetic personas and free-try option lists, all from the curriculum files; no student data. */
+export interface PickerData {
+  personas: PersonaCard[];
+  options: { grades: number[]; tracks: Track[]; languages: Lang[] };
+  scripted: boolean;
+}
+export interface StartParams {
+  grade: 7 | 8 | 9;
+  track: Track;
+  lang: Lang;
+  personaId?: string;
+}
+
 export class ProviderError extends Error {}
 export class SessionGoneError extends Error {}
 
@@ -20,7 +40,8 @@ export type TurnMarker = { marker: "message" } | { marker: "divider" };
 export type TurnPart = string | TurnMarker;
 
 export interface TutorApi {
-  createSession(p: { grade: 7 | 8 | 9; track: Track; lang: Lang; personaId?: string }): Promise<SessionInfo>;
+  getPicker(): Promise<PickerData>;
+  createSession(p: StartParams): Promise<SessionInfo>;
   streamTurn(sessionId: string, text: string, lang: Lang): AsyncGenerator<TurnPart>;
   endSession(sessionId: string): Promise<void>;
 }
@@ -35,6 +56,11 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
       credentials: "omit",
     });
   return {
+    async getPicker() {
+      const r = await fetchFn("/api/personas", { cache: "no-store", credentials: "omit" });
+      if (!r.ok) throw new ProviderError("picker_failed");
+      return (await r.json()) as PickerData;
+    },
     async createSession(p) {
       const { personaId, ...rest } = p;
       const r = await post("/api/sessions", personaId ? { ...rest, persona_id: personaId } : rest);

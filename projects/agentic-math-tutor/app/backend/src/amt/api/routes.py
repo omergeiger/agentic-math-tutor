@@ -91,14 +91,17 @@ def health() -> dict[str, str]:
 
 @router.get("/personas")
 def personas(request: Request) -> Response:
-    """Synthetic demo personas that have a script (labels are invented first names, no real student)."""
+    """Synthetic demo personas that have a script (labels are invented first names, no real student), plus the
+    free-try option lists from the curriculum and whether the provider is the scripted mock (AC-14.4)."""
     cur, agent = _curriculum(request), _agent(request)
     rows = [
         {"id": p.id, "label": p.label, "grade": p.grade, "track": p.track, "lang": p.language}
         for p in cur.personas.values()
         if agent.knows(p.id)
     ]
-    return JSONResponse({"personas": rows}, headers={"Cache-Control": "no-store"})
+    options = {"grades": cur.grades, "tracks": cur.tracks, "languages": ["he", "en"]}
+    body = {"personas": rows, "options": options, "scripted": _provider(request).is_scripted}
+    return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/sessions", response_model=SessionOut)

@@ -133,6 +133,18 @@ class Curriculum:
         return self.item_statement(p.opening.get("ref") or p.opening["inline"], lang, persona_id)
 
     @cached_property
+    def grades(self) -> list[int]:
+        """Grades that have at least one active skill in the skill map (picker options, never hardcoded)."""
+        doc = _load(self._dir / "skill-map.yaml")
+        found = {int(g) for sk in doc["skills"] if not sk.get("deprecated") for g in sk.get("grades", [])}
+        return sorted(found)
+
+    @cached_property
+    def tracks(self) -> list[str]:
+        """Track keys from ladder-config `tracks` (picker options)."""
+        return list(self.ladder["tracks"].keys())
+
+    @cached_property
     def ladder(self) -> dict[str, Any]:
         """The versioned ladder-config document (thresholds, logging allow-list, mastery rules)."""
         return dict(_load(self._dir / "ladder-config.yaml"))

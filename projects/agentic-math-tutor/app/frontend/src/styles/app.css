@@ -274,3 +274,95 @@ button:disabled {
     padding-inline: 8px;
   }
 }
+
+/* Persona picker (W1, W14): cards wrap, no horizontal scroll; logical properties only */
+.picker {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+}
+.picker-title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.picker-body {
+  padding: 16px;
+  max-inline-size: 1100px;
+  inline-size: 100%;
+  margin-inline: auto;
+}
+.picker-heading {
+  font-size: 1.1rem;
+  margin-block: 12px;
+}
+.persona-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.persona-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.persona-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.persona-id {
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+}
+.persona-label {
+  font-weight: 700;
+}
+.synthetic-mark {
+  margin-inline-start: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.persona-meta {
+  margin: 0;
+  color: var(--fg-muted);
+}
+.free-try {
+  margin-block-start: 24px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.free-try fieldset {
+  border: 0;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.free-try legend {
+  font-weight: 700;
+  padding: 0;
+  margin-block-end: 4px;
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: 16px;
+  min-block-size: 40px;
+}
+.notice {
+  padding: 8px 12px;
+  border-inline-start: 4px solid var(--accent);
+  background: var(--tutor-bg);
+}
