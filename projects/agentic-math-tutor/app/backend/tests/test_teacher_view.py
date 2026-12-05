@@ -186,16 +186,51 @@ def test_unused_stepping_stone_is_not_a_row_and_used_one_has_reason_and_outcome(
     }
 
 
-def test_check_rows_one_per_attempt_and_non_final_results_have_no_row() -> None:
+def test_check_rows_one_per_event_and_non_final_results_have_rows_without_a_gap() -> None:
+    """D-S11-03: every check_question event is a row; partial then pass reads attempt 1 twice (no gap); no renumbering."""
     ev = [
         started(),
         {"event": "check_question", "result": "fail", "attempt_number": 1, "level": "easier"},
         {"event": "check_question", "result": "partial", "attempt_number": 2, "level": "equal"},
+        {"event": "check_question", "result": "none", "attempt_number": 2, "level": "equal"},
         {"event": "check_question", "result": "pass", "attempt_number": 2, "level": "equal"},
     ]
     rows = view(ev)["path"]
-    assert [r["detail"]["p"]["result"]["s"] for r in rows[1:]] == ["resultFail", "resultPass"]
-    assert [r["detail"]["p"]["n"]["ltr"] for r in rows[1:]] == ["1", "2"]
+    assert [r["detail"]["p"]["result"]["s"] for r in rows[1:]] == [
+        "resultFail",
+        "resultPartial",
+        "resultNotFinished",
+        "resultPass",
+    ]
+    assert [r["detail"]["p"]["n"]["ltr"] for r in rows[1:]] == ["1", "2", "2", "2"]
+    ev2 = [
+        started(),
+        {"event": "check_question", "result": "partial", "attempt_number": 1, "level": "easier"},
+        {"event": "check_question", "result": "pass", "attempt_number": 1, "level": "easier"},
+    ]
+    assert [r["detail"]["p"]["n"]["ltr"] for r in view(ev2)["path"][1:]] == ["1", "1"]
+
+
+def test_check_row_with_unknown_result_is_an_error_not_an_omission() -> None:
+    bad = {"event": "check_question", "result": "maybe", "attempt_number": 1, "level": "easier"}
+    with pytest.raises(ValueError):
+        view([started(), bad])
+
+
+@pytest.mark.parametrize(
+    ("outcome", "key"),
+    [
+        ("solved_alone", "outcomeSolvedAlone"),
+        ("solved_guided", "outcomeSolvedGuided"),
+        ("shown_solution", "outcomeShownSolution"),
+        ("unresolved", "outcomeUnresolved"),
+    ],
+)
+def test_used_stone_row_carries_every_outcome_and_unmapped_is_an_error(outcome: str, key: str) -> None:
+    stone = {"event": "stepping_stone", "used": True, "reason_code": "step_failing", "outcome": outcome}
+    assert key in keys_of(view([started(), stone])["path"][1]["detail"])
+    with pytest.raises(ValueError):
+        view([started(), {**stone, "outcome": "gave_up"}])
 
 
 def test_signal_and_artifact_shown_and_interaction_events_are_not_rows() -> None:
@@ -365,6 +400,9 @@ def test_source_badge_never_shows_moe_for_spec_only_or_unverified() -> None:
         (["shown_solution", "solved_alone", "solved_alone"], False, "in_progress"),
         (["solved_guided", "solved_guided"], False, "in_progress"),
         (["shown_solution"], True, "not_secured"),
+        ([], True, "not_secured"),  # D-S11-04: a flagged non-main close shows not_secured, never new
+        (["solved_alone", "solved_alone"], True, "not_secured"),  # flag wins over mastered
+        (["shown_solution", "shown_solution"], False, "struggling"),
     ],
 )
 def test_mastery_state_is_one_text_state(outcomes: list[str], not_secured: bool, expected: str) -> None:
@@ -554,3 +592,23 @@ def test_free_try_view_is_in_progress_and_shows_grade_track_language() -> None:
         "en",
         "in_progress",
     )
+
+
+def test_not_secured_column_and_indicator_agree_for_every_flag_shape() -> None:
+    """D-S11-04 invariant: 'Not secured: yes' if and only if the indicator is not_secured."""
+    flagged = closed("shown_solution", role="check", skill_not_secured=True)
+    cases = [
+        [started(), flagged],  # only flagged close is a non-main close
+        [started(), closed("shown_solution", skill_not_secured=True)],
+        [
+            started(),
+            closed("shown_solution", skill_not_secured=True),
+            closed("solved_alone"),
+        ],  # lifted by a later main
+        [started(), flagged, closed("solved_alone", role="check")],  # a check solved alone does not lift it
+        [started(), closed("solved_alone")],
+        [started()],
+    ]
+    for events in cases:
+        row = view(events)["summary"][0]
+        assert row["not_secured"] == (row["mastery"] == {"s": "masteryNotSecured"})

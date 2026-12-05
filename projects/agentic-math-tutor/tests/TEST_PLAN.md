@@ -111,3 +111,16 @@ Reports: `tests/reports/slice10-quick-quiz-wiring-gate.md`, `tests/reports/slice
 | AC-19.6 ended session: view gone, 410 | slice 11 browser script, `test_slice11_teacher_view_qa.py` |
 | Developer-reported gaps D-S11-01..04 | strict xfails in `test_slice11_teacher_view_qa.py` (remove the marker when fixed) |
 Report: `tests/reports/slice11-teacher-view-gate.md`. Open: mobile width of the teacher view; vitest for `TeacherView.tsx` (D-S11-06).
+
+## Slice 12: number-line template, D-S11-01..04, curriculum v0.9 (cycle 33, 2026-12-05)
+| Item | Test |
+| --- | --- |
+| Answer-check table (8 combinations per bank item, HTTP), mc_id only for common_errors triples, no stored values | `tests/evals/test_slice12_number_line_qa.py`, dev suite `app/backend/tests/test_number_line.py` |
+| No solution to the client before rung 4; show_solution refused at rungs 1 to 3 and only one in the P05 stream | same, plus `tests/e2e/slice12_number_line_browser.mjs` |
+| Neutral feedback (nl.* strings and response bodies) | same (string scan, he and en), browser script (rendered text) |
+| RTL/LTR: canvas LTR in he and en, true minus, no overlap, 360 px | `slice12_number_line_browser.mjs` (he, en at 1280 and 360), math order check in Hebrew chat (28 spans) |
+| Keyboard-only mark_solution flow, repeated partial | `slice12_number_line_browser.mjs` |
+| D-S11-02..04 rulings: stone outcome, check_question partial/none rows, mastery precedence and not_secured invariant | `test_slice12_number_line_qa.py` (exhaustive mastery, invariant over roles) |
+| Repeated partial: no wrong_streak, other signals still register; long_pause after a partial | `test_slice12_number_line_qa.py` (the long_pause test is a strict xfail, D-S12-01) |
+| Privacy: logs, requests, storage | `test_slice12_number_line_qa.py` (log capture), browser script, live DEBUG log grep |
+Report: `tests/reports/slice12-number-line-gate.md`. Stale: `tests/e2e/slice1_chat_e2e.mjs` fails at the grade/track screen (D-S12-04).

@@ -192,5 +192,21 @@
   "rowFollowupDetail": "Result: {result}",
   "rowFollowupFailCount": "Consecutive failure {n}",
   "rowModeReturnDetail": "Returned after {n} consecutive follow-up failures",
-  "summaryFootnoteHeading": "Sources"
+  "summaryFootnoteHeading": "Sources",
+  "outcomeUnresolved": "Not solved",
+  "resultPartial": "Partial",
+  "resultNotFinished": "Not finished",
+  "nl.title": "{term:number-line}",
+  "nl.openToggle": "{term:open-circle} (the point is not included)",
+  "nl.closedToggle": "{term:closed-circle} (the point is included)",
+  "nl.dirSmaller": "Toward smaller values",
+  "nl.dirLarger": "Toward larger values",
+  "nl.rayLabel": "The shaded {term:ray}",
+  "nl.check": "Check",
+  "nl.reset": "Reset",
+  "nl.handleValueText": "Boundary at {n}, {state}",
+  "nl.feedbackCorrect": "Correct",
+  "nl.feedbackPartial": "Part of this is right. Try again.",
+  "nl.feedbackIncorrect": "Not yet. Try again.",
+  "nl.failedToRender": "I could not show the {term:number-line}. Let's continue without it."
 }

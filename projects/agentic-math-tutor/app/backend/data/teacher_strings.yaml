@@ -5,3 +5,7 @@ templates:
   quick-quiz:
     he: "שאלה קצרה"
     en: "Quick question"
+  # number-line (slice 12): the name is the glossary term `number-line` (a test keeps it in step with curriculum glossary.yaml).
+  number-line:
+    he: "ציר המספרים"
+    en: "Number line"

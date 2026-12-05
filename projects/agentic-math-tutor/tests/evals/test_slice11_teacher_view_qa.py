@@ -1,5 +1,5 @@
 """Slice 11 QA (cycle 32): teacher view for persona sessions on the mock provider, plus the developer-reported gaps pinned as strict xfails
-(each flips to a failure when fixed, so the xfail marker must then be removed). Synthetic personas and sentinel text only."""
+(flipped to plain tests in cycle 33 after rulings D-S11-02 to D-S11-04). Synthetic personas and sentinel text only."""
 
 from __future__ import annotations
 
@@ -83,24 +83,22 @@ SK = "alg-8-inequality-1var"
 START = {"event": "problem_started", "skill_id": SK, "grade": 8, "track": "standard", "problem_seq": 1}
 
 
-# -- developer-reported gaps, classified in tests/reports/slice11-teacher-view-gate.md ----------------------------------
+# -- gate rulings D-S11-02 to D-S11-04 (cycle 33): the three strict xfails are flipped to plain tests ------------------
 
 
-@pytest.mark.xfail(strict=True, reason="D-S11-02: stepping-stone outcome 'unresolved' has no string, the outcome part is silently dropped")
-def test_gap_unresolved_stone_outcome_is_shown() -> None:
+def test_unresolved_stone_outcome_is_shown() -> None:  # D-S11-02
     v = view([START, {"event": "stepping_stone", "used": True, "reason_code": "step_failing", "outcome": "unresolved"}])
     row = next(r for r in v["path"] if r["type"] == "stepping_stone")
-    assert "rowSteppingStoneOutcome" in json.dumps(row)
+    assert "outcomeUnresolved" in json.dumps(row) and "rowSteppingStoneOutcome" in json.dumps(row)
 
 
-@pytest.mark.xfail(strict=True, reason="D-S11-03: a check_question with result partial/none yields no row, so attempt numbers skip")
-def test_gap_check_question_partial_or_none_has_a_row() -> None:
+def test_check_question_partial_or_none_has_a_row() -> None:  # D-S11-03
     v = view([START, {"event": "check_question", "result": "none", "attempt_number": 1, "level": "easier"}])
-    assert any(r["type"] == "check_question" for r in v["path"])
+    rows = [r for r in v["path"] if r["type"] == "check_question"]
+    assert len(rows) == 1 and "resultNotFinished" in json.dumps(rows[0])
 
 
-@pytest.mark.xfail(strict=True, reason="D-S11-04: a skill flagged not secured shows mastery 'new' when no main problem has closed")
-def test_gap_not_secured_flag_and_mastery_agree() -> None:
+def test_not_secured_flag_and_mastery_agree() -> None:  # D-S11-04
     v = view([START, {"event": "problem_closed", "outcome": "shown_solution", "role": "check", "skill_not_secured": True}])
     row = v["summary"][0]
-    assert not row["not_secured"] or row["mastery"] == {"s": "masteryNotSecured"}
+    assert row["not_secured"] and row["mastery"] == {"s": "masteryNotSecured"}

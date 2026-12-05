@@ -8,6 +8,7 @@ messages never carry parameter values.
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass
 from functools import cache
@@ -116,6 +117,13 @@ def _ok(value: Any, sch: dict[str, Any]) -> bool:
             isinstance(value, str)
             and len(value) <= sch.get("maxLength", 10**6)
             and ("pattern" not in sch or re.search(sch["pattern"], value) is not None)
+        )
+    if t == "number":
+        return (
+            isinstance(value, int | float)
+            and not isinstance(value, bool)
+            and math.isfinite(value)
+            and sch.get("minimum", value) <= value <= sch.get("maximum", value)
         )
     if t == "boolean":
         return isinstance(value, bool)

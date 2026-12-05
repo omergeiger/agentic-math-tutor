@@ -24,17 +24,20 @@ def mastery_state(outcomes: Sequence[str], not_secured: bool, cfg: Mapping[str, 
     """One text state per skill from the main problems' outcomes only (ladder-config `mastery`: window, scores, thresholds).
 
     `outcomes` are the `main` problem outcomes in closing order. No score or percentage leaves this function (teacher view
-    rule 5). A skill flagged not secured stays `skill_not_secured_cap` until a later main problem is solved alone.
+    rule 5). Precedence, first match wins (D-S11-04): not_secured (a flagged close of the skill, any role, with no later main
+    `solved_alone`), new (no main problem closed), struggling (window mean <= `struggling_at`), mastered (window mean >=
+    `mastered_at` and at least `min_problems_for_mastered` main closes), in_progress. `not_secured` is checked first so a skill
+    flagged by a non-main close never reads `new`; struggling and mastered cannot both match.
     """
-    if not outcomes:
-        return "new"
     if not_secured:
         return str(cfg["skill_not_secured_cap"])
+    if not outcomes:
+        return "new"
     scores = cfg["scores"]
     window = list(outcomes)[-int(cfg["window"]) :]
     avg = sum(float(scores.get(o, 0.0)) for o in window) / len(window)
+    if avg <= float(cfg["struggling_at"]):
+        return "struggling"
     if len(outcomes) >= int(cfg["min_problems_for_mastered"]) and avg >= float(cfg["mastered_at"]):
         return "mastered"
-    if avg < float(cfg["struggling_at"]):
-        return "struggling"
     return "in_progress"

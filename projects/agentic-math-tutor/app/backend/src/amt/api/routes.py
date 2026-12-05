@@ -13,9 +13,9 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, model_validator
 
-from amt.artifacts import quick_quiz
+from amt.artifacts import number_line, quick_quiz
 from amt.artifacts.registry import ArtifactError
 from amt.curriculum.loader import Curriculum, CurriculumError
 from amt.llm.base import LLMProvider
@@ -178,18 +178,22 @@ def teacher_view(sid: str, request: Request, lang: Lang | None = None) -> Respon
 
 
 class QuizAnswer(BaseModel):
-    """One committed quiz answer. A selection is an opaque option token issued for this artifact; free text is 200 chars max."""
+    """One committed artifact answer. A quiz selection is an opaque option token issued for this artifact; free text is 200
+    chars max. A number-line answer is `boundary`, `closed` and `direction`; `reset` carries nothing."""
 
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["answer_submitted"]
+    kind: Literal["answer_submitted", "reset"]
     option_id: str | None = Field(default=None, pattern=r"^o_[0-9a-f]{6}$")
     answer: str | None = Field(default=None, max_length=200)
+    boundary: StrictInt | StrictFloat | None = Field(default=None, ge=-100, le=100, allow_inf_nan=False)
+    closed: StrictBool | None = None
+    direction: Literal["smaller", "larger"] | None = None
 
 
 @router.post("/sessions/{sid}/artifacts/{artifact_id}/answer")
 def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Request) -> Response:
     """Check one committed answer on the server (the key never reaches the client). Records the content-free artifact_event;
-    the client gets only `correct` or `incorrect`."""
+    the client gets only the verdict (quiz: `correct` or `incorrect`; number line also `partial`, and `reset` for a reset)."""
     session = _store(request).get(sid)
     if session is None:
         raise HTTPException(status_code=410, detail="session_gone")
@@ -197,35 +201,51 @@ def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Reque
     if art is None:
         raise HTTPException(status_code=404, detail="artifact_gone")
     agent = _agent(request)
+    allow = _curriculum(request).event_allow_list
     try:
-        result, event = art.submit(
-            _curriculum(request).event_allow_list, option_id=body.option_id, answer=body.answer
-        )
+        if isinstance(art, number_line.NumberLineArtifact):
+            if body.kind == "reset":
+                record(session.tutor.events, art.reset(allow))
+                return JSONResponse({"result": "reset"}, headers={"Cache-Control": "no-store"})
+            result, event = art.submit(
+                allow, boundary=body.boundary, closed=body.closed, direction=body.direction
+            )
+        else:
+            if body.kind != "answer_submitted":
+                raise ArtifactError("params_invalid")
+            result, event = art.submit(allow, option_id=body.option_id, answer=body.answer)
     except ArtifactError:
         raise HTTPException(status_code=422, detail="params_invalid") from None
     record(session.tutor.events, event)
-    if (
-        session.persona_id is None
-    ):  # a scripted persona's signal events live in its script (logging them twice is wrong)
+    # A scripted persona's signal events live in its script (logging them twice is wrong). `partial` is a non-final answer
+    # (ladder doc 6b/6c): it never feeds wrong_streak.
+    if session.persona_id is None and result in ("correct", "incorrect"):
         agent.engine(session.tutor.track).on_artifact_answer(session.tutor, result == "correct")
     log_event("artifact_answer", result=result)
-    return JSONResponse(
-        {"result": "correct" if result == "correct" else "incorrect"}, headers={"Cache-Control": "no-store"}
+    shown = (
+        result
+        if isinstance(art, number_line.NumberLineArtifact)
+        else ("correct" if result == "correct" else "incorrect")
     )
+    return JSONResponse({"result": shown}, headers={"Cache-Control": "no-store"})
 
 
-def _quiz_part(
+def _artifact_part(
     session: Session, cur: Curriculum, persona_id: str, lang: str, spec: dict[str, Any]
 ) -> bytes | None:
-    """The SSE part for a scripted quick-quiz message, or None for any other template (not rendered yet). A refused build
-    logs `artifact_failed` with its reason code and tells the client to fall back to text."""
-    if spec.get("template") != quick_quiz.TEMPLATE_ID:
+    """The SSE part for a scripted artifact message, or None for a template or mode not rendered yet. A refused build logs
+    `artifact_failed` with its reason code and tells the client to fall back to text."""
+    template = spec.get("template")
+    if template == number_line.TEMPLATE_ID and spec.get("mode") not in number_line.SUPPORTED_MODES:
+        return None
+    if template not in (quick_quiz.TEMPLATE_ID, number_line.TEMPLATE_ID):
         return None
     state = session.tutor
     in_worked_example = state.mode == WORKED_EXAMPLE  # server-side session state only, never a request field
     try:
         item = cur.item(str(spec.get("from_problem", "")), persona_id)
-        art = quick_quiz.build(
+        build = number_line.build if template == number_line.TEMPLATE_ID else quick_quiz.build
+        art = build(
             item,
             lang,
             state.rung,
@@ -239,7 +259,7 @@ def _quiz_part(
             make_event(
                 cur.event_allow_list,
                 "artifact_failed",
-                {"template_id": quick_quiz.TEMPLATE_ID, "reason_code": code},
+                {"template_id": str(template), "reason_code": code},
             ),
         )
         return _sse("artifact_failed", {"reason_code": code})
@@ -282,7 +302,7 @@ async def turn(sid: str, body: TurnIn, request: Request) -> StreamingResponse:
                 async for tok in provider.stream_text(m.text):
                     yield _sse("token", {"t": tok})
                 if m.artifact:
-                    part = _quiz_part(s, _curriculum(request), persona_id, body.lang, m.artifact)
+                    part = _artifact_part(s, _curriculum(request), persona_id, body.lang, m.artifact)
                     if part is not None:
                         yield part
         except Exception:

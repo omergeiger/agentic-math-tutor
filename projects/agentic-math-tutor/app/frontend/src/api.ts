@@ -2,7 +2,15 @@
 import { readSse } from "./sse";
 import type { Lang } from "./rendering/language";
 import { isQuizPayload } from "./artifacts/QuickQuiz";
-import type { QuizPayload, QuizResult, QuizSubmission } from "./artifacts/QuickQuiz";
+import type { QuizPayload, QuizSubmission } from "./artifacts/QuickQuiz";
+import { isNumberLinePayload } from "./artifacts/NumberLine";
+import type { NumberLinePayload, NumberLineSubmission } from "./artifacts/NumberLine";
+
+/** An interactive artifact the server rendered; the chat picks the component by `template_id`. */
+export type ArtifactPayload = QuizPayload | NumberLinePayload;
+export type ArtifactSubmission = QuizSubmission | NumberLineSubmission;
+/** The server's verdict: a quiz answers correct or incorrect; a number line also partial, and `reset` acknowledges a reset. */
+export type AnswerResult = "correct" | "incorrect" | "partial" | "reset";
 
 export type Track = "basic" | "standard" | "advanced";
 export interface SessionInfo {
@@ -41,7 +49,7 @@ export class SessionGoneError extends Error {}
 export type TurnMarker =
   | { marker: "message" }
   | { marker: "divider" }
-  | { marker: "artifact"; payload: QuizPayload } // an interactive artifact replaces the text bubble just streamed
+  | { marker: "artifact"; payload: ArtifactPayload } // a quiz replaces the text bubble just streamed; a number line follows its text
   | { marker: "artifact_failed" }; // the build was refused (or the part was malformed): the text stays as the fallback
 
 /** A teacher-view text: plain catalog text, a string-table key with parameters, an LTR-isolated ID or number, or a joined list.
@@ -96,8 +104,8 @@ export interface TutorApi {
   createSession(p: StartParams): Promise<SessionInfo>;
   streamTurn(sessionId: string, text: string, lang: Lang): AsyncGenerator<TurnPart>;
   endSession(sessionId: string): Promise<void>;
-  /** Sends one committed quiz answer; the server checks it and returns only the verdict. */
-  answerArtifact(sessionId: string, s: QuizSubmission): Promise<QuizResult>;
+  /** Sends one committed artifact answer (or a reset); the server checks it and returns only the verdict. */
+  answerArtifact(sessionId: string, s: ArtifactSubmission): Promise<AnswerResult>;
   /** Throws SessionGoneError once the session has ended (HTTP 410): nothing is shown then. */
   getTeacherView(sessionId: string, lang: Lang): Promise<TeacherView>;
 }
@@ -158,7 +166,9 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
           } catch {
             /* malformed part: fall through to the text fallback */
           }
-          yield isQuizPayload(payload) ? { marker: "artifact", payload } : { marker: "artifact_failed" };
+          yield isQuizPayload(payload) || isNumberLinePayload(payload)
+            ? { marker: "artifact", payload }
+            : { marker: "artifact_failed" };
         } else if (e.event === "artifact_failed") yield { marker: "artifact_failed" };
         else if (e.event === "error") throw new ProviderError("provider");
         else if (e.event === "done") return;
@@ -168,10 +178,11 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
       await post(`/api/sessions/${sessionId}/end`);
     },
     async answerArtifact(sessionId, s) {
-      // the body is exactly the server's QuizAnswer model (kind, option_id or answer); the artifact id is in the path
-      const body: { kind: "answer_submitted"; option_id?: string; answer?: string } = { kind: s.kind };
-      if (s.option_id !== undefined) body.option_id = s.option_id;
-      if (s.answer !== undefined) body.answer = s.answer;
+      // the body is exactly the server's QuizAnswer model (kind plus the answer fields); the artifact id is in the path
+      const body: Record<string, unknown> = { kind: s.kind };
+      for (const k of ["option_id", "answer", "boundary", "closed", "direction"] as const)
+        if (k in s && (s as unknown as Record<string, unknown>)[k] !== undefined)
+          body[k] = (s as unknown as Record<string, unknown>)[k];
       const r = await post(
         `/api/sessions/${sessionId}/artifacts/${encodeURIComponent(s.artifact_id)}/answer`,
         body,
@@ -179,7 +190,13 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
       if (r.status === 410) throw new SessionGoneError("gone");
       if (!r.ok) throw new ProviderError("answer_failed");
       const j = (await r.json()) as { result?: string };
-      if (j.result !== "correct" && j.result !== "incorrect") throw new ProviderError("answer_failed");
+      if (
+        j.result !== "correct" &&
+        j.result !== "incorrect" &&
+        j.result !== "partial" &&
+        j.result !== "reset"
+      )
+        throw new ProviderError("answer_failed");
       return j.result;
     },
     async getTeacherView(sessionId, lang) {

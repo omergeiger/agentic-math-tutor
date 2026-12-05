@@ -7,6 +7,9 @@ import { FormulaPreview } from "../components/FormulaPreview";
 import { TeacherView } from "../components/TeacherView";
 import { QuickQuiz } from "../artifacts/QuickQuiz";
 import type { QuizResult, QuizSubmission } from "../artifacts/QuickQuiz";
+import { NumberLine } from "../artifacts/NumberLine";
+import type { NumberLineResult, NumberLineSubmission } from "../artifacts/NumberLine";
+import type { AnswerResult, ArtifactSubmission } from "../api";
 import { t } from "../i18n";
 import type { StringKey } from "../i18n";
 import { dirOf, detectStudentLang } from "../rendering/language";
@@ -123,8 +126,9 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
           if (typeof part !== "string") {
             if (part.marker === "message") current = null;
             else if (part.marker === "artifact") {
-              // the quiz replaces the text just streamed (no duplicate); on artifact_failed that text simply stays
-              const dup = current;
+              // a quiz replaces the text just streamed (no duplicate); a number line keeps it (the inequality to solve is in
+              // that text). On artifact_failed the text simply stays.
+              const dup = part.payload.template_id === "quick-quiz" ? current : null;
               if (dup !== null) {
                 created.splice(created.indexOf(dup), 1);
                 setMessages((m) => m.filter((x) => x.id !== dup));
@@ -164,7 +168,7 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     [api],
   );
 
-  const answerQuiz = async (sub: QuizSubmission): Promise<QuizResult> => {
+  const answerArtifact = async (sub: ArtifactSubmission): Promise<AnswerResult> => {
     const s = sessionRef.current;
     if (!s) throw new SessionGoneError("gone");
     try {
@@ -175,6 +179,12 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
       if (e instanceof SessionGoneError) setPhase("ended");
       throw e;
     }
+  };
+  const answerQuiz = async (sub: QuizSubmission): Promise<QuizResult> =>
+    (await answerArtifact(sub)) === "correct" ? "correct" : "incorrect";
+  const answerLine = async (sub: NumberLineSubmission): Promise<NumberLineResult> => {
+    const r = await answerArtifact(sub);
+    return r === "correct" || r === "partial" ? r : "incorrect"; // a reset acknowledgement carries no verdict
   };
 
   const onSubmit = (ev: FormEvent) => {
@@ -296,7 +306,11 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
                     {L("checkDividerLabel")}
                   </div>
                 ) : m.role === "artifact" && m.quiz ? (
-                  <QuickQuiz key={m.id} payload={m.quiz} lang={m.lang} once onSubmit={answerQuiz} />
+                  m.quiz.template_id === "number-line" ? (
+                    <NumberLine key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerLine} />
+                  ) : (
+                    <QuickQuiz key={m.id} payload={m.quiz} lang={m.lang} once onSubmit={answerQuiz} />
+                  )
                 ) : (
                   <MessageBubble
                     key={m.id}

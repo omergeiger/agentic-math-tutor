@@ -5,6 +5,7 @@ import { TutorChat } from "../src/screens/TutorChat";
 import { httpApi, ProviderError, SessionGoneError } from "../src/api";
 import type { TurnPart } from "../src/api";
 import type { QuizPayload } from "../src/artifacts/QuickQuiz";
+import type { NumberLinePayload } from "../src/artifacts/NumberLine";
 import { fakeApi } from "./fakeApi";
 
 const enc = new TextEncoder();
@@ -169,5 +170,78 @@ describe.each([
       const bad = vi.fn<typeof fetch>(async () => new Response("{}", { status: 500 }));
       await expect(httpApi(bad).getTeacherView("s9", "en")).rejects.toThrow(ProviderError);
     });
+  });
+});
+
+describe.each(["he", "en"] as const)("number-line in the chat (%s)", (lang) => {
+  const line: NumberLinePayload = {
+    artifact_id: "a_2",
+    template_id: "number-line",
+    schema_version: "0.1",
+    mode: "mark_solution",
+    range: [-6, 6],
+    step: 1,
+    variable: "x",
+  };
+
+  it("keeps the tutor text (the inequality is in it), mounts the number line and sends the three components", async () => {
+    const { api, container } = await chatWith(
+      [[{ marker: "message" }, "KEEP_THIS_TUTOR_TEXT", { marker: "artifact", payload: line }]],
+      lang,
+    );
+    await waitFor(() => expect(container.querySelector("figure.number-line")).not.toBeNull());
+    expect(container.textContent).toContain("KEEP_THIS_TUTOR_TEXT");
+    api.answerResult = "partial";
+    screen.getByRole("slider").focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await userEvent.click(screen.getByTestId("nl-dir-larger"));
+    await userEvent.click(screen.getByRole("button", { name: lang === "he" ? "בדיקה" : "Check" }));
+    await waitFor(() => expect(api.answers).toHaveLength(1));
+    expect(api.answers[0]).toEqual({
+      artifact_id: "a_2",
+      kind: "answer_submitted",
+      boundary: -1,
+      closed: false,
+      direction: "larger",
+    });
+    await waitFor(() => expect(screen.getByTestId("nl-feedback").textContent).toMatch(/\S/));
+  });
+
+  it("http api posts exactly the answer fields and accepts partial and reset verdicts", async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    const replies = ["partial", "reset", "nonsense"];
+    const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init?.body)) });
+      return new Response(JSON.stringify({ result: replies.shift() }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const api = httpApi(fetchFn);
+    const sub = {
+      artifact_id: "a_2",
+      kind: "answer_submitted",
+      boundary: -3,
+      closed: false,
+      direction: "larger",
+    } as const;
+    expect(await api.answerArtifact("sid", sub)).toBe("partial");
+    expect(await api.answerArtifact("sid", { artifact_id: "a_2", kind: "reset" })).toBe("reset");
+    await expect(api.answerArtifact("sid", sub)).rejects.toBeInstanceOf(ProviderError);
+    expect(calls[0]).toEqual({
+      url: "/api/sessions/sid/artifacts/a_2/answer",
+      body: { kind: "answer_submitted", boundary: -3, closed: false, direction: "larger" },
+    });
+    expect(calls[1]!.body).toEqual({ kind: "reset" });
+  });
+
+  it("falls back to text when the number-line part is malformed", async () => {
+    const fetchFn = vi.fn(async () =>
+      sse([
+        'event: message_start\ndata: {"kind":"tutor"}\n\n',
+        'event: token\ndata: {"t":"TEXT"}\n\n',
+        'event: artifact\ndata: {"template_id":"number-line","range":[3,3]}\n\n',
+        "event: done\ndata: {}\n\n",
+      ]),
+    ) as unknown as typeof fetch;
+    const parts = await collect(httpApi(fetchFn).streamTurn("sid", "x", lang));
+    expect(parts).toContainEqual({ marker: "artifact_failed" });
   });
 });

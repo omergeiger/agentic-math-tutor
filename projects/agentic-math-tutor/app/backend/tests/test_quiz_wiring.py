@@ -204,9 +204,10 @@ def test_failed_build_rolls_back_nothing_else(tmp_path: Path) -> None:
     assert _session(c, sid).artifacts == {}
 
 
-def test_other_templates_are_not_rendered_yet(tmp_path: Path) -> None:
+def test_other_templates_and_modes_are_not_rendered_yet(tmp_path: Path) -> None:
+    """Slice 12 renders number-line mark_solution and show_solution only; the other modes stay text (no artifact part)."""
     c = _client(
-        tmp_path, "P05", {"template": "number-line", "mode": "mark_solution", "from_problem": "prob-ie-02"}
+        tmp_path, "P05", {"template": "number-line", "mode": "compare_points", "from_problem": "prob-ie-02"}
     )
     _, parts = _start(c, "P05")
     assert "artifact" not in [n for n, _ in parts] and "artifact_failed" not in [n for n, _ in parts]

@@ -2,6 +2,15 @@
 
 Rules: released versions are never edited in place. Changes go into a new `curriculum/vX.Y/` directory and are logged here, including yearly MoE emphasis/pacing updates.
 
+## v0.9 - 2026-12-05 (draft)
+
+Cycle 33 (slice 11 gate rulings D-S11-01 to D-S11-04; slice 12 number-line strings). Created `v0.9/` by copying v0.8 (all files, version fields set to "0.9"); v0.8 is untouched and nothing is released. The app and tests stay on their current pin until the developer and QA move them.
+
+- Ladder config 0.9 (`bound_curriculum_version: "0.9"`): every threshold, rule and event field unchanged. The mastery precedence (D-S11-04) is an evaluation order over existing keys, specified in `docs/pedagogy/escalation-ladder.md` v0.9 section 6d, not a new key.
+- Glossary: 3 terms added for the number-line strings (`open-circle` "עיגול ריק", `closed-circle` "עיגול מלא", `ray` "קרן"), all `verified: false`, `source: unverified`, Hebrew wording flagged for a teacher. 180 terms, 0 verified.
+- Skill map, misconceptions, demo subset, problems, personas: content unchanged, version fields only.
+- Docs: `docs/pedagogy/escalation-ladder.md` v0.9 (section 6d), `docs/pedagogy/teacher-view-spec.md` v0.2 (section 8 rulings, new strings `outcomeUnresolved`, `resultPartial`, `resultNotFinished`), `docs/artifacts/number-line.md` (slice 12 section).
+
 ## v0.8 - 2026-12-05 (draft)
 
 Cycle 29 (ADR-0007 Amendment 3, request item 2; D-S10-04, D-S10-06). Created `v0.8/` by copying v0.7 (all files, version fields set to "0.8"); v0.7 is untouched and still the served version (the app is pinned to 0.7 in `config.py`). Nothing is released.

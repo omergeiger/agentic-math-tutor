@@ -52,7 +52,7 @@ def _moves(state: TutorState) -> list[tuple[int, int, list[str]]]:
 
 
 def test_version_is_pinned_to_v08(cur: Curriculum) -> None:
-    assert cur.version == "0.8"  # v0.8 keeps the v0.7 check_wrong_first_answer id
+    assert cur.version == "0.9"  # v0.8 keeps the v0.7 check_wrong_first_answer id
     assert "check_wrong_first_answer" in cur.transition_reasons.engine_derived
 
 

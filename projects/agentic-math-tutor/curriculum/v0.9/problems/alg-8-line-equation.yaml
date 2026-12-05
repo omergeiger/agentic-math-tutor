@@ -1,0 +1,169 @@
+# Problem bank v0.4 - skill alg-8-line-equation. Field reference: FORMAT.md in this directory.
+# All items verified: false. Hebrew terms from glossary.yaml only. Wrong-value derivations (checked in tests/scripts):
+#   inverted slope = delta x / delta y; swap-x-y = both points entered as (y, x).
+version: "0.9"
+skill_id: alg-8-line-equation
+problems:
+  - id: prob-le-01
+    role: main
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: grade8-spec 2.1
+    verified: false
+    statement:
+      he: 'ישר בעל שיפוע $3$ עובר דרך הנקודה $(2, 5)$. רשמו את משוואת הישר.'
+      en: 'A line with slope $3$ passes through the point $(2, 5)$. Write the equation of the line.'
+    glossary_terms: [line, slope, point, equation]
+    answer: {type: equation, canonical: 'y = 3*x - 1'}
+    verify_sympy: '5 - 3*2 == -1'
+    solution_outline:
+      - {goal: substitute_point, math: '5 = 3 * 2 + b'}
+      - {goal: solve_for_intercept, math: 'b = -1'}
+      - {goal: write_equation, math: 'y = 3x - 1'}
+    common_errors:
+      - {mc_id: MC-swap-x-y, wrong_answer: 'y = 3*x - 13', derivation: 'Uses the point as (5, 2): 2 = 3 * 5 + b.'}
+    check_pool: [prob-le-c1, prob-le-c2]
+    stepping_stone_pool: []
+    artifact: {template: function-grapher, params: {points: [[2, 5]], fixed_slope: 3, mode: build_line}}
+  - id: prob-le-02
+    role: main
+    difficulty: 2
+    tracks: [standard, advanced]
+    format: free_response
+    source: grade8-spec 2.1
+    verified: false
+    statement:
+      he: 'מצאו את משוואת הישר העובר דרך הנקודות $A(2, 5)$ ו-$B(4, 11)$.'
+      en: 'Find the equation of the line through the points $A(2, 5)$ and $B(4, 11)$.'
+    glossary_terms: [equation, line, point]
+    answer: {type: equation, canonical: 'y = 3*x - 1'}
+    verify_sympy: '(11-5)/(4-2) == 3 and 5 - 3*2 == -1'
+    solution_outline:
+      - {goal: compute_slope, math: 'm = (11 - 5) / (4 - 2) = 3'}
+      - {goal: substitute_point, math: '5 = 3 * 2 + b'}
+      - {goal: solve_for_intercept, math: 'b = -1'}
+      - {goal: write_equation, math: 'y = 3x - 1'}
+    common_errors:
+      - {mc_id: MC-slope-is-run-over-rise, wrong_answer: 'y = x/3 + 13/3', derivation: 'm = 1/3 (inverted), then 5 = 2/3 + b.'}
+      - {mc_id: MC-swap-x-y, wrong_answer: 'y = x/3 + 1/3', derivation: 'Points entered as (5, 2) and (11, 4): m = 1/3, 2 = 5/3 + b.'}
+    check_pool: [prob-le-c1, prob-le-c2, prob-le-01]
+    stepping_stone_pool: [prob-le-s1, prob-le-c1]
+    artifact: {template: function-grapher, params: {points: [[2, 5], [4, 11]], point_labels: [A, B], mode: build_line}}
+  - id: prob-le-03
+    role: main
+    difficulty: 2
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'מצאו את משוואת הישר העובר דרך הנקודות $C(-1, -1)$ ו-$D(2, 5)$.'
+      en: 'Find the equation of the line through the points $C(-1, -1)$ and $D(2, 5)$.'
+    glossary_terms: [equation, line, point]
+    answer: {type: equation, canonical: 'y = 2*x + 1'}
+    verify_sympy: '(5-(-1))/(2-(-1)) == 2 and -1 - 2*(-1) == 1'
+    solution_outline:
+      - {goal: compute_slope, math: 'm = (5 - (-1)) / (2 - (-1)) = 2'}
+      - {goal: substitute_point, math: '5 = 2 * 2 + b'}
+      - {goal: solve_for_intercept, math: 'b = 1'}
+      - {goal: write_equation, math: 'y = 2x + 1'}
+    common_errors:
+      - {mc_id: MC-slope-is-run-over-rise, wrong_answer: 'y = x/2 - 1/2', derivation: 'm = 1/2 (inverted), then -1 = -1/2 + b. Entering the points as (y, x) gives the same wrong equation.'}
+    check_pool: [prob-le-c1, prob-le-c2, prob-le-01]
+    stepping_stone_pool: [prob-le-s1, prob-le-c2]
+    artifact: {template: function-grapher, params: {points: [[-1, -1], [2, 5]], point_labels: [C, D], mode: build_line}}
+  - id: prob-le-04
+    role: main
+    difficulty: 3
+    tracks: [standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'ישר עובר דרך הנקודות $A(1, 4)$ ו-$B(5, -4)$.'
+      en: 'A line passes through the points $A(1, 4)$ and $B(5, -4)$.'
+      parts:
+        - {key: a, he: 'רשמו את משוואת הישר.', en: 'Write the equation of the line.'}
+        - {key: b, he: 'באיזו נקודה הישר חותך את ציר $x$?', en: 'At which point does the line cross the $x$ axis?'}
+    glossary_terms: [line, point, equation, axis]
+    answer:
+      type: multi_part
+      parts:
+        a: {type: equation, canonical: 'y = -2*x + 6'}
+        b: {type: ordered_pair, canonical: '(3, 0)'}
+    verify_sympy: '(-4-4)/(5-1) == -2 and 4 + 2*1 == 6 and -2*3 + 6 == 0'
+    solution_outline:
+      - {goal: compute_slope, math: 'm = (-4 - 4) / (5 - 1) = -2'}
+      - {goal: solve_for_intercept, math: '4 = -2 * 1 + b, b = 6'}
+      - {goal: write_equation, math: 'y = -2x + 6'}
+      - {goal: find_x_axis_point, math: 'y = 0: x = 3, point (3, 0)'}
+    common_errors:
+      - {mc_id: MC-slope-is-run-over-rise, wrong_answer: {a: 'y = -x/2 + 9/2', b: '(9, 0)'}, derivation: 'm = -1/2 (inverted), 4 = -1/2 + b.'}
+      - {mc_id: MC-swap-x-y, wrong_answer: {a: 'y = -x/2 + 3', b: '(6, 0)'}, derivation: 'Points entered as (4, 1) and (-4, 5): m = -1/2, 1 = -2 + b.'}
+    check_pool: [prob-le-c1, prob-le-c2, prob-le-02]
+    stepping_stone_pool: [prob-le-s1, prob-le-c1]
+    artifact: {template: function-grapher, params: {points: [[1, 4], [5, -4]], point_labels: [A, B], mode: build_line}}
+  - id: prob-le-c1
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'ישר עובר דרך הנקודות $A(0, 1)$ ו-$B(2, 5)$. מהי משוואת הישר?'
+      en: 'A line passes through the points $A(0, 1)$ and $B(2, 5)$. What is the equation of the line?'
+    glossary_terms: [line, point, equation]
+    answer: {type: equation, canonical: 'y = 2*x + 1'}
+    verify_sympy: '(5-1)/(2-0) == 2'
+    choices:
+      - {id: a, label: {latex: 'y = \frac{1}{2}x + 1'}, value: 'y = x/2 + 1', correct: false, mc_id: MC-slope-is-run-over-rise, mc_fit: direct, why: 'Slope inverted (1/2), intercept read correctly.'}
+      - {id: b, label: {latex: 'y = \frac{1}{2}x - \frac{1}{2}'}, value: 'y = x/2 - 1/2', correct: false, mc_id: MC-swap-x-y, mc_fit: direct, why: 'Points entered as (1, 0) and (5, 2): m = 1/2, 0 = 1/2 + b.'}
+      - {id: c, label: {latex: 'y = 2x + 1'}, value: 'y = 2*x + 1', correct: true, mc_id: null}
+    solution_outline:
+      - {goal: read_y_intercept, math: 'b = 1'}
+      - {goal: compute_slope, math: 'm = (5 - 1) / (2 - 0) = 2'}
+      - {goal: write_equation, math: 'y = 2x + 1'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-le-c2
+    role: check
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: multiple_choice
+    source: team
+    verified: false
+    statement:
+      he: 'ישר עובר דרך הנקודות $A(0, -1)$ ו-$B(1, 2)$. מהי משוואת הישר?'
+      en: 'A line passes through the points $A(0, -1)$ and $B(1, 2)$. What is the equation of the line?'
+    glossary_terms: [line, point, equation]
+    answer: {type: equation, canonical: 'y = 3*x - 1'}
+    verify_sympy: '(2-(-1))/(1-0) == 3'
+    choices:
+      - {id: a, label: {latex: 'y = 3x - 1'}, value: 'y = 3*x - 1', correct: true, mc_id: null}
+      - {id: b, label: {latex: 'y = \frac{1}{3}x - 1'}, value: 'y = x/3 - 1', correct: false, mc_id: MC-slope-is-run-over-rise, mc_fit: direct, why: 'Slope inverted (1/3), intercept read correctly.'}
+      - {id: c, label: {latex: 'y = \frac{1}{3}x + \frac{1}{3}'}, value: 'y = x/3 + 1/3', correct: false, mc_id: MC-swap-x-y, mc_fit: direct, why: 'Points entered as (-1, 0) and (2, 1): m = 1/3, 0 = -1/3 + b.'}
+    solution_outline:
+      - {goal: read_y_intercept, math: 'b = -1'}
+      - {goal: compute_slope, math: 'm = (2 - (-1)) / (1 - 0) = 3'}
+      - {goal: write_equation, math: 'y = 3x - 1'}
+    artifact: {template: quick-quiz, source: choices}
+  - id: prob-le-s1
+    role: stepping_stone
+    difficulty: 1
+    tracks: [basic, standard, advanced]
+    format: free_response
+    source: team
+    verified: false
+    statement:
+      he: 'האם הנקודה $(1, 3)$ נמצאת על הישר $y = 2x + 1$?'
+      en: 'Does the point $(1, 3)$ lie on the line $y = 2x + 1$?'
+    glossary_terms: [point, line]
+    answer: {type: enum, canonical: 'yes', values: ['yes', 'no']}
+    verify_sympy: '2*1 + 1 == 3'
+    solution_outline:
+      - {goal: substitute_x, math: 'y = 2 * 1 + 1 = 3'}
+      - {goal: compare_with_given_y, math: '3 = 3, so the point is on the line'}
+    common_errors:
+      - {mc_id: MC-swap-x-y, wrong_answer: 'no', derivation: 'Substitutes x = 3 and y = 1 (coordinates swapped).'}
+    artifact: {template: quick-quiz, mode: short_answer}

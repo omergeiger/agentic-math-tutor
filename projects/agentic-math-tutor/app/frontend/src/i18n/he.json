@@ -192,5 +192,21 @@
   "rowFollowupDetail": "תוצאה: {result}",
   "rowFollowupFailCount": "כשלון רצוף {n}",
   "rowModeReturnDetail": "חזרה אחרי {n} כשלונות רצופים בשאלת המשך",
-  "summaryFootnoteHeading": "מקורות"
+  "summaryFootnoteHeading": "מקורות",
+  "outcomeUnresolved": "לא נפתרה",
+  "resultPartial": "חלקית",
+  "resultNotFinished": "לא הושלמה",
+  "nl.title": "{term:number-line}",
+  "nl.openToggle": "{term:open-circle} (הנקודה לא נכללת)",
+  "nl.closedToggle": "{term:closed-circle} (הנקודה נכללת)",
+  "nl.dirSmaller": "לכיוון ערכים קטנים יותר",
+  "nl.dirLarger": "לכיוון ערכים גדולים יותר",
+  "nl.rayLabel": "ה{term:ray} המסומנת",
+  "nl.check": "בדיקה",
+  "nl.reset": "איפוס",
+  "nl.handleValueText": "הגבול ב-{n}, {state}",
+  "nl.feedbackCorrect": "נכון",
+  "nl.feedbackPartial": "יש כאן חלק נכון. נסו שוב.",
+  "nl.feedbackIncorrect": "עדיין לא. נסו שוב.",
+  "nl.failedToRender": "לא הצלחתי להציג את ה{term:number-line}. נמשיך בלי הציר."
 }

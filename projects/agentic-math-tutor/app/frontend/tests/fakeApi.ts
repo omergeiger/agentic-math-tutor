@@ -1,5 +1,13 @@
-import type { QuizResult, QuizSubmission } from "../src/artifacts/QuickQuiz";
-import type { PickerData, SessionInfo, TeacherView, TurnPart, TutorApi } from "../src/api";
+import type { QuizResult } from "../src/artifacts/QuickQuiz";
+import type {
+  AnswerResult,
+  ArtifactSubmission,
+  PickerData,
+  SessionInfo,
+  TeacherView,
+  TurnPart,
+  TutorApi,
+} from "../src/api";
 import type { Lang } from "../src/rendering/language";
 
 export interface FakeApi extends TutorApi {
@@ -9,8 +17,8 @@ export interface FakeApi extends TutorApi {
   created_params: Parameters<TutorApi["createSession"]>[0][];
   picker: PickerData;
   script: (TurnPart[] | Error)[]; // one entry per turn; an Error rejects the turn
-  answers: QuizSubmission[];
-  answerResult: QuizResult | Error;
+  answers: ArtifactSubmission[];
+  answerResult: QuizResult | AnswerResult | Error;
   teacherView: TeacherView | Error;
   teacherViewCalls: { sessionId: string; lang: Lang }[];
   gate?: Promise<void>; // when set, the stream waits for it after the first token
@@ -29,8 +37,8 @@ export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשוב�
         grade: 8,
         track: "standard",
         lang: "he",
-        curriculum_version: "0.8",
-        ladder_version: "0.8",
+        curriculum_version: "0.9",
+        ladder_version: "0.9",
         worked_example_badge: false,
       },
       notice: "inProgressNoProblem",

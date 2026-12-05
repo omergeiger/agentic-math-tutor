@@ -7,3 +7,11 @@ quick-quiz:
     - {id: short_answer,    student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 2}
     - {id: reveal_answer,   student_acts: false, reveals_method: true,  reveals_solution: true,  min_rung: 4}
   events: [answer_submitted]
+number-line:
+  schema_version: "0.1"
+  modes:
+    - {id: mark_solution,   student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: locate_value,    student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: compare_points,  student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: show_solution,   student_acts: false, reveals_method: false, reveals_solution: true,  min_rung: 4}
+  events: [answer_submitted, reset]

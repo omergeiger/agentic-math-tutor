@@ -1,4 +1,6 @@
-# Teacher View Spec - Slice 11 (full teacher view) v0.1
+# Teacher View Spec - Slice 11 (full teacher view) v0.2
+
+Version note (v0.2, cycle 33): rulings D-S11-01 to D-S11-04 from `tests/reports/slice11-teacher-view-gate.md` (section 8). Changed: P08 expected path (section 5, one 1 to 2, not two), stone outcome `outcomeUnresolved` (4.4, section 6), check_question result row for `partial`/`none` (4.5, section 6), mastery precedence (section 2 and ladder doc 6d). No threshold or config data changed.
 
 Owner: learning-designer. Cycle 32. Skills applied: escalation-ladder, hebrew-math-rtl, minors-privacy.
 Inputs reviewed: `docs/ui/wireframes.md` W7, W8, W13, W15 and the review notes F-1 to F-10 and C-1 to C-11; ADR-0011 (guardrails 1 to 9 and the 2026-12-05 note); D4 (worked-example mode), D9 (stepping stone and check); `docs/pedagogy/escalation-ladder.md` sections 5, 6, 6a to 6c; `curriculum/v0.8/ladder-config.yaml` (`teacher_view_row_types`, `mastery`, `artifact_events`).
@@ -38,7 +40,7 @@ One table row per skill that has at least one `problem_started` in the session, 
 | Solved with guidance | same, `solved_guided` | `colSolvedGuided` |
 | Solution shown | same, `shown_solution` | `colSolutionShown` |
 | Not secured | yes/no: any `problem_closed` of the skill with `skill_not_secured = true` and no later `main` problem of the skill `solved_alone` (the config's `skill_not_secured_cap` rule) | `colNotSecured` |
-| Status indicator | `mastery.states` computed by the existing mastery function over `main` problems only (window 3, `mastered_at`, `struggling_at`, `min_problems_for_mastered`); never score or percent | `colMastery`, `masteryNew`, `masteryInProgress`, `masteryNotSecured`, `masteryStruggling`, `masteryMastered` |
+| Status indicator | `mastery.states` computed by the existing mastery function over `main` problems only (window 3, `mastered_at`, `struggling_at`, `min_problems_for_mastered`) in the fixed precedence of section 8 (D-S11-04: not_secured first, then new); never score or percent | `colMastery`, `masteryNew`, `masteryInProgress`, `masteryNotSecured`, `masteryStruggling`, `masteryMastered` |
 | Source badge | skill `source` field: `MoE ...` gives `sourceMoe`; `grade8-spec ...` gives `sourceSpec`; `unverified` or spec-only gives `sourceUnverified`. A spec-only or unverified skill never shows `sourceMoe` (AC-10.9). Full label as a footnote under the table, no tooltip (C-5). | `sourceMoe`, `sourceSpec`, `sourceUnverified` |
 
 Rules:
@@ -97,11 +99,11 @@ For `problem_closed` and `problem_started` with `role != main` append the role l
 
 ### 4.4 Stepping stone (D9, 3a)
 
-One row only when used: "easier question on the same principle; reason: {reason}" with reason keys `stoneReason_step_failing`, `stoneReason_prerequisite_gap`, `stoneReason_low_confidence_pattern` (new, 4.7) and the stone outcome (`outcomeSolvedAlone` / `outcomeSolvedGuided` / `outcomeShownSolution`) appended as `rowSteppingStoneOutcome` {outcome}. A skipped stone is a QA-only logged decision (D9: QA must not fail either choice) and never shown.
+One row only when used: "easier question on the same principle; reason: {reason}" with reason keys `stoneReason_step_failing`, `stoneReason_prerequisite_gap`, `stoneReason_low_confidence_pattern` (new, 4.7) and the stone outcome appended as `rowSteppingStoneOutcome` {outcome}. Outcome map (the event field `outcome`, ruling D-S11-02): `solved_alone` to `outcomeSolvedAlone`; `solved_guided` to `outcomeSolvedGuided`; `shown_solution` to `outcomeShownSolution`; `unresolved` to `outcomeUnresolved` (new). `unresolved` means the stone was posed but not solved when the ladder moved on to rung 4 (P05: the 2 to 3 stone, then 2 to 4 after the guided steps). The outcome part is mandatory on every used stone row. An outcome value outside this map is a load or test error, never a silent omission (that was the D-S11-02 defect); a stone row whose event has no `outcome` yet (stone still open, in-progress view) shows no outcome part. A skipped stone is a QA-only logged decision (D9: QA must not fail either choice) and never shown.
 
 ### 4.5 Check question (D9, 3b)
 
-Row per attempt: level (`levelEasier` or `levelEqual`), attempt number n (1 or 2), result (`resultPass` or `resultFail`, mapped from the canonical `correct`/`incorrect` per 6b D-S5-03). If both attempts fail, the next `problem_closed` row of the main problem says `outcomeNotSecured`. A check after a rung-4 solution is posed and logged like any other check (same divider text, no marker).
+Row per `check_question` event, always (ruling D-S11-03; an event is never dropped): level (`levelEasier` or `levelEqual`), attempt number n (1 or 2) read from the event, result. Result map: `pass` (canonical `correct`) to `resultPass`; `fail` (`incorrect`) to `resultFail`; `partial` to `resultPartial` (new); `none` to `resultNotFinished` (new). Any other value is a load or test error. The attempt number is never recomputed or renumbered by the view. Engine side (ladder doc 6d): the attempt counter advances only on a final result (`pass` or `fail`), because `partial` and `none` are non-final answers (D-S5-03); a non-final check event carries the current attempt number, so the path may read "attempt 1, not finished" then "attempt 1, passed", never a gap. A `partial` or `none` event does not count toward the 2-attempt cap and does not feed `wrong_streak`. If both attempts fail, the next `problem_closed` row of the main problem says `outcomeNotSecured`. A check after a rung-4 solution is posed and logged like any other check (same divider text, no marker).
 
 ### 4.6 Artifact rows
 
@@ -119,12 +121,12 @@ Shown in `seq` order exactly as events arrive; each is a distinct row type with 
 3. `worked_example_shown`: "דוגמה פתורה לבעיה אחרת באותו עיקרון" plus skill. No example text, no numbers.
 4. `followup_result`: "תוצאה: הצליח" (`resultPass` wording for `success`) or "תוצאה: לא הצליח, כשלון רצוף {n}" (n from the logged count). Data uses `success`/`fail`; map at one boundary (D-S5-03).
 5. `mode_return`: "חזרה אחרי {n} כשלונות רצופים בשאלת המשך" (n from the log, equals `worked_example_return_fails`).
-The accompanying 1 to 2 `followup_fail` rung transition appears as a normal escalation row between 4 and 5 with `reason_followup_fail`. The badge in the header is on from row 2 until row 5.
+The single 1 to 2 `followup_fail` rung transition (logged once, after the first failed follow-up; the second failure is `mode_return`, D-S11-01) appears as a normal escalation row at its `seq` position with `reason_followup_fail`; the view never reorders or adds a second one. The badge in the header is on from row 2 until row 5.
 
 ## 5. Expected paths (QA fixtures; compare after the D-S10-12 fix)
 
-P05 (rung 1 to 4 with a stepping stone, outcome solution shown, then a check): problem start; misconception (`MC-no-flip-on-negative-multiply`); escalation socratic to guided (wrong_streak, 2); [artifact: wrong, if the number line was used]; stepping stone row (reason `step_failing`, outcome); escalation guided to full (after k guided steps, repeated mistakes) and `problem_closed` shown_solution; check row (attempt 1, level, result pass); de-escalation row (`unaided_correct_step`) after a correct check; problem_closed role check. Region S: solution shown 1, others 0; indicator "struggling" or as the mastery function returns for one problem at 0.0.
-P08 (worked-example mode, two follow-up failures, return): preference row; mode switch row; example shown; escalation 1 to 2 (`followup_fail`); follow-up fail row (count 1); example shown; second escalation 1 to 2; follow-up fail row (count 2); mode return row; problem_closed role check (guided). Artifact rows for the quiz steps read "wrong" for both the distractor step and the typed-21 step (D-S10-12).
+P05 (rung 1 to 4 with a stepping stone, outcome solution shown, then a check): problem start; misconception (`MC-no-flip-on-negative-multiply`); escalation socratic to guided (wrong_streak, 2); [artifact: wrong, if the number line was used]; stepping stone row (reason `step_failing`, outcome `outcomeUnresolved` "not solved", D-S11-02); escalation guided to full (after k guided steps, repeated mistakes) and `problem_closed` shown_solution; check row (attempt 1, level, result pass); de-escalation row (`unaided_correct_step`) after a correct check; problem_closed role check. Region S: solution shown 1, others 0; indicator "struggling" or as the mastery function returns for one problem at 0.0.
+P08 (worked-example mode, two follow-up failures, return; ruling D-S11-01): exactly ONE escalation 1 to 2 (`followup_fail`), logged after the first failed follow-up (personas v0.6, ladder doc 6a); the second failure logs `mode_return`, not a second transition. Row sequence (the app's verified order, QA fixture): problem start; preference; mode switch; example shown; misconception; follow-up fail row (count 1); example shown; escalation socratic to guided (`reason_followup_fail`); follow-up fail row (count 2); mode return row (after 2); problem_closed role check (solved with guidance); problem start (2). Artifact rows for the quiz steps read "wrong" for both the distractor step and the typed-21 step (D-S10-12).
 P07: preference, mode switch, example shown, follow-up pass, example shown, follow-up pass; no mode return row; badge on at the end.
 QA asserts the row sequence from the events, not from the screen text, and a snapshot for Hebrew and English.
 
@@ -156,6 +158,9 @@ Human-confirmed strings already in the table and reused unchanged: `trialNotice`
 | `rowModeReturnDetail` | חזרה אחרי {n} כשלונות רצופים בשאלת המשך | Returned after {n} consecutive follow-up failures |
 | `rowArtifactDetail` (text change) | {tool}: {result} | {tool}: {result} |
 | `summaryFootnoteHeading` | מקורות | Sources |
+| `outcomeUnresolved` (D-S11-02) | לא נפתרה | Not solved |
+| `resultPartial` (D-S11-03) | חלקית | Partial |
+| `resultNotFinished` (D-S11-03) | לא הושלמה | Not finished |
 
 Notes: math terms in these strings come only from the glossary via `{term:id}`; none of these is a math term. "הקבצה" is the team's track word and is not in the glossary (check with a teacher). Placeholders `{n}`, `{k}`, `{old}`, `{new}` are digits and render as LTR isolates inside the RTL sentence; the "מ-{old}" prefix attaches with a hyphen so the digit stays visually adjacent (rendering rules 2 and 5). Hebrew "מ" or "ל" prefixes in `rowEscalationDetail` attach to the support-level names ("מהדרכה צעד אחר צעד לפתרון מלא"): the names were chosen so the prefix reads correctly; do not insert a definite article.
 
@@ -168,7 +173,16 @@ Notes: math terms in these strings come only from the glossary via `{term:id}`; 
 - Privacy test for slice 11 (minors-privacy checklist): after the session ends the view returns 410 and storage holds nothing; the view model contains no forbidden field; no analytics or third-party script on the page.
 - RTL: region headings, table and notices `dir` from the UI language; IDs, versions and counts in `<bdi dir="ltr">`; English toggle mirrors per W13.
 
-## 8. Open items
+## 8. Rulings from the Slice 11 gate (cycle 33; D-S11-01 to D-S11-04)
+
+Owner: learning-designer. Developer list; every string is `verified: false`, a design default for teacher confirmation. No new glossary term: the three new strings contain no math term (no `{term:id}`), so `glossary.yaml` is unchanged (177 terms, 0 verified). The words "partial" and "solved" are everyday wording, not glossary math terms.
+
+1. **D-S11-01 (spec defect, line 127 fixed).** P08 has exactly one 1 to 2 (`followup_fail`); the app and data were right. Section 5 and 4.7 corrected. QA fixture = the section 5 sequence.
+2. **D-S11-02.** New string `outcomeUnresolved` (he "לא נפתרה", en "Not solved"). Applies whenever the stone event has `outcome: "unresolved"`. Stone row reads "easier question on the same principle; reason: {reason}. Outcome: not solved". Unmapped outcome = error, not omission. Flip the strict xfail `test_gap_unresolved_stone_outcome_is_shown`.
+3. **D-S11-03.** One row for every `check_question` event. Results: pass, fail, `resultPartial`, `resultNotFinished`. No renumbering by the view; the engine advances the attempt number only on pass or fail (non-final events reuse the current number and do not count toward the 2-attempt cap). Flip the strict xfail.
+4. **D-S11-04.** Mastery precedence, first match wins: (1) `not_secured` if any flagged close of the skill (any role) has no later main problem `solved_alone`; (2) `new` if no main problem of the skill is closed; (3) `struggling` if mean of the last 3 main scores <= `struggling_at` (0.34); (4) `mastered` if mean >= `mastered_at` (0.75) and main closes >= `min_problems_for_mastered` (2); (5) `in_progress`. Invariant (test): "Not secured: yes" if and only if indicator `not_secured`. Consequence: a skill whose only flagged close is a non-main close shows `not_secured`, not `new` (the cap check moves before the empty-list check). The cap lifts only by a later main `solved_alone`. Struggling and mastered cannot both match. Flip the strict xfail.
+
+## 9. Open items
 
 - Teacher to confirm all new Hebrew in section 6 and the existing unverified teacher-view strings (human content review D6).
 - `thresholdParam_*` names: developer lists the config `ranges` keys, then wording is added.

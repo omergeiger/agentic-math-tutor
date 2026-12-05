@@ -965,6 +965,86 @@
       "he": false,
       "en": false,
       "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "outcomeUnresolved": {
+      "he": false,
+      "en": false,
+      "ref": "D-S11-02 stepping-stone outcome (teacher-view-spec section 8); unverified, teacher review pending"
+    },
+    "resultPartial": {
+      "he": false,
+      "en": false,
+      "ref": "D-S11-03 check result (teacher-view-spec section 8); unverified, teacher review pending"
+    },
+    "resultNotFinished": {
+      "he": false,
+      "en": false,
+      "ref": "D-S11-03 check result (teacher-view-spec section 8); unverified, teacher review pending"
+    },
+    "nl.title": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; unverified, teacher review pending"
+    },
+    "nl.openToggle": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; open-circle wording pending teacher choice; unverified, teacher review pending"
+    },
+    "nl.closedToggle": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; closed-circle wording pending teacher choice; unverified, teacher review pending"
+    },
+    "nl.dirSmaller": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; logical words, never left/right; unverified, teacher review pending"
+    },
+    "nl.dirLarger": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; logical words, never left/right; unverified, teacher review pending"
+    },
+    "nl.rayLabel": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; ray wording pending teacher confirmation; unverified, teacher review pending"
+    },
+    "nl.check": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; unverified, teacher review pending"
+    },
+    "nl.reset": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; unverified, teacher review pending"
+    },
+    "nl.handleValueText": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; slider aria-valuetext; unverified, teacher review pending"
+    },
+    "nl.feedbackCorrect": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; neutral feedback; unverified, teacher review pending"
+    },
+    "nl.feedbackPartial": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; neutral feedback, no reason or corrected value; unverified, teacher review pending"
+    },
+    "nl.feedbackIncorrect": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; neutral feedback; unverified, teacher review pending"
+    },
+    "nl.failedToRender": {
+      "he": false,
+      "en": false,
+      "ref": "number-line slice 12 spec; unverified, teacher review pending"
     }
   }
 }

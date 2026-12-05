@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 from amt.artifacts import quick_quiz
 from amt.tutor.mastery import MAIN, mastery_state
-from amt.tutor.results import CORRECT, INCORRECT, normalize_result
+from amt.tutor.results import CORRECT, INCORRECT, NONE, PARTIAL, normalize_result
 
 if TYPE_CHECKING:
     from amt.curriculum.loader import Curriculum
@@ -52,6 +52,15 @@ OUTCOME_KEYS = {
     "solved_alone": "outcomeSolvedAlone",
     "solved_guided": "outcomeSolvedGuided",
     "shown_solution": "outcomeShownSolution",
+}
+# Stone outcome map (D-S11-02): `unresolved` is a stone posed but not solved when the ladder moved on to rung 4.
+STONE_OUTCOME_KEYS = {**OUTCOME_KEYS, "unresolved": "outcomeUnresolved"}
+# Check result map (D-S11-03), keyed by the canonical result (ladder doc 6b); `pass`/`fail` normalize to correct/incorrect.
+CHECK_RESULT_KEYS = {
+    CORRECT: "resultPass",
+    INCORRECT: "resultFail",
+    PARTIAL: "resultPartial",
+    NONE: "resultNotFinished",
 }
 STONE_REASONS = frozenset({"step_failing", "prerequisite_gap", "low_confidence_pattern"})
 PREFERENCE_KEYS = {
@@ -325,20 +334,26 @@ class _Walk:
         if reason not in STONE_REASONS:
             return
         parts: list[Msg] = [s("rowSteppingStoneDetail", reason=s(f"stoneReason_{reason}"))]
-        outcome = OUTCOME_KEYS.get(str(e.get("outcome")))
-        if outcome:
-            parts.append(s("rowSteppingStoneOutcome", outcome=s(outcome)))
+        raw = e.get("outcome")
+        if (
+            raw is not None
+        ):  # a stone still open (in-progress view) has no outcome yet and shows no outcome part
+            key = STONE_OUTCOME_KEYS.get(str(raw))
+            if key is None:
+                raise ValueError(
+                    "unmapped stepping_stone outcome"
+                )  # an error, never a silent omission (D-S11-02)
+            parts.append(s("rowSteppingStoneOutcome", outcome=s(key)))
         self.add("stepping_stone", join(parts, ". "))
 
     def on_check(self, e: Mapping[str, Any]) -> None:
+        """One row for every check_question event (D-S11-03); the attempt number is read from the event, never recomputed."""
         level, n = LEVEL_KEYS.get(str(e.get("level"))), _int(e.get("attempt_number"))
-        try:
-            result = normalize_result(e.get("result"))
-        except ValueError:
-            return
-        if level is None or n is None or result not in (CORRECT, INCORRECT):
-            return  # partial / none have no teacher-facing result string
-        res = "resultPass" if result == CORRECT else "resultFail"
+        if level is None or n is None:
+            raise ValueError("check_question without a known level and attempt number")
+        res = CHECK_RESULT_KEYS[
+            normalize_result(e.get("result"))
+        ]  # an unknown result word raises (content-free)
         self.add("check_question", s("rowCheckDetail", level=s(level), n=ltr(n), result=s(res)))
 
     def on_closed(self, e: Mapping[str, Any]) -> None:
