@@ -1,24 +1,23 @@
 ## Last Updated
-2026-12-05T08:35:09Z
+2026-12-05T08:44:47Z
 
 ## Current Phase
 Build
 
 ## What We Did This Cycle
-- Developer: fixed D-QA-47-01 (he fallback string now renders the glossary term "צלעות מתאימות", no article issue) and F-QA-47-03 (flaky privacy log test made deterministic: hex ids masked before short-probe checks). Built D-G44-03 (AC-15.2, 15.3): `AggregateAccumulator` in `amt/privacy/aggregate.py`, config `cohort_learning` (off by default, startup lock) and `aggregate_min_group_size` (default 10, floor 2), 10 new tests. TEST_PLAN.md updated (AC-15.2/15.3 P, AC-16.8 row, flagged GAP: no DOM test at 1280x720). `make check` green (backend 832, frontend 593, QA suites 722).
-- Nothing calls the aggregator yet (AC-15.3 is design only), as specified. QA slice gate for this change is next cycle (D13: consensus written before QA).
+- QA engineer: slice gate for D-G44-03 aggregator plus fixes D-QA-47-01 and F-QA-47-03 PASSED (report `tests/reports/cohort-aggregate-privacy-gate.md`, `make check` OK). Two minor defects: D-G44-03-A (bad min-group-size env value raises ValueError, fails closed), D-G44-03-B (no config-to-accumulator wiring test; needed when wired).
+- Devops-engineer: wrote `deploy/RUNBOOK.md` (G13). Server commands verified (`make demo`, loopback bind, live refused); browser tips and fault-injection rehearsal unverified.
 - Acknowledged directives: D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D13, O11
 
 ## Key Decisions
-- Aggregator is design-only and switched off, with startup lock; min group size floor of 2 is a developer choice (default 10 per human).
-- D-QA-47-01 solved by using the glossary term in the string rather than changing the glossary.
-- D13: one QA gate per cycle at most; the slice QA for D-G44-03 and the two fixes runs next cycle, not this one.
+- One QA gate this cycle (D13); RUNBOOK written in parallel as it is a separate doc, not a gate.
+- D-QA-47-02 (fault injector absent in production build): documented in RUNBOOK as dev-server rehearsal instead of changing the build.
 
 ## Next Action
-(1) qa-engineer: slice QA of D-G44-03 aggregator plus the two fixes (short report in `tests/reports/`), and close the AC-16.8 DOM test gap (1280x720, he and en, free try) via developer if cheap. (2) D-G44-05 readiness report with DS-10 status (AC-14.5). Small follow-ups: learning-designer mirrors O-2/O-4 into free-try-matcher.md section 11; architect drops thumbs from W2; D-QA-47-02 (fault injector absent in production build) decide: document in RUNBOOK. Then write `deploy/RUNBOOK.md` (G13) and re-run the release gate in its own cycle (G1 waived).
+(1) developer: close AC-16.8 DOM test (1280x720, he and en, free try, about 15 lines in slice1_chat_e2e.mjs) and fix D-G44-03-A; fix `deploy/config/.env.example` curriculum version to 0.9 and the `.nvmrc` mismatch (devops). (2) D-G44-05 readiness report with DS-10 status (AC-14.5). (3) learning-designer mirrors O-2/O-4 into free-try-matcher.md section 11; architect drops thumbs from W2. (4) Then re-run the full release gate in its own cycle (G1 waived).
 
 ## Team State
-Slices 1-15, free-try matcher, D-G44-04 fallback PASS. D-G44-03 built, `make check` green, QA pending. Build exit gate: G1 waived, G2 FAIL until D-G44-05 closes (D-G44-02 resolved by descope, pending re-gate). Curriculum v0.9. CI authored in `deploy/ci/`, not installed. `deploy/RUNBOOK.md` missing (G13, needed before Deploy). Non-blocking defects queued: free-try F-1, F-2; stale `app/frontend/dist` (rebuild before demo); OpenTelemetry (D-G44-10), `make e2e` (D-G44-11), AC-23.4 equivalence gap (D-G44-06), D-G44-07 mastery skill change, `threshold_adjusted`, teacher view clipped at 360 px (D-G44-09), 5 demo skills without persona script (D-G44-08), no glossary `forbidden_variants`, P02 number-line mismatch, `problem_started` lacks role, D-QA-47-02, AC-16.8 DOM test gap. Cleanup: 143 TTS clips in `~/asr-spike-audio/tts-dryrun/` (outside repo) to delete once the QA report is accepted. No blockers for the loop.
+Slices 1-15, free-try matcher, D-G44-04 fallback, D-G44-03 aggregator: PASS. `deploy/RUNBOOK.md` exists (G13), partly unverified. Build exit gate: G1 waived, G2 FAIL until D-G44-05 closes. Curriculum v0.9. CI authored in `deploy/ci/`, not installed. Non-blocking defects queued: free-try F-1, F-2; OpenTelemetry (D-G44-10), `make e2e` (D-G44-11), AC-23.4 equivalence gap (D-G44-06), D-G44-07, `threshold_adjusted`, teacher view clipped at 360 px (D-G44-09), 5 demo skills without persona script (D-G44-08), no glossary `forbidden_variants`, P02 number-line mismatch, `problem_started` lacks role, AC-16.8 DOM test gap, D-G44-03-A/B, .env.example version, .nvmrc. Cleanup: 143 TTS clips in `~/asr-spike-audio/tts-dryrun/` (outside repo) to delete once the QA report is accepted. No blockers for the loop.
 
 ## Open Questions
 - OQ-32 (human, assumed a): free try holds at rung 2 under repeated answer-seeking with no abandon outcome; options (b) add an `abandoned` outcome, (c) allow rung 3. Override only if you disagree.
