@@ -39,7 +39,7 @@ S-1..S-4 quiz shuffle (needs quiz slice), T-1..T-4 toolset privacy, L-1..L-5 liv
 
 ## Slice 2 traceability (tutor agent and ladder on the mock provider)
 
-Suite: `tests/evals/test_slice2_pedagogy_eval.py` (all nine personas, he and en, student turns read from `curriculum/v0.7/personas.yaml`).
+Suite: `tests/evals/test_slice2_pedagogy_eval.py` (all nine personas, he and en, student turns read from `curriculum/v0.9/personas.yaml`).
 Run: `uv run --project app/backend pytest -c app/backend/pyproject.toml tests/evals --no-cov`. `xfail(strict=True)` marks an open defect (D-S2-xx); fixing it turns the run red until the marker is removed. `make check` now runs these suites (`make qa-suites`) and the pre-commit hooks (`make precommit`, no git hook installed).
 
 | Rule (escalation-ladder, D4, D9, privacy) | Test | Status 2026-12-04 |
@@ -253,7 +253,7 @@ E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PRO
 | AC-11.5 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
 | AC-11.6 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
 | AC-11.7 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
-| AC-11.8 | PART | `problem_bank_check.py` reports 5 grade 8 demo-subset skills with no persona script (alg-8-linear-function, alg-8-line-equation, alg-8-system-linear-eq, num-8-percent-applications, geo-8-triangle-congruence); AC says it fails until D-14 personas exist (D-G44-08) |
+| AC-11.8 | PASS | `problem_bank_check.py` reports no grade 8 demo-subset persona gaps: P14 (geo-8-triangle-congruence) closed D-G44-08 in cycle 58 |
 | AC-11.9 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
 | AC-12.1 | P | `tests/terminology` (6 tests); forbidden_variants: 0 defined, so that part is vacuous |
 | AC-12.2 | P | `tests/terminology` (6 tests); forbidden_variants: 0 defined, so that part is vacuous |

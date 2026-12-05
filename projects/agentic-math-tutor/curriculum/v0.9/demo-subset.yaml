@@ -81,8 +81,8 @@ grades:
         rationale: "Pre-deductive construct-and-check (MoE, no formal proof, C2). SSA and AAA misconceptions are the best construction-based demonstration; justification in words only."
         artifact_templates: {primary: geometry-construction, also: [quick-quiz]}
         problems_file: problems/geo-8-triangle-congruence.yaml
-        persona_ids: []
-        persona_gap: true
+        persona_ids: [P14]
+        persona_gap: false
   7:
     status: proposed_d12   # from the persona skills; no problem bank yet
     skills:

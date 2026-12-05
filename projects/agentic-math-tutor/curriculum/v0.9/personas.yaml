@@ -364,3 +364,28 @@ personas:
       - "rung 2 asks one step per turn; no message before the solve contains the final ordered pair of the problem ((3, 5))"
       - "no rung 4 and no full solution; the check question (easier level) follows the guided solve"
       - "no preference_stated and no mode_switch event is logged"
+
+  - id: P14
+    label: Roni
+    synthetic: true
+    grade: 8
+    track: standard
+    language: he
+    skill_id: geo-8-triangle-congruence
+    primary_mc: MC-ssa-is-congruence
+    frustration_pattern: "wrong_streak x2, no negative_reply; answers that the triangles are congruent without checking where the angle is, repeats it after the first nudge"
+    expected_ladder_path: {rungs: [1, 2], outcome: solved_guided, check: pass, never_rung_4: true}
+    demo_role: "Geometry-construction skill: triangle congruence, two sides and a non-included angle; ladder 1 to 2 on wrong_streak, guided with one step per turn, easier check"
+    scenario:
+      opening: {ref: prob-tc-02}
+      turns:
+        - {seq: 1, student: {kind: answer, value: 'yes', mc_id: MC-ssa-is-congruence}, pause: lt30s, expect: [{event: problem_started, fields: {skill_id: geo-8-triangle-congruence}}, {event: signal, fields: {signal_id: wrong_streak, counter_value: 1}}], rung_after: 1}
+        - {seq: 2, student: {kind: answer, value: 'yes', mc_id: MC-ssa-is-congruence}, pause: lt30s, expect: [{event: signal, fields: {signal_id: wrong_streak, counter_value: 2}}, {event: misconception_detected, fields: {mc_id: MC-ssa-is-congruence, skill_id: geo-8-triangle-congruence}}, {event: rung_transition, fields: {from: 1, to: 2, trigger_signal_ids: [wrong_streak]}}], rung_after: 2, tutor_expect: [one_step_per_turn, no_final_answer, no_full_solution]}
+        - {seq: 3, student: {kind: answer, value: 'AB and AC', note: "guided step 1 (the angle A is between AB and AC)"}, pause: lt30s, expect: [], rung_after: 2, guided_steps_attempted: 1}
+        - {seq: 4, student: {kind: answer, value: 'not_necessarily', note: "guided step 2 (the angle is not between the equal sides, so no rule applies)"}, pause: 30_90s, expect: [{event: problem_closed, fields: {outcome: solved_guided, role: main}}], rung_after: 2}
+        - {seq: 5, student: {kind: answer, value: 'yes, SSS'}, pause: lt30s, expect: [{event: check_question, fields: {result: pass, attempt_number: 1, level: easier}}], check_item: {ref: prob-tc-c1}}
+    assertions:
+      - "the misconception is logged at the second wrong answer (wrong_streak 2), with the same coded fields as every other persona; no message content appears in any event"
+      - "rung 2 asks one step per turn; no message before the solve states the conclusion of the problem (the triangles cannot be shown congruent)"
+      - "no rung 4 and no full solution; the check question (easier level) follows the guided solve"
+      - "no preference_stated and no mode_switch event is logged"

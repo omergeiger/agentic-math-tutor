@@ -4,7 +4,7 @@
 # Baseline: curriculum/v0.7/personas.yaml P05 up to the turn where rung 4 full_solution_shown (4 to 3) is logged; then diverge.
 id: P05-V1
 base_persona: P05
-curriculum_version: "0.7"
+curriculum_version: "0.9"
 diverges_after: "rung_transition from 4 to 3 trigger full_solution_shown, and the check question is posed"
 turns:
   - seq: A

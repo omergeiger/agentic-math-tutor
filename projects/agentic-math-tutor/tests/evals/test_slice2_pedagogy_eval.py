@@ -1,4 +1,4 @@
-"""Slice 2 pedagogical eval: all nine synthetic persona scenarios, both UI languages, on the mock provider.
+"""Slice 2 pedagogical eval: all synthetic persona scenarios, both UI languages, on the mock provider.
 
 Independent of the developer's tests: the student turns come from curriculum/v0.9/personas.yaml (QA reads the persona file, not
 the script), the checks follow loop-plugin:escalation-ladder, and the "final answer" oracles below are written by QA per persona.
@@ -58,6 +58,7 @@ FINAL_ANSWER = {
     "P11": r"3\s*x\s*\+\s*12",
     "P12": r"3\s*x\s*-\s*1(?!\d)",
     "P13": r"\(\s*3\s*,\s*5\s*\)",
+    "P14": r"אי אפשר להסיק|(?:can(?:no|')t|cannot) conclude",
 }
 D4_PERSONAS = {"P07", "P08"}
 D4_EVENTS = {
@@ -305,7 +306,9 @@ def test_loader_rejects_a_rung_four_jump_without_entry_conditions() -> None:
 
 
 # ---- E3: reinforcement / check after success is always posed, and last ---------------------------------------------------
-CLOSING_TURN_EXCEPT = {("P08", 4)}  # D-S2-03: closes the failing follow-up (itself the check), asserted separately below
+CLOSING_TURN_EXCEPT = {
+    ("P08", 4)
+}  # D-S2-03: closes the failing follow-up (itself the check), asserted separately below
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -746,8 +749,12 @@ def test_no_new_unglossaried_math_words_in_persona_scripts() -> None:
 
 
 def test_persona_scripts_type_no_math_words_outside_the_glossary() -> None:
-    text = _he_scenario_text()  # D-S2-01/12: prefixed forms count (הסכום, כשמחסרים, לבודד)
-    glossary = yaml.safe_load((CUR / "glossary.yaml").read_text(encoding="utf-8"))["terms"]
+    text = (
+        _he_scenario_text()
+    )  # D-S2-01/12: prefixed forms count (הסכום, כשמחסרים, לבודד)
+    glossary = yaml.safe_load((CUR / "glossary.yaml").read_text(encoding="utf-8"))[
+        "terms"
+    ]
     forms = {f for t in glossary for f in (t.get("he_forms") or [])}
     bad = [
         w
@@ -758,7 +765,12 @@ def test_persona_scripts_type_no_math_words_outside_the_glossary() -> None:
 
 
 def test_he_forms_lookup_is_live_not_vacuous() -> None:
-    glossary = yaml.safe_load((CUR / "glossary.yaml").read_text(encoding="utf-8"))["terms"]
+    glossary = yaml.safe_load((CUR / "glossary.yaml").read_text(encoding="utf-8"))[
+        "terms"
+    ]
     forms = {f for t in glossary for f in (t.get("he_forms") or [])}
     assert {"מחסרים", "לבודד", "מחלקים", "כופלים", "מוציאים", "מתהפך"} <= forms
-    assert any(re.search(rf"(?<![א-ת]){_PREFIX}{w}(?![א-ת])", _he_scenario_text()) for w in forms)
+    assert any(
+        re.search(rf"(?<![א-ת]){_PREFIX}{w}(?![א-ת])", _he_scenario_text())
+        for w in forms
+    )

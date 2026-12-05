@@ -151,3 +151,7 @@ Cycle 55 (D-G44-08 item 3; v0.9 is still a draft, so these are in-place addition
 
 Cycle 56 (D-G44-08 item 4; v0.9 is still a draft, so these are in-place additions, nothing released):
 - Personas: P13 "Noam" added to `v0.9/personas.yaml` (grade 8, standard, he, `alg-8-system-linear-eq`, `MC-solve-for-one-variable-only`; opening `prob-sy-02`, check `prob-sy-c1` at easier level; wrong_streak 2, guided solve, no rung 4). Demo subset: `persona_ids: [P13]`, `persona_gap: false` for that skill. Roster row and outline added to `docs/pedagogy/personas.md`. Mock scenario `sc-P13` added to `app/backend/data/mock_replies.yaml` (13 scenarios; rung 1 has 2 questions). No glossary term added (all terms already existed; all remain `verified: false`; scenario strings `verified: false`). Still without a script: `geo-8-triangle-congruence`.
+
+Cycle 57 (D-G44-08 item 5, last; v0.9 is still a draft, so these are in-place additions, nothing released):
+- Personas: P14 "Roni" added to `v0.9/personas.yaml` (grade 8, standard, he, `geo-8-triangle-congruence`, `MC-ssa-is-congruence`; opening `prob-tc-02`, check `prob-tc-c1` at easier level; wrong_streak 2, guided solve, no rung 4). Demo subset: `persona_ids: [P14]`, `persona_gap: false`. Roster row and outline added to `docs/pedagogy/personas.md`. Mock scenario `sc-P14` added to `app/backend/data/mock_replies.yaml` (14 scenarios). No glossary term added; scenario strings `verified: false`. All 8 grade 8 demo-subset skills now have a persona script.
+- Fix: `sc-P11` rung-1 message trimmed from 3 questions to 2.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validation of curriculum v0.4 learning-designer data (cycle 12, extended cycle 14): problem bank, demo subset, personas, ladder config, glossary additions.
 
-Usage: python3 -I tests/scripts/problem_bank_check.py [curriculum_dir]   (default: projects/agentic-math-tutor/curriculum/v0.4 relative to the project; the ladder config is diffed against the previous version directory)
+Usage: python3 -I tests/scripts/problem_bank_check.py [curriculum_dir]   (default: the highest vX.Y directory under the project's curriculum/; the ladder config is diffed against the previous version directory)
 Exit code 1 on any ERROR. WARN lines are reported but do not fail. verify_sympy strings are QA-only and evaluated here on trusted
 repository data; the application never evaluates them.
 """
@@ -14,7 +14,11 @@ exec('from sympy import *', NS)  # isolated namespace for verify_sympy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.abspath(os.path.join(HERE, '..', '..'))
-CUR = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(PROJECT, 'curriculum', 'v0.4')
+def _latest_version_dir():
+    root = os.path.join(PROJECT, 'curriculum')
+    vs = [d for d in os.listdir(root) if re.fullmatch(r'v\d+\.\d+', d) and os.path.isdir(os.path.join(root, d))]
+    return os.path.join(root, max(vs, key=lambda d: tuple(map(int, d[1:].split('.')))))
+CUR = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else _latest_version_dir()
 errors, warns = [], []
 def err(m): errors.append(m)
 def warn(m): warns.append(m)

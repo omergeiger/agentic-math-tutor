@@ -573,8 +573,8 @@ scenarios:
         tags: [rung_1_socratic, no_final_answer]
         messages:
           - kind: tutor
-            he: "מה ה{term:price} של נסיעה של $0$ {term:kilometer}? ובכמה עולה ה{term:price} על כל {term:kilometer} נוסף? מה לדעתכם נכון?"
-            en: "What is the {term:price} of a ride of $0$ km? And by how much does the {term:price} go up for each additional km? What do you think is right?"
+            he: "מה ה{term:price} של נסיעה של $0$ {term:kilometer}? ובכמה עולה ה{term:price} על כל {term:kilometer} נוסף?"
+            en: "What is the {term:price} of a ride of $0$ km? And by how much does the {term:price} go up for each additional km?"
       - after_turn: 2
         rung_after: 2
         tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
@@ -698,3 +698,49 @@ scenarios:
           - kind: tutor
             he: "נכון, $(3, 2)$."
             en: "Correct, $(3, 2)$."
+
+  # ---- P14 Roni, grade 8, standard, he: triangle congruence, SSA is not a rule; wrong_streak 2 then guided solve; easier check (cycle 57, D-G44-08) ----
+  - id: sc-P14
+    persona_id: P14
+    skill_id: geo-8-triangle-congruence
+    opening: {persona_opening: true}   # prob-tc-02: AB = DE = 7, BC = EF = 5, angle A = angle D = 30 (angle not between the sides)
+    covers: [rung_1, rung_2, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [rung_1_socratic, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "בין אילו שתי {term:side-of-polygon} נמצאת ה{term:angle} $A$? האם אלה אותן שתי {term:side-of-polygon} שנתונות שוות?"
+            en: "Between which two sides is angle $A$? Are those the same two sides that are given as equal?"
+      - after_turn: 2
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
+        messages:
+          - kind: tutor
+            he: "נעשה את זה יחד, צעד אחד בכל פעם. צעד ראשון: בין אילו שתי {term:side-of-polygon} של {term:triangle} $ABC$ נמצאת ה{term:angle} $A$?"
+            en: "Let's do this together, one step at a time. Step 1: between which two sides of triangle $ABC$ is angle $A$?"
+      - after_turn: 3
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
+        messages:
+          - kind: tutor
+            he: "נכון, בין $AB$ ל-$AC$. צעד שני: ה{term:angle} השווה נמצאת בין $AB$ ל-$BC$? האם הנתונים מתאימים לכלל חפיפה?"
+            en: "Right, between $AB$ and $AC$. Step 2: is the equal angle between $AB$ and $BC$? Do the data match a congruence rule?"
+      - after_turn: 4
+        rung_after: 2
+        tags: [acknowledge_solved_guided, check_after_success]
+        messages:
+          - kind: tutor
+            he: "נכון, אי אפשר להסיק שה{term:congruent-triangles}, כי ה{term:angle} אינה בין שתי ה{term:side-of-polygon} השוות. עבדתם צעד אחרי צעד."
+            en: "Correct, we cannot conclude that the triangles are congruent, because the angle is not between the two equal sides. You worked step by step."
+          - kind: check_question
+            he: "{item:prob-tc-c1}"
+            en: "{item:prob-tc-c1}"
+      - after_turn: 5
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון, אלה {term:congruent-triangles}, לפי הכלל {term:sss}."
+            en: "Correct, the triangles are congruent, by the SSS rule."

@@ -1,4 +1,4 @@
-"""Ladder-config version diff (problem_bank_check.py logic): v0.6 to v0.7 passes, undeclared changes fail."""
+"""Ladder-config version diff (problem_bank_check.py logic): v0.6 to v0.9 chain passes, undeclared changes fail."""
 
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def test_p05_v1_wrong_first_check_answer_scenario() -> None:
     spec = yaml.safe_load(
         (ROOT / "tests" / "evals" / "scenarios" / "p05_wrong_first_check_answer.yaml").read_text(encoding="utf-8")
     )
-    assert spec["id"] == "P05-V1" and spec["curriculum_version"] == "0.7"
+    assert spec["id"] == "P05-V1" and spec["curriculum_version"] == "0.9"
     app, st = _drive_p05_to_full_solution()
     assert st.after_solution and st.check_pending and st.rung == 4
     base = [(e["from"], e["to"], e["trigger_signal_ids"]) for e in st.events if e["event"] == "rung_transition"]
