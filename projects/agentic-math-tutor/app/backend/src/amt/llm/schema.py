@@ -106,6 +106,11 @@ _LT_WORDS = (
 )
 _GAP = r"[^\d.!?\n]{0,24}"  # filler inside one sentence, e.g. " is ", " \u05d2\u05d3\u05d5\u05dc \u05de-"
 _NUM_END = r"(?![\d]|\.\d)"
+_BIDI = dict.fromkeys(map(ord, "\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
+_NUM_WORDS = (
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+    "sixteen seventeen eighteen nineteen twenty"
+).split()
 
 
 def _relation_leak(message: str, canonical: str) -> bool:
@@ -120,15 +125,21 @@ def _relation_leak(message: str, canonical: str) -> bool:
     key_words, other_words = (_GT_WORDS, _LT_WORDS) if op in (">", ">=", "\u2265") else (_LT_WORDS, _GT_WORDS)
     key_sym, other_sym = (">\u2265", "<\u2264") if key_words is _GT_WORDS else ("<\u2264", ">\u2265")
     v = rf"(?<![\w\\]){re.escape(var)}(?!\w)"
-    n = rf"(?<![\w.]){num}{_NUM_END}"
-    msg = message.replace("\u2212", "-")
+    word = (
+        _NUM_WORDS[int(num)] if num.isdigit() and int(num) < len(_NUM_WORDS) else None
+    )  # "greater than three"
+    n = rf"(?<![\w.])(?:{num}{_NUM_END}" + (rf"|{word}(?![A-Za-z]))" if word else ")")
+    msg = message.translate(_BIDI).replace(
+        "\u2212", "-"
+    )  # bidi marks sit between symbol and number in Hebrew text
     for latex, sym in _LATEX_REL:
         msg = re.sub(latex + r"(?![A-Za-z])", f" {sym} ", msg)
     patterns = (
-        rf"{v}\s*[{key_sym}]\s*{n}",  # x > 3, x >= 3
-        rf"{n}\s*[{other_sym}]\s*{v}",  # 3 < x
+        rf"{v}\s*[{key_sym}]=?\s*{n}",  # x > 3, x >= 3
+        rf"{n}\s*[{other_sym}]=?\s*{v}",  # 3 < x
         rf"{v}{_GAP}(?:{key_words}){_GAP}{n}",  # x is greater than 3, x \u05d2\u05d3\u05d5\u05dc \u05de-3
         rf"{n}{_GAP}(?:{other_words}){_GAP}{v}",  # 3 is less than x
+        rf"{v}{_GAP}{n}\s+{'or more' if key_words is _GT_WORDS else 'or less'}",  # x is 3 or more
     )
     return any(re.search(p, msg, re.IGNORECASE) for p in patterns)
 

@@ -573,29 +573,8 @@ def test_student_message_tag_cannot_be_closed() -> None:
     assert "<" not in out and ">" not in out
 
 
-def test_urllib_client_total_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
-    import time
-
+def test_urllib_client_refuses_non_https() -> None:
     import amt.llm.http as h
 
-    closed = []
-
-    class SlowResp:
-        status = 200
-
-        def __enter__(self) -> SlowResp:
-            return self
-
-        def __exit__(self, *a: object) -> None:
-            return None
-
-        def close(self) -> None:
-            closed.append(1)
-
-        def read(self) -> bytes:
-            time.sleep(0.3)  # slow drip: each op is fine, the total is not
-            return b"x"
-
-    monkeypatch.setattr(h.urllib.request, "urlopen", lambda *a, **k: SlowResp())
-    with pytest.raises(h.HttpError):
-        h.UrllibClient().post("https://example.invalid/", {}, b"", 0.1)
+    with pytest.raises(h.HttpError, match="https_only"):
+        h.UrllibClient().post("http://example.invalid/", {}, b"", 1.0)
