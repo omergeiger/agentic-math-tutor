@@ -217,16 +217,8 @@ async function run(lang, width, height) {
       await press(pr, pr.locator('[data-testid="gr-handle-2"]'), "ArrowRight", 3); await press(pr, pr.locator('[data-testid="gr-handle-2"]'), "ArrowUp", 5);
       await pr.locator('[data-testid="gr-check"]').click();
       await pr.waitForFunction((c) => document.querySelector('[data-testid="gr-feedback"]')?.textContent.includes(c), FEED[lang].correct);
-      await pr.locator('[data-testid="gr-reset"]').click();
-      await pr.waitForTimeout(400);
-      const enabled = !(await pr.locator('[data-testid="gr-check"]').isDisabled());
-      info(T("after Reset on a solved artifact Check is enabled"), String(enabled));
-      if (enabled) {
-        await pr.locator('[data-testid="gr-check"]').click();
-        await pr.waitForTimeout(500);
-        const banner = await pr.locator("figure.function-grapher .banner").count();
-        check(T("after Reset on a solved artifact, Check does not end in a retry banner (D-S13-01)"), banner === 0, `banner=${banner}`);
-      }
+      // D-S13-01 closed (slice 15 gate): a solved artifact locks, so Reset is disabled (the server refuses it with 422).
+      check(T("Reset is disabled once the artifact is solved (D-S13-01 closed)"), await pr.locator('[data-testid="gr-reset"]').isDisabled(), "");
       await pr.close();
     }
     if (sc.kind === "build2" && width === 1280) {

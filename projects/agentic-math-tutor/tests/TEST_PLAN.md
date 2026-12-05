@@ -163,3 +163,14 @@ Not covered (carried): Escape-reverts-uncommitted-move (arrow moves commit on ke
 | D9 check after artifact success (D-S13-02 follow-up) and D4 worked example at rung 4 for the balancer; script validator refuses show_solution before rung 4 | eval section 9 |
 | D-S13-01 closure (grapher reset after correct refused), no `xfail` marker left in the repo except the one for D-S14-01 | eval last section |
 Browser run needs `tests/e2e/slice14_equation_balancer_server.py` (no persona script attaches a balancer; the launcher substitutes P05's first artifact through the app's own builder and SSE path). Report: `tests/reports/slice14-equation-balancer-gate.md`; screenshots in `tests/reports/slice14-screenshots/`.
+
+## Slice 15: geometry-construction template, Tier 2 (cycle 42 gate, 2026-12-05)
+
+Spec: `docs/artifacts/geometry-construction.md` (Tests 1-7 plus the cycle 41 rulings 1-7). Also re-verifies D-S14-01..05.
+
+| Spec test or ruling | Test |
+| --- | --- |
+| Labelling check, partial with mc_id, no solution before rung 4, lock after correct, one hypotenuse (422, not an attempt), 40-interaction cap then Check still grades, pairing, privacy, DEBUG log scan, script validator, glossary and `gc.*` strings | `tests/evals/test_slice15_geometry_qa.py` (50 passed) |
+| Not mirrored in he, no Hebrew `<text>` in the SVG (Test 6), role text tags (ruling 7), no clipping or overlap, 40 px controls, 360 px, keyboard, storage, same origin, console | `tests/e2e/slice15_geometry_browser.mjs` via `tests/e2e/slice15_geometry_server.py` (284 PASS, 10 FAIL: D-S15-01, D-S15-02) |
+| D-S14-01 (worked sequence ends y = 5), D-S14-02 (equal signs), D-S14-03, D-S14-04 ruling, D-S14-05 glossary term | eval file section 1, `tests/e2e/slice14_equation_balancer_browser.mjs` (244 PASS, 0 FAIL) |
+Report: `tests/reports/slice15-geometry-construction-gate.md`.
