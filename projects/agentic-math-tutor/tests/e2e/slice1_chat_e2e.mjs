@@ -152,6 +152,25 @@ await page.screenshot({ path: new URL("../reports/slice1-screenshots/chat-en-128
 await page.getByRole("button", { name: "עב" }).click();
 await page.screenshot({ path: new URL("../reports/slice1-screenshots/chat-he-1280.png", import.meta.url).pathname });
 
+// AC-16.8 AI disclosure notice in the free try, he and en, at 1280x720 (strings from the string table, never hardcoded here)
+{
+  const disc = () => page.evaluate(() => {
+    const d = document.querySelector('[data-testid="ai-disclosure"]');
+    const bar = document.querySelector("header, .top-bar, .topbar");
+    const r = d?.getBoundingClientRect();
+    const visible = !!r && r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+    const below = !bar || !r || r.top >= bar.getBoundingClientRect().bottom - 1;
+    return { visible, below, text: d?.textContent ?? "", dir: getComputedStyle(d ?? document.body).direction, scripted: !!document.querySelector('[data-testid="ai-disclosure-scripted"]') };
+  });
+  await page.getByRole("button", { name: "עב" }).click();
+  const he = await disc();
+  check("AC-16.8 he: AI disclosure visible under top bar, rtl, Hebrew, plus scripted note", he.visible && he.below && he.dir === "rtl" && /בינה מלאכותית/.test(he.text) && he.scripted, JSON.stringify(he));
+  await page.getByRole("button", { name: "EN", exact: true }).click();
+  const en = await disc();
+  check("AC-16.8 en: AI disclosure visible under top bar, ltr, English, plus scripted note", en.visible && en.below && en.dir === "ltr" && /artificial intelligence/.test(en.text) && en.scripted, JSON.stringify(en));
+  await page.getByRole("button", { name: "עב" }).click();
+}
+
 // responses: caching + headers
 const th = Object.entries(respHeaders).find(([k]) => k.includes("/turns"))?.[1] ?? {};
 check("turn response Cache-Control no-store", (th["cache-control"] ?? "").includes("no-store"), th["cache-control"] ?? "missing");

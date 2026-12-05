@@ -31,7 +31,9 @@ jobs:
       - id: be
         run: echo "has=$([ -f app/backend/pyproject.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - if: steps.be.outputs.has == 'true'
-        run: make setup lint format-check typecheck test audit
+        run: make setup lint format-check typecheck test qa-suites audit
+      - if: steps.be.outputs.has == 'true'
+        run: pipx install pre-commit && make precommit
       - if: steps.be.outputs.has != 'true'
         run: echo "No backend yet; nothing to check."
   frontend:

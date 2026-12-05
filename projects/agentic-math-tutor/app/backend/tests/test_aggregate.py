@@ -35,6 +35,21 @@ def test_demo_build_refuses_cohort_learning() -> None:
         load_config({"AMT_COHORT_LEARNING": "true"})
     with pytest.raises(ConfigError, match="min_group_size"):
         check_locks(replace(Config(), aggregate_min_group_size=1))
+    with pytest.raises(ConfigError, match="at least 10"):
+        check_locks(replace(Config(), aggregate_min_group_size=9))
+
+
+@pytest.mark.parametrize("bad", ["abc", "1.5", "10x", "-3", "0", "9"])
+def test_bad_min_group_size_env_fails_closed_with_config_error(bad: str) -> None:
+    # D-G44-03-A: no raw ValueError, no silent fallback, never below 10
+    with pytest.raises(ConfigError, match="MIN_GROUP_SIZE|min_group_size"):
+        load_config({"AMT_AGGREGATE_MIN_GROUP_SIZE": bad})
+
+
+def test_min_group_size_env_unset_blank_or_valid() -> None:
+    assert load_config({}).aggregate_min_group_size == 10
+    assert load_config({"AMT_AGGREGATE_MIN_GROUP_SIZE": " "}).aggregate_min_group_size == 10
+    assert load_config({"AMT_AGGREGATE_MIN_GROUP_SIZE": "25"}).aggregate_min_group_size == 25
 
 
 def test_cell_below_minimum_is_neither_written_nor_exposed() -> None:

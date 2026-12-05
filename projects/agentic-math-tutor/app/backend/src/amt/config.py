@@ -33,6 +33,19 @@ class Config:
     aggregate_min_group_size: int = 10  # privacy.aggregate_min_group_size (AC-15.3, ADR-0003)
 
 
+def _min_group_size(value: str | None) -> int:
+    """Parse AMT_AGGREGATE_MIN_GROUP_SIZE. Fail closed: a non-integer value is a ConfigError, never a silent default
+    or a lower threshold (D-G44-03-A, AC-15.3). Unset means the default of 10."""
+    if value is None or value.strip() == "":
+        return 10
+    try:
+        return int(value.strip())
+    except ValueError:
+        raise ConfigError(
+            "AMT_AGGREGATE_MIN_GROUP_SIZE must be a whole number of at least 10 (privacy.aggregate_min_group_size)"
+        ) from None
+
+
 def _flag(value: str | None) -> bool:
     return (value or "").strip().lower() in {"1", "true", "yes", "on"}
 
@@ -61,7 +74,7 @@ def load_config(env: dict[str, str] | None = None) -> Config:
         workers=_workers(e.get("WEB_CONCURRENCY")),
         mock_delay_ms=int(e.get("AMT_MOCK_DELAY_MS", "20")),
         cohort_learning=_flag(e.get("AMT_COHORT_LEARNING")),
-        aggregate_min_group_size=int(e.get("AMT_AGGREGATE_MIN_GROUP_SIZE", "10")),
+        aggregate_min_group_size=_min_group_size(e.get("AMT_AGGREGATE_MIN_GROUP_SIZE")),
     )
     check_locks(cfg)
     return cfg
@@ -83,5 +96,5 @@ def check_locks(cfg: Config) -> None:
         raise ConfigError("AMT_PERSISTENCE must be off in the demo build")
     if cfg.cohort_learning:
         raise ConfigError("privacy.cohort_learning (AMT_COHORT_LEARNING) cannot be enabled in the demo build")
-    if cfg.aggregate_min_group_size < 2:
-        raise ConfigError("privacy.aggregate_min_group_size must be at least 2")
+    if cfg.aggregate_min_group_size < 10:
+        raise ConfigError("privacy.aggregate_min_group_size must be at least 10 (ADR-0003, AC-15.3)")
