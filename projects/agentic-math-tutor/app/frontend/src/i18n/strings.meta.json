@@ -1155,6 +1155,156 @@
       "he": false,
       "en": false,
       "ref": "function-grapher slice 13 spec; fallback text when the build is refused; unverified, teacher review pending"
+    },
+    "eb.title.one": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.title.system": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.lineLabel": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; equation line label (1), (2); {k} is an LTR isolate; unverified, teacher review pending"
+    },
+    "eb.group.op": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI wording, not a math term; native review pending; unverified, teacher review pending"
+    },
+    "eb.group.target": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI wording; native review pending; unverified, teacher review pending"
+    },
+    "eb.group.value": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI wording; native review pending; unverified, teacher review pending"
+    },
+    "eb.group.line": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.target.both": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.target.left": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; physical left of the LTR equation line; not mirrored in Hebrew; unverified, teacher review pending"
+    },
+    "eb.target.right": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; physical right of the LTR equation line; not mirrored in Hebrew; unverified, teacher review pending"
+    },
+    "eb.op.add": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.op.subtract": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.op.multiply": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.op.divide": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.op.addEq": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.op.subEq": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.op.substitute": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.op.simplify": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.apply": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.reset": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.done": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.balanced": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.unbalanced": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
+    },
+    "eb.announce.balanced": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; live-region announcement; {op} is the applied operation label, {n} an LTR isolate operand; unverified, teacher review pending"
+    },
+    "eb.announce.eqop": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; live-region announcement for a two-equation operation or simplify; unverified, teacher review pending"
+    },
+    "eb.feedbackCorrect": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; neutral feedback; unverified, teacher review pending"
+    },
+    "eb.feedbackPartial": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; neutral feedback, no reason or corrected value; unverified, teacher review pending"
+    },
+    "eb.feedbackIncorrect": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; neutral feedback; unverified, teacher review pending"
+    },
+    "eb.cap": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; step cap reached; the student continues in the chat; unverified, teacher review pending"
+    },
+    "eb.failedToRender": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer slice 14 spec section 7; fallback text when the build is refused; unverified, teacher review pending"
     }
   }
 }

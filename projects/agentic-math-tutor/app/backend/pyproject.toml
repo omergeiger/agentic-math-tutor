@@ -8,6 +8,7 @@ dependencies = [
   "uvicorn>=0.32",
   "pydantic>=2.9",
   "pyyaml>=6.0",
+  "sympy>=1.13",
 ]
 
 [project.optional-dependencies]
@@ -57,3 +58,7 @@ python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["sympy", "sympy.*"]
+ignore_missing_imports = true

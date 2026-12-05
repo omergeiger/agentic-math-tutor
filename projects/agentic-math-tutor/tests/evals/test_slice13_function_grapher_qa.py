@@ -904,8 +904,7 @@ def test_artifact_part_builds_a_grapher_and_a_refused_mode_logs_artifact_failed(
         assert sess(c, sid).artifacts[d["artifact_id"]]
 
 
-# ---- open defects pinned as strict xfail (remove the marker when fixed) ------------------------------------------------------
-@pytest.mark.xfail(strict=True, reason="D-S13-01: a reset on a solved (locked) artifact is accepted and recorded, while the client then re-enables Check")
+# ---- fixed defects (formerly strict xfail) -----------------------------------------------------------------------------------
 def test_reset_after_correct_is_not_accepted_on_a_locked_artifact() -> None:
     with TestClient(create_app(CFG)) as c:
         sid = new_session(c)
@@ -916,7 +915,7 @@ def test_reset_after_correct_is_not_accepted_on_a_locked_artifact() -> None:
         assert [e["kind"] for e in art_events(c, sid)] == ["answer_submitted"]  # no reset row after a solved artifact
 
 
-def test_d_s13_03_prob_lf_03_marker_starts_at_x_0_where_the_intercept_is_read_out() -> None:
-    """Pins the observation (spec-conformant, a design question): the start marker is (0, 12), i.e. the canonical b of y = 3x + 12."""
+def test_d_s13_03_prob_lf_03_marker_starts_at_1_15_not_on_the_intercept() -> None:
+    """Ruling D-S13-03 (cycle 38): the start never shows the canonical intercept (0, 12) of y = 3x + 12; it is (1, 15)."""
     r = fg.build(item("prob-lf-03"), "en", 1).render()
-    assert (r["marker"]["x"], r["marker"]["y"]) == (0, 12)
+    assert (r["marker"]["x"], r["marker"]["y"]) == (1, 15)

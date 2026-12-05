@@ -354,7 +354,11 @@ def _start_handles(g: Geometry) -> list[Pt]:
 def _start_marker(g: Geometry) -> dict[str, Any]:
     seg = _clip(g.lines[0], g.xr, g.yr)
     assert seg is not None  # noqa: S101 - checked in resolve_geometry
+    # D-S13-03: the start never sits on an axis (x = 0 or y = 0), so it shows no intercept the student is asked to read.
+    line = g.lines[0]
     x = _ceil_to(seg[0], g.step)
+    while x <= seg[2] and (x == 0 or line.m * x + line.b == 0):
+        x += g.step
     if x > seg[2]:
         raise ArtifactError("params_invalid")
     return {"id": "m1", "x": _n(x), "y": _n(g.lines[0].m * x + g.lines[0].b), "on_segment": "l1"}
@@ -473,6 +477,10 @@ def _keys(value: Any) -> Iterator[str]:
             yield from _keys(v)
 
 
+canonical_strings = _canonicals  # shared with the other templates' leak guards
+payload_keys = _keys
+
+
 def leak_guard(item: Mapping[str, Any], payload: Mapping[str, Any]) -> None:
     """Before rung 4: the serialized payload holds no forbidden key and none of the item's canonical equation, ordered-pair or
     point-set strings. Bare numbers are not searched (the slope 2 is also a grid value)."""
@@ -531,8 +539,8 @@ class FunctionGrapherArtifact:
         return self._event("interaction", "none", None, allow)
 
     def reset(self, allow: Mapping[str, frozenset[str]]) -> Event:
-        if self.mode not in HANDLE_MODES:
-            raise ArtifactError("params_invalid")
+        if self.mode not in HANDLE_MODES or self.locked:
+            raise ArtifactError("params_invalid")  # a solved (locked) artifact cannot be reset (D-S13-01)
         return self._event("reset", "none", None, allow)
 
     def _coord(self, v: Any, snap: Fraction, lo: Fraction, hi: Fraction) -> Fraction:

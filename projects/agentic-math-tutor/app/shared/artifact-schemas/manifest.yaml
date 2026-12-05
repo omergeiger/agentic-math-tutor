@@ -27,3 +27,9 @@ function-grapher:
     - {id: investigate,          student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
     - {id: show_solution,        student_acts: false, reveals_method: true,  reveals_solution: true,  min_rung: 4}
   events: [interaction, answer_submitted, reset]
+equation-balancer:
+  schema_version: "0.1"
+  modes:
+    - {id: apply_steps,   student_acts: true,  reveals_method: true,  reveals_solution: false, min_rung: 2}
+    - {id: show_solution, student_acts: false, reveals_method: true,  reveals_solution: true,  min_rung: 4}
+  events: [interaction, answer_submitted, step_completed, reset]

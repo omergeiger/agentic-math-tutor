@@ -324,7 +324,7 @@ export function FunctionGrapher({ payload, lang, onSubmit, now = Date.now }: Pro
     }
   };
   const reset = () => {
-    if (busy) return;
+    if (locked) return; // a solved artifact cannot be reset (D-S13-01)
     const had = dirty.current || verdict !== null || JSON.stringify(hs) !== JSON.stringify(start);
     const m0 = payload.marker?.x ?? 0;
     live.current = { hs: start, mx: m0 };
@@ -659,7 +659,7 @@ export function FunctionGrapher({ payload, lang, onSubmit, now = Date.now }: Pro
             <button type="submit" className="primary" disabled={!checkOk || locked} data-testid="gr-check">
               {L("gr.check")}
             </button>
-            <button type="button" onClick={reset} disabled={busy} data-testid="gr-reset">
+            <button type="button" onClick={reset} disabled={locked} data-testid="gr-reset">
               {L("gr.reset")}
             </button>
           </div>

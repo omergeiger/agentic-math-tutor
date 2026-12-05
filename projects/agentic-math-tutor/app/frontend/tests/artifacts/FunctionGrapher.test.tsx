@@ -368,6 +368,27 @@ describe("handle modes", () => {
     expect(onSubmit).toHaveBeenLastCalledWith({ artifact_id: "a_1", kind: "reset" });
   });
 
+  it("disables Reset once the artifact is solved and sends no reset (D-S13-01)", async () => {
+    const onSubmit = ok("correct");
+    const user = userEvent.setup();
+    render(<FunctionGrapher payload={buildTwo} lang="en" onSubmit={onSubmit} now={clock} />);
+    const h1 = screen.getByTestId("gr-handle-1");
+    h1.focus();
+    for (let i = 0; i < 3; i++) await user.keyboard("{ArrowRight}");
+    await user.keyboard("{ArrowDown}");
+    const h2 = screen.getByTestId("gr-handle-2");
+    h2.focus();
+    for (let i = 0; i < 3; i++) await user.keyboard("{ArrowRight}");
+    for (let i = 0; i < 5; i++) await user.keyboard("{ArrowUp}");
+    await user.click(screen.getByTestId("gr-check"));
+    const reset = screen.getByTestId("gr-reset") as HTMLButtonElement;
+    expect(reset.disabled).toBe(true);
+    const calls = onSubmit.mock.calls.length;
+    await user.click(reset);
+    expect(onSubmit.mock.calls.length).toBe(calls);
+    expect(screen.getByTestId("gr-feedback").textContent).toContain("Correct");
+  });
+
   it("keeps the handles and shows a retry banner when the server call fails", async () => {
     const user = userEvent.setup();
     render(

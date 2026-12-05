@@ -960,5 +960,20 @@ export const TERMS: Record<string, { he: string; en: string; hePlural?: string; 
   "he": "מרחק",
   "en": "distance",
   "verified": false
+ },
+ "both-sides": {
+  "he": "שני האגפים",
+  "en": "both sides",
+  "verified": false
+ },
+ "adding-equations": {
+  "he": "חיבור משוואות",
+  "en": "adding the equations",
+  "verified": false
+ },
+ "subtracting-equations": {
+  "he": "חיסור משוואות",
+  "en": "subtracting the equations",
+  "verified": false
  }
 };

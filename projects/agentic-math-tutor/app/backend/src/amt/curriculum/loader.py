@@ -113,6 +113,19 @@ class Curriculum:
                 out[item["id"]] = item
         return out
 
+    @cached_property
+    def _item_skills(self) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for f in sorted((self._dir / "problems").glob("*.yaml")):
+            doc = _load(f)
+            for item in doc["problems"]:
+                out[item["id"]] = str(doc["skill_id"])
+        return out
+
+    def item_skill(self, item_id: str) -> str | None:
+        """The skill a bank item belongs to (its problem file), or None for an unknown or persona-inline item."""
+        return self._item_skills.get(item_id)
+
     def item_statement(self, item_id: str, lang: str, persona_id: str | None = None) -> str:
         """Statement of a bank item, or of a persona's inline item (persona items win). Never invented."""
         if persona_id is not None:

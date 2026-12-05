@@ -105,7 +105,12 @@ def test_start_positions_are_deterministic() -> None:
     ]  # the given point plus (s, 0)
     assert make("prob-sy-01").render()["handles"] == [{"id": "h1", "x": 0, "y": 3}]
     assert make("prob-lf-01").render()["marker"] == {"id": "m1", "x": -10, "y": -15, "on_segment": "l1"}
-    assert make("prob-lf-03").render()["marker"]["x"] == 0
+    assert make("prob-lf-03").render()["marker"] == {
+        "id": "m1",
+        "x": 1,
+        "y": 15,
+        "on_segment": "l1",
+    }  # D-S13-03
     assert make("prob-lf-03").render()["axis"] == {"x": "distance", "y": "price"}
 
 
@@ -408,6 +413,38 @@ def test_event_cap_is_60_per_artifact() -> None:
         assert not art.over_cap
         art.interaction(ALLOW)
     assert art.over_cap
+
+
+READ_ITEMS = ("prob-lf-01", "prob-lf-03", "prob-lf-04")
+
+
+@pytest.mark.parametrize("item_id", READ_ITEMS)
+def test_read_mode_start_is_on_neither_axis(item_id: str) -> None:
+    """D-S13-03: a start position must never display a value the student is asked to read (an intercept)."""
+    m = make(item_id).render()["marker"]
+    assert m["x"] != 0 and m["y"] != 0
+
+
+@pytest.mark.parametrize(
+    "line", [{"m": 2, "b": 4}, {"m": -2, "b": 6}, {"m": 1, "b": 0}, {"m": 3, "b": 12}, {"m": 0.5, "b": -1}]
+)
+def test_read_mode_start_property_over_synthetic_lines(line: dict[str, Any]) -> None:
+    for mode in ("read_slope_intercept", "investigate"):
+        art = fg.build(item_with({"mode": mode, "lines": [line]}), "en", 1)
+        m = art.render()["marker"]
+        assert m["x"] != 0 and m["y"] != 0
+
+
+def test_reset_is_refused_on_a_solved_locked_artifact() -> None:
+    """D-S13-01: after a correct answer the artifact is locked, so a reset is refused and no event is created."""
+    art = make(LE02)
+    assert art.submit(ALLOW, handles=[(2, 5), (4, 11)])[0] == "correct"
+    with pytest.raises(ArtifactError):
+        art.reset(ALLOW)
+    assert art.events == 1
+    other = make(LE02)
+    assert other.submit(ALLOW, handles=[(2, 5), (5, 6)])[0] == "partial"
+    assert other.reset(ALLOW)["kind"] == "reset"  # unsolved: a reset is still fine
 
 
 def test_reset_only_in_handle_modes() -> None:

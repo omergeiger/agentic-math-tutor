@@ -1,3 +1,4 @@
+import type { BalancerOutcome } from "../src/artifacts/EquationBalancer";
 import type { QuizResult } from "../src/artifacts/QuickQuiz";
 import type {
   AnswerResult,
@@ -19,6 +20,7 @@ export interface FakeApi extends TutorApi {
   script: (TurnPart[] | Error)[]; // one entry per turn; an Error rejects the turn
   answers: ArtifactSubmission[];
   answerResult: QuizResult | AnswerResult | Error;
+  balancerOutcome: BalancerOutcome | Error;
   teacherView: TeacherView | Error;
   teacherViewCalls: { sessionId: string; lang: Lang }[];
   gate?: Promise<void>; // when set, the stream waits for it after the first token
@@ -30,6 +32,7 @@ export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשוב�
     ended: [],
     answers: [],
     answerResult: "correct",
+    balancerOutcome: { result: "correct", applied: true, line: { n: 3, text: "8x = 24" }, locked: false },
     teacherView: {
       header: {
         status: "in_progress",
@@ -88,6 +91,11 @@ export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשוב�
       api.answers.push(s);
       if (api.answerResult instanceof Error) throw api.answerResult;
       return api.answerResult;
+    },
+    async answerBalancer(_id, s) {
+      api.answers.push(s);
+      if (api.balancerOutcome instanceof Error) throw api.balancerOutcome;
+      return api.balancerOutcome;
     },
     async getTeacherView(sessionId, lang) {
       api.teacherViewCalls.push({ sessionId, lang });

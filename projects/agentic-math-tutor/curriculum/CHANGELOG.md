@@ -15,6 +15,11 @@ Cycle 35 (slice 13, function-grapher; v0.9 is still a draft, so these are in-pla
 - Problems: `prob-lf-03` params gain `axis_label_keys: {x: distance, y: price}` (taxi fare axes). `alg-8-inequality-1var.yaml` header corrected (D-S12-03: it said "Problem bank v0.4" beside `version: "0.9"`, and the catalog-limit comment pointed at a v0.4 cycle report; the comment is rewritten for v0.9, the two-distractors-per-misconception fact is unchanged and still true). The same stale "v0.4" first line remains in the other seven v0.9 problem files (cosmetic, not changed).
 - Docs: `docs/artifacts/function-grapher.md` completed (schema corrections before any implementation, answer-check table, misconception mapping, strings, ladder behaviour, slice 13 checklist).
 
+Cycle 38 (slice 14, equation-balancer review; v0.9 is still a draft, so these are in-place changes, nothing released):
+- Glossary: 3 terms added for the balancer strings (`both-sides` "שני האגפים", `adding-equations` "חיבור משוואות", `subtracting-equations` "חיסור משוואות"), all `verified: false`; the last two from grade8-spec 2.3, `both-sides` `unverified`. 185 terms, 0 verified.
+- Skill map: `equation-balancer` removed from `artifact_templates` of `alg-8-zero-product` (now `[quick-quiz]`), `alg-9-quadratic-equation` (now `[function-grapher]`) and `alg-8-fractional-equations` (now `[quick-quiz]`): the template is linear only (grade 8 scope), these skills need quadratic or variable-denominator equations. The inequality removal of v0.5 stands. Demo subset: unchanged (`equation-balancer` serves `alg-8-system-linear-eq` only).
+- Docs: `docs/artifacts/equation-balancer.md` slice 14 section (confirmed attach list, step operations, progress measure, strings, ladder behavior, checklist); `docs/artifacts/function-grapher.md` start-marker rule changed (D-S13-03: the marker never starts on an axis; `prob-lf-03` starts at `(1, 15)`).
+
 ## v0.8 - 2026-12-05 (draft)
 
 Cycle 29 (ADR-0007 Amendment 3, request item 2; D-S10-04, D-S10-06). Created `v0.8/` by copying v0.7 (all files, version fields set to "0.8"); v0.7 is untouched and still the served version (the app is pinned to 0.7 in `config.py`). Nothing is released.

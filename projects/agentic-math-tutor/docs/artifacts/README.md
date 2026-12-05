@@ -41,7 +41,7 @@ Feedback in any template at rungs 1 to 3 says only correct or incorrect, never t
 
 ### S1b. Q-E, inequalities (closed: human answer OQ-31, 2026-12-04)
 
-Inequalities in one variable use `number-line` (`mark_solution`). `equation-balancer` v0.1 does not support inequalities and is not extended. The `equation-balancer` entry for `alg-8-inequality-1var` in the skill map and demo subset is therefore not served; the learning-designer removes it in the next curriculum revision (Q-E answered). Extending `equation-balancer` with an inequality mode and an explicit sign-flip step (`reveals_method: true`, `min_rung: 2`) is a Next item.
+Inequalities in one variable use `number-line` (`mark_solution`). `equation-balancer` v0.1 does not support inequalities and is not extended. The `equation-balancer` entry for `alg-8-inequality-1var` was removed from the skill map and demo subset in curriculum v0.5 (Q-E answered). Extending `equation-balancer` with an inequality mode and an explicit sign-flip step (`reveals_method: true`, `min_rung: 2`) is a Next item.
 
 ## S2. Event envelope (all templates)
 

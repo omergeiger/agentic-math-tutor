@@ -7,10 +7,18 @@ import { isNumberLinePayload } from "./artifacts/NumberLine";
 import type { NumberLinePayload, NumberLineSubmission } from "./artifacts/NumberLine";
 import { isFunctionGrapherPayload } from "./artifacts/FunctionGrapher";
 import type { FunctionGrapherPayload, GrapherSubmission } from "./artifacts/FunctionGrapher";
+import { isEquationBalancerPayload } from "./artifacts/EquationBalancer";
+import type {
+  BalancerOutcome,
+  BalancerSubmission,
+  EquationBalancerPayload,
+} from "./artifacts/EquationBalancer";
 
 /** An interactive artifact the server rendered; the chat picks the component by `template_id`. */
-export type ArtifactPayload = QuizPayload | NumberLinePayload | FunctionGrapherPayload;
-export type ArtifactSubmission = QuizSubmission | NumberLineSubmission | GrapherSubmission;
+export type ArtifactPayload =
+  QuizPayload | NumberLinePayload | FunctionGrapherPayload | EquationBalancerPayload;
+export type ArtifactSubmission =
+  QuizSubmission | NumberLineSubmission | GrapherSubmission | BalancerSubmission;
 /** The server's verdict: a quiz answers correct or incorrect; a number line or grapher also partial; `reset` acknowledges a
  * reset and `none` a committed interaction (nothing was evaluated). */
 export type AnswerResult = "correct" | "incorrect" | "partial" | "reset" | "none";
@@ -109,6 +117,8 @@ export interface TutorApi {
   endSession(sessionId: string): Promise<void>;
   /** Sends one committed artifact answer (or a reset); the server checks it and returns only the verdict. */
   answerArtifact(sessionId: string, s: ArtifactSubmission): Promise<AnswerResult>;
+  /** The equation balancer: the same endpoint, but the reply also carries the new line of an applied step. */
+  answerBalancer(sessionId: string, s: BalancerSubmission): Promise<BalancerOutcome>;
   /** Throws SessionGoneError once the session has ended (HTTP 410): nothing is shown then. */
   getTeacherView(sessionId: string, lang: Lang): Promise<TeacherView>;
 }
@@ -122,6 +132,30 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
       cache: "no-store",
       credentials: "omit",
     });
+  const postAnswer = async (sessionId: string, s: ArtifactSubmission): Promise<Record<string, unknown>> => {
+    // the body is exactly the server's QuizAnswer model (kind plus the answer fields); the artifact id is in the path
+    const body: Record<string, unknown> = { kind: s.kind };
+    for (const k of [
+      "option_id",
+      "answer",
+      "boundary",
+      "closed",
+      "direction",
+      "handles",
+      "point",
+      "step",
+      "values",
+    ] as const)
+      if (k in s && (s as unknown as Record<string, unknown>)[k] !== undefined)
+        body[k] = (s as unknown as Record<string, unknown>)[k];
+    const r = await post(
+      `/api/sessions/${sessionId}/artifacts/${encodeURIComponent(s.artifact_id)}/answer`,
+      body,
+    );
+    if (r.status === 410) throw new SessionGoneError("gone");
+    if (!r.ok) throw new ProviderError("answer_failed");
+    return (await r.json()) as Record<string, unknown>;
+  };
   return {
     async getPicker() {
       const r = await fetchFn("/api/personas", { cache: "no-store", credentials: "omit" });
@@ -169,7 +203,10 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
           } catch {
             /* malformed part: fall through to the text fallback */
           }
-          yield isQuizPayload(payload) || isNumberLinePayload(payload) || isFunctionGrapherPayload(payload)
+          yield isQuizPayload(payload) ||
+          isNumberLinePayload(payload) ||
+          isFunctionGrapherPayload(payload) ||
+          isEquationBalancerPayload(payload)
             ? { marker: "artifact", payload }
             : { marker: "artifact_failed" };
         } else if (e.event === "artifact_failed") yield { marker: "artifact_failed" };
@@ -181,18 +218,7 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
       await post(`/api/sessions/${sessionId}/end`);
     },
     async answerArtifact(sessionId, s) {
-      // the body is exactly the server's QuizAnswer model (kind plus the answer fields); the artifact id is in the path
-      const body: Record<string, unknown> = { kind: s.kind };
-      for (const k of ["option_id", "answer", "boundary", "closed", "direction", "handles", "point"] as const)
-        if (k in s && (s as unknown as Record<string, unknown>)[k] !== undefined)
-          body[k] = (s as unknown as Record<string, unknown>)[k];
-      const r = await post(
-        `/api/sessions/${sessionId}/artifacts/${encodeURIComponent(s.artifact_id)}/answer`,
-        body,
-      );
-      if (r.status === 410) throw new SessionGoneError("gone");
-      if (!r.ok) throw new ProviderError("answer_failed");
-      const j = (await r.json()) as { result?: string };
+      const j = await postAnswer(sessionId, s);
       if (
         j.result !== "correct" &&
         j.result !== "incorrect" &&
@@ -202,6 +228,22 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
       )
         throw new ProviderError("answer_failed");
       return j.result;
+    },
+    async answerBalancer(sessionId, s) {
+      const j = await postAnswer(sessionId, s);
+      const r = j.result;
+      if (r !== "correct" && r !== "incorrect" && r !== "partial" && r !== "reset" && r !== "none")
+        throw new ProviderError("answer_failed");
+      const line = j.line as { n?: unknown; text?: unknown } | null | undefined;
+      return {
+        result: r,
+        applied: j.applied === true,
+        line:
+          line && typeof line.n === "number" && typeof line.text === "string"
+            ? { n: line.n, text: line.text }
+            : null,
+        locked: j.locked === true,
+      };
     },
     async getTeacherView(sessionId, lang) {
       const r = await fetchFn(`/api/sessions/${sessionId}/teacher-view?lang=${lang}`, {

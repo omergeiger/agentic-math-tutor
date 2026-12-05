@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, model_validator
 
-from amt.artifacts import function_grapher, number_line, quick_quiz
+from amt.artifacts import equation_balancer, function_grapher, number_line, quick_quiz
 from amt.artifacts.registry import ArtifactError
 from amt.curriculum.loader import Curriculum, CurriculumError
 from amt.llm.base import LLMProvider
@@ -180,13 +180,41 @@ def teacher_view(sid: str, request: Request, lang: Lang | None = None) -> Respon
 Coord = Annotated[StrictInt | StrictFloat, Field(ge=-50, le=50, allow_inf_nan=False)]
 
 
+Operand = Annotated[str, Field(max_length=8, pattern=r"^(-?\d{1,2}(/\d{1,2})?|(\d{1,2}(/\d{1,2})?)?[a-z])$")]
+
+
+class StepIn(BaseModel):
+    """One equation-balancer step: the transient `answer` of a `step_completed` event (spec section 3). No current-equation
+    field exists, so a forged state cannot be sent."""
+
+    model_config = ConfigDict(extra="forbid")
+    op: Literal[
+        "add",
+        "subtract",
+        "multiply",
+        "divide",
+        "add_equations",
+        "subtract_equations",
+        "substitute",
+        "simplify",
+    ]
+    operand: Operand | None = None
+    target: Literal["both", "left", "right"] | None = None
+    eq: int = Field(ge=1, le=14)
+    eq2: int | None = Field(default=None, ge=1, le=14)
+
+
+Value = Annotated[str, Field(max_length=10, pattern=r"^-?\d{1,4}(/\d{1,4})?$")]
+Letter = Annotated[str, Field(pattern=r"^[a-z]$")]
+
+
 class QuizAnswer(BaseModel):
     """One committed artifact answer. A quiz selection is an opaque option token issued for this artifact; free text is 200
     chars max. A number-line answer is `boundary`, `closed` and `direction`; a function-grapher answer is `handles` (0 to 2
     coordinate pairs) or `point`; `reset` and `interaction` (function grapher only) carry nothing."""
 
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["answer_submitted", "reset", "interaction"]
+    kind: Literal["answer_submitted", "reset", "interaction", "step_completed"]
     option_id: str | None = Field(default=None, pattern=r"^o_[0-9a-f]{6}$")
     answer: str | None = Field(default=None, max_length=200)
     boundary: StrictInt | StrictFloat | None = Field(default=None, ge=-100, le=100, allow_inf_nan=False)
@@ -194,6 +222,10 @@ class QuizAnswer(BaseModel):
     direction: Literal["smaller", "larger"] | None = None
     handles: list[tuple[Coord, Coord]] | None = Field(default=None, max_length=2)
     point: tuple[Coord, Coord] | None = None
+    step: StepIn | None = None  # equation balancer: one `step_completed`
+    values: dict[Letter, Value] | None = Field(
+        default=None, max_length=2
+    )  # equation balancer final answer row
 
 
 def _ends_pause(session: Session, agent: TutorAgent) -> None:
@@ -216,6 +248,10 @@ def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Reque
     agent = _agent(request)
     allow = _curriculum(request).event_allow_list
     try:
+        if not isinstance(art, equation_balancer.EquationBalancerArtifact) and (
+            body.step is not None or body.values is not None or body.kind == "step_completed"
+        ):
+            raise ArtifactError("params_invalid")  # steps and value rows belong to the equation balancer only
         if isinstance(art, function_grapher.FunctionGrapherArtifact):
             if art.over_cap:  # event 61 onward: ignored, no error, no event
                 return JSONResponse({"result": "none"}, headers={"Cache-Control": "no-store"})
@@ -233,7 +269,9 @@ def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Reque
             ):
                 raise ArtifactError("params_invalid")  # a grapher answer is `handles` or `point` only
             result, event = art.submit(allow, handles=body.handles, point=body.point)
-        elif body.kind == "interaction":
+        elif isinstance(art, equation_balancer.EquationBalancerArtifact):
+            return _balancer_answer(session, art, body, agent, allow)
+        elif body.kind in ("interaction", "step_completed"):
             raise ArtifactError("params_invalid")
         elif isinstance(art, number_line.NumberLineArtifact):
             if body.kind == "reset":
@@ -265,6 +303,85 @@ def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Reque
     return JSONResponse({"result": shown}, headers={"Cache-Control": "no-store"})
 
 
+def _balancer_answer(
+    session: Session,
+    art: equation_balancer.EquationBalancerArtifact,
+    body: QuizAnswer,
+    agent: TutorAgent,
+    allow: dict[str, frozenset[str]],
+) -> Response:
+    """The equation-balancer branch of the answer endpoint. A malformed or forbidden step is 422 `step_invalid` with no event.
+    Ladder (spec section 6): every committed event ends the pause; a correct step or answer counts as a correct step, an
+    incorrect answer feeds wrong_streak, a rejected step or a partial result does not."""
+    headers = {"Cache-Control": "no-store"}
+    if art.over_cap:  # event 61 onward: ignored, no error, no event
+        return JSONResponse({"result": "none"}, headers=headers)
+    try:
+        if body.kind in ("interaction", "reset"):
+            record(
+                session.tutor.events,
+                art.interaction(allow) if body.kind == "interaction" else art.reset(allow),
+            )
+            _ends_pause(session, agent)
+            return JSONResponse(
+                {"result": "none" if body.kind == "interaction" else "reset"}, headers=headers
+            )
+        if body.kind == "step_completed":
+            if (
+                body.step is None
+                or any(
+                    v is not None
+                    for v in (body.option_id, body.answer, body.boundary, body.closed, body.direction)
+                )
+                or body.handles is not None
+                or body.point is not None
+                or body.values is not None
+            ):
+                raise ArtifactError("params_invalid")
+            st = body.step
+            result, applied, line, event = art.step(
+                allow, step=equation_balancer.Step(st.op, st.operand, st.target, st.eq, st.eq2)
+            )
+            record(session.tutor.events, event)
+            if session.persona_id is None:
+                if result == "correct":
+                    agent.engine(session.tutor.track).on_artifact_answer(session.tutor, True)
+                else:
+                    _ends_pause(session, agent)
+            log_event("artifact_step", result=result)
+            out: dict[str, Any] = {
+                "result": result,
+                "applied": applied,
+                "line": {"n": line.n, "text": line.text} if line is not None else None,
+                "locked": art.locked,
+            }
+            return JSONResponse(out, headers=headers)
+        if (
+            body.values is None
+            or any(
+                v is not None
+                for v in (body.option_id, body.answer, body.boundary, body.closed, body.direction)
+            )
+            or body.handles is not None
+            or body.point is not None
+            or body.step is not None
+        ):
+            raise ArtifactError("params_invalid")
+        result, event = art.submit(allow, values=body.values)
+    except equation_balancer.StepInvalid:
+        raise HTTPException(status_code=422, detail="step_invalid") from None
+    except ArtifactError:
+        raise HTTPException(status_code=422, detail="params_invalid") from None
+    record(session.tutor.events, event)
+    if session.persona_id is None:
+        if result in ("correct", "incorrect"):
+            agent.engine(session.tutor.track).on_artifact_answer(session.tutor, result == "correct")
+        else:
+            _ends_pause(session, agent)
+    log_event("artifact_answer", result=result)
+    return JSONResponse({"result": result}, headers=headers)
+
+
 def _artifact_part(
     session: Session, cur: Curriculum, persona_id: str, lang: str, spec: dict[str, Any]
 ) -> bytes | None:
@@ -278,7 +395,17 @@ def _artifact_part(
         *function_grapher.SUPPORTED_MODES,
     ):
         return None
-    if template not in (quick_quiz.TEMPLATE_ID, number_line.TEMPLATE_ID, function_grapher.TEMPLATE_ID):
+    if template == equation_balancer.TEMPLATE_ID and spec.get("mode") not in (
+        None,
+        *equation_balancer.SUPPORTED_MODES,
+    ):
+        return None
+    if template not in (
+        quick_quiz.TEMPLATE_ID,
+        number_line.TEMPLATE_ID,
+        function_grapher.TEMPLATE_ID,
+        equation_balancer.TEMPLATE_ID,
+    ):
         return None
     state = session.tutor
     in_worked_example = state.mode == WORKED_EXAMPLE  # server-side session state only, never a request field
@@ -287,14 +414,22 @@ def _artifact_part(
         builders: dict[str, Callable[..., Any]] = {
             number_line.TEMPLATE_ID: number_line.build,
             function_grapher.TEMPLATE_ID: function_grapher.build,
+            equation_balancer.TEMPLATE_ID: equation_balancer.build,
         }
         build: Callable[..., Any] = builders.get(str(template), quick_quiz.build)
+        extra: dict[str, Any] = {}
+        if template == equation_balancer.TEMPLATE_ID:
+            # the one-sided misconception is attached only when the catalog links it to this item's skill (spec section 5)
+            linked = cur.misconceptions.get(equation_balancer.ONE_SIDED_MC, {}).get("skill_ids", [])
+            if cur.item_skill(str(spec.get("from_problem", ""))) in linked:
+                extra["one_sided_mc"] = equation_balancer.ONE_SIDED_MC
         art = build(
             item,
             lang,
             state.rung,
             mode=spec.get("mode"),
             worked_example=in_worked_example,
+            **extra,
         )
     except (ArtifactError, CurriculumError, KeyError) as exc:
         code = exc.reason_code if isinstance(exc, ArtifactError) else "params_invalid"

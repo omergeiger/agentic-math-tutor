@@ -760,7 +760,7 @@ skills:
     prerequisites: [alg-8-algebraic-fractions-simplify, alg-8-linear-eq-deepening]
     tracks: {basic: "not expected", standard: "multiply by the common denominator, check the domain", advanced: "word problems (rate, work)"}
     misconceptions: [MC-cancel-terms-not-factors]
-    artifact_templates: [equation-balancer, quick-quiz]
+    artifact_templates: [quick-quiz]   # v0.9 (cycle 38): equation-balancer removed, outside its linear grade 8 scope
     scope: moe_only
     conflict: [C3]
     source: "MoE math_7_9.pdf grade 8 round 2 algebra 2 (equations with algebraic fractions, check solutions are in the substitution domain; avoid cases that give quadratic terms); text extraction, teacher to confirm"
@@ -772,7 +772,7 @@ skills:
     prerequisites: [alg-8-factoring-expansion-identities]
     tracks: {basic: "not expected", standard: "x(x + k) = 0", advanced: "factor first, then solve"}
     misconceptions: [MC-zero-product-misapplied]
-    artifact_templates: [equation-balancer]
+    artifact_templates: [quick-quiz]   # v0.9 (cycle 38): equation-balancer removed, outside its linear grade 8 scope
     scope: later
     conflict: [C4]
     source: "MoE math_7_9.pdf grade 8 round 2 algebra 2 technique (product is zero iff a factor is zero; ax^2 + bx = 0); wording of the accompanying parenthetical is ambiguous in the extraction; teacher to confirm"
@@ -941,7 +941,7 @@ skills:
     prerequisites: [alg-8-factoring-expansion-identities, num-8-roots, alg-8-zero-product]
     tracks: {basic: "simple forms", standard: "factoring and formula", advanced: "word problems, parameters"}
     misconceptions: [MC-quadratic-single-root, MC-zero-product-misapplied]
-    artifact_templates: [function-grapher, equation-balancer]
+    artifact_templates: [function-grapher]   # v0.9 (cycle 38): equation-balancer removed, outside its linear grade 8 scope
     source: unverified
     note: "v0.3: alg-8-zero-product added as prerequisite. Grade 9 not verified."
   - id: alg-9-quadratic-function

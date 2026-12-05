@@ -11,6 +11,8 @@ import { NumberLine } from "../artifacts/NumberLine";
 import type { NumberLineResult, NumberLineSubmission } from "../artifacts/NumberLine";
 import { FunctionGrapher } from "../artifacts/FunctionGrapher";
 import type { GrapherResult, GrapherSubmission } from "../artifacts/FunctionGrapher";
+import { EquationBalancer } from "../artifacts/EquationBalancer";
+import type { BalancerOutcome, BalancerSubmission } from "../artifacts/EquationBalancer";
 import type { AnswerResult, ArtifactSubmission } from "../api";
 import { t } from "../i18n";
 import type { StringKey } from "../i18n";
@@ -189,6 +191,19 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     return r === "correct" || r === "partial" ? r : "incorrect"; // a reset acknowledgement carries no verdict
   };
 
+  const answerBalancer = async (sub: BalancerSubmission): Promise<BalancerOutcome> => {
+    const s = sessionRef.current;
+    if (!s) throw new SessionGoneError("gone");
+    try {
+      const r = await api.answerBalancer(s.sessionId, sub);
+      setTeacherTick((n) => n + 1);
+      return r;
+    } catch (e) {
+      if (e instanceof SessionGoneError) setPhase("ended");
+      throw e;
+    }
+  };
+
   const answerGrapher = async (sub: GrapherSubmission): Promise<GrapherResult> => await answerArtifact(sub);
 
   const onSubmit = (ev: FormEvent) => {
@@ -314,6 +329,8 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
                     <NumberLine key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerLine} />
                   ) : m.quiz.template_id === "function-grapher" ? (
                     <FunctionGrapher key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerGrapher} />
+                  ) : m.quiz.template_id === "equation-balancer" ? (
+                    <EquationBalancer key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerBalancer} />
                   ) : (
                     <QuickQuiz key={m.id} payload={m.quiz} lang={m.lang} once onSubmit={answerQuiz} />
                   )

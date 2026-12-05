@@ -548,6 +548,99 @@ button:disabled {
   color: var(--danger-fg);
 }
 
+/* equation-balancer (inline artifact): each equation line is an isolated LTR unit placed at the leading edge of the page direction;
+   labels, chips and controls follow the page direction. Logical properties only. */
+.equation-balancer {
+  margin-block: 0.75rem;
+  margin-inline: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.equation-balancer .eb-title {
+  font-weight: 600;
+  margin-block-end: 0.5rem;
+}
+.equation-balancer .eb-title::first-letter {
+  text-transform: uppercase;
+}
+.equation-balancer .eb-balance {
+  direction: ltr;
+  inline-size: 120px;
+  color: var(--fg, currentColor);
+}
+.equation-balancer .eb-balance svg {
+  inline-size: 100%;
+  block-size: auto;
+}
+.equation-balancer .eb-lines,
+.equation-balancer .eb-steps {
+  list-style: none;
+  padding: 0;
+  margin-block: 0.5rem;
+  max-block-size: 16rem;
+  overflow-y: auto;
+}
+.equation-balancer .eb-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-block-size: 40px;
+}
+.equation-balancer .eb-eq {
+  display: block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: start;
+  overflow-x: auto;
+}
+.equation-balancer .eb-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+  padding: 0;
+  border: 0;
+}
+.equation-balancer .eb-chip,
+.equation-balancer .eb-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 40px;
+  margin-inline-end: 0.5rem;
+}
+.equation-balancer input[type="text"],
+.equation-balancer select {
+  min-block-size: 40px;
+  min-inline-size: 4rem;
+}
+.equation-balancer .eb-row,
+.equation-balancer .eb-answer,
+.equation-balancer .eb-vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+  align-items: center;
+}
+.equation-balancer button {
+  min-block-size: 40px;
+  min-inline-size: 40px;
+}
+.equation-balancer .eb-warn {
+  font-weight: 600;
+}
+.equation-balancer .eb-feedback {
+  margin-block: 0.5rem 0;
+  min-block-size: 1.5em;
+  font-weight: 600;
+}
+.equation-balancer .eb-feedback.incorrect {
+  color: var(--danger-fg);
+}
+
 /* teacher view side panel: logical properties only; at the demo size (1280x720) the chat keeps about two thirds of the width */
 .teacher-panel {
   display: flex;
