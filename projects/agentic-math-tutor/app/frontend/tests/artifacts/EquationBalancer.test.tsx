@@ -287,11 +287,75 @@ describe("applying steps", () => {
     await user.click(screen.getByTestId("eb-op-subtract"));
     await user.click(screen.getByTestId("eb-apply"));
     await waitFor(() =>
-      expect(screen.getByTestId("eb-cap").textContent).toBe("No steps left. Let's continue in the chat."),
+      expect(screen.getByTestId("eb-cap").textContent).toBe(
+        "No steps left. You can enter your answer or continue in the chat.",
+      ),
     );
     expect((screen.getByTestId("eb-apply") as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByTestId("eb-reset") as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByTestId("eb-operand") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("after the cap the answer row stays open and a submitted answer reaches the server (D-S14-04)", async () => {
+    const onSubmit = reply(applied(3, "2x = 8", { locked: true }), { result: "correct" });
+    const user = userEvent.setup();
+    render(<EquationBalancer payload={one} lang="en" onSubmit={onSubmit} />);
+    await user.type(screen.getByTestId("eb-operand"), "3");
+    await user.click(screen.getByTestId("eb-op-subtract"));
+    await user.click(screen.getByTestId("eb-apply"));
+    await waitFor(() => screen.getByTestId("eb-cap"));
+    expect((screen.getByTestId("eb-done") as HTMLButtonElement).disabled).toBe(false);
+    const input = screen.getByTestId("eb-value-x") as HTMLInputElement;
+    expect(input.disabled).toBe(false);
+    await user.type(input, "4");
+    await user.click(screen.getByTestId("eb-answer-send"));
+    await waitFor(() => expect(screen.getByTestId("eb-feedback").textContent).toContain("Correct"));
+    expect(onSubmit).toHaveBeenLastCalledWith({
+      artifact_id: "a_3",
+      kind: "answer_submitted",
+      values: { x: "4" },
+    });
+    expect((screen.getByTestId("eb-done") as HTMLButtonElement).disabled).toBe(true); // a correct answer locks everything
+  });
+
+  it("a reply of result none (event cap) is no change: no tilt, no feedback, no new line", async () => {
+    const onSubmit = reply({ result: "none" });
+    const user = userEvent.setup();
+    render(<EquationBalancer payload={system} lang="en" onSubmit={onSubmit} />);
+    await user.click(screen.getByTestId("eb-op-add_equations"));
+    await user.click(screen.getByTestId("eb-apply"));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(screen.getByTestId("eb-balance").getAttribute("data-tilted")).toBe("false");
+    expect(screen.getByTestId("eb-balance-text").textContent).toBe("");
+    expect(screen.getByTestId("eb-feedback").textContent).toBe("");
+    expect(screen.queryByTestId("eb-line-3")).toBeNull();
+  });
+
+  it("the two line selectors of a two-line operation have distinct accessible names (D-S14-03b)", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<EquationBalancer payload={system} lang="en" onSubmit={reply()} />);
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    await user.click(screen.getByTestId("eb-op-add_equations"));
+    expect(screen.getByRole("combobox", { name: "First equation" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Second equation" })).toBeTruthy();
+    unmount();
+    render(<EquationBalancer payload={system} lang="he" onSubmit={reply()} />);
+    await user.click(screen.getByTestId("eb-op-add_equations"));
+    const names = screen.getAllByRole("combobox").map((c) => c.getAttribute("aria-label") ?? c.id);
+    expect(screen.getAllByRole("combobox")).toHaveLength(2);
+    expect(new Set(names).size).toBe(2);
+  });
+
+  it("each line is a row of left side, equal sign and right side so the equal signs share one column (D-S14-02)", () => {
+    const { container } = render(<EquationBalancer payload={subst} lang="he" onSubmit={reply()} />);
+    const eqs = [...container.querySelectorAll(".eb-eq")];
+    expect(eqs).toHaveLength(2);
+    for (const e of eqs) {
+      expect(e.getAttribute("dir")).toBe("ltr");
+      expect([...e.children].map((c) => c.className)).toEqual(["eb-lhs", "eb-sign", "eb-rhs"]);
+      expect(e.querySelector(".eb-sign")!.textContent).toContain("=");
+    }
+    expect(eqs[0]!.querySelector(".eb-rhs")!.textContent).toContain("2x");
   });
 
   it("shows a retry banner and keeps the form when the server call fails", async () => {
@@ -368,7 +432,7 @@ describe("show_solution and the leak guard", () => {
   it("shows the worked sequence with the operation labels and no controls", () => {
     render(<EquationBalancer payload={worked} lang="en" onSubmit={reply()} />);
     expect(screen.getByTestId("eb-worked-1").textContent).toContain("8x");
-    expect(screen.getByTestId("eb-worked-2").textContent).toMatch(/Divide by/);
+    expect(screen.getByTestId("eb-worked-2").textContent).toMatch(/Dividing by/);
     expect(screen.queryByTestId("eb-apply")).toBeNull();
     expect(screen.queryByTestId("eb-done")).toBeNull();
   });
@@ -401,7 +465,7 @@ describe("show_solution and the leak guard", () => {
 describe("strings", () => {
   const keys = Object.keys(he).filter((k) => k.startsWith("eb."));
   it("every eb.* key is in both tables, unverified in the meta file, and every {term:id} resolves", () => {
-    expect(keys.length).toBe(30);
+    expect(keys.length).toBe(32);
     const metaKeys = (meta as unknown as { keys: Record<string, { he: boolean; en: boolean }> }).keys;
     for (const k of keys) {
       expect(k in en, k).toBe(true);

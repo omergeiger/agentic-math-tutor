@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "geometry-construction",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "mode": {
+      "enum": [
+        "label_legs_and_hypotenuse",
+        "find_missing_side",
+        "find_height",
+        "compare_triangles",
+        "mark_corresponding_parts",
+        "construct_both_with_given_data",
+        "show_solution"
+      ]
+    },
+    "triangles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labels"
+        ],
+        "properties": {
+          "labels": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "type": {
+            "enum": [
+              "scalene",
+              "isosceles",
+              "equilateral",
+              "right"
+            ]
+          },
+          "right_angle_at": {
+            "type": "string",
+            "pattern": "^[A-Z]$"
+          },
+          "sides": {
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+              "^[A-Z]{2}$": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "angles": {
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+              "^[A-Z]$": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 180
+              }
+            }
+          },
+          "unknown": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "draw_height_from": {
+            "type": "string",
+            "pattern": "^[A-Z]$"
+          }
+        }
+      }
+    },
+    "rectangles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labels"
+        ],
+        "properties": {
+          "labels": {
+            "type": "string",
+            "pattern": "^[A-Z]{4}$"
+          },
+          "sides": {
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+              "^[A-Z]{2}$": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "diagonal": {
+            "type": "object",
+            "additionalProperties": false,
+            "patternProperties": {
+              "^[A-Z]{2}$": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 150
+              }
+            }
+          }
+        }
+      }
+    },
+    "correspondence": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Z]$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "label_legs_and_hypotenuse",
+              "find_missing_side",
+              "find_height"
+            ]
+          }
+        }
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "triangles"
+            ]
+          },
+          {
+            "required": [
+              "rectangles"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "compare_triangles",
+              "construct_both_with_given_data",
+              "mark_corresponding_parts"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "triangles"
+        ],
+        "properties": {
+          "triangles": {
+            "type": "array",
+            "minItems": 2
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "mark_corresponding_parts"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "correspondence"
+        ]
+      }
+    }
+  ]
+}

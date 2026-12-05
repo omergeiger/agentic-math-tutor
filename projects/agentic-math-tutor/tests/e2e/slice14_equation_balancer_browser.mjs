@@ -54,7 +54,11 @@ async function open(ctx, lang, sc, bag) {
 }
 
 const feedback = async (page) => (await page.locator('[data-testid="eb-feedback"]').innerText()).replace(/^[✓✗]\s*/, "").trim();
-const lineTexts = (page) => page.locator('[data-testid="eb-lines"] .eb-eq').allInnerTexts().then((a) => a.map((s) => s.replace(/\s+/g, " ").trim()));
+// A line is three KaTeX units (left side, =, right side; D-S14-02 grid), so read the TeX source of each unit, not innerText.
+const lineTexts = (page) =>
+  page.locator('[data-testid="eb-lines"] .eb-eq').evaluateAll((els) =>
+    els.map((e) => [...e.querySelectorAll("annotation")].map((a) => a.textContent).join(" ").replace(/\s+/g, " ").trim()),
+  );
 const posts = (bag) => bag.all.filter((p) => p.url.includes("/answer")).map((p) => JSON.parse(p.body));
 
 async function layout(page) {

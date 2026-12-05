@@ -13,12 +13,14 @@ import type {
   BalancerSubmission,
   EquationBalancerPayload,
 } from "./artifacts/EquationBalancer";
+import { isGeometryPayload } from "./artifacts/GeometryConstruction";
+import type { GeometryPayload, GeometrySubmission } from "./artifacts/GeometryConstruction";
 
 /** An interactive artifact the server rendered; the chat picks the component by `template_id`. */
 export type ArtifactPayload =
-  QuizPayload | NumberLinePayload | FunctionGrapherPayload | EquationBalancerPayload;
+  QuizPayload | NumberLinePayload | FunctionGrapherPayload | EquationBalancerPayload | GeometryPayload;
 export type ArtifactSubmission =
-  QuizSubmission | NumberLineSubmission | GrapherSubmission | BalancerSubmission;
+  QuizSubmission | NumberLineSubmission | GrapherSubmission | BalancerSubmission | GeometrySubmission;
 /** The server's verdict: a quiz answers correct or incorrect; a number line or grapher also partial; `reset` acknowledges a
  * reset and `none` a committed interaction (nothing was evaluated). */
 export type AnswerResult = "correct" | "incorrect" | "partial" | "reset" | "none";
@@ -145,6 +147,8 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
       "point",
       "step",
       "values",
+      "roles",
+      "pairs",
     ] as const)
       if (k in s && (s as unknown as Record<string, unknown>)[k] !== undefined)
         body[k] = (s as unknown as Record<string, unknown>)[k];
@@ -206,7 +210,8 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
           yield isQuizPayload(payload) ||
           isNumberLinePayload(payload) ||
           isFunctionGrapherPayload(payload) ||
-          isEquationBalancerPayload(payload)
+          isEquationBalancerPayload(payload) ||
+          isGeometryPayload(payload)
             ? { marker: "artifact", payload }
             : { marker: "artifact_failed" };
         } else if (e.event === "artifact_failed") yield { marker: "artifact_failed" };

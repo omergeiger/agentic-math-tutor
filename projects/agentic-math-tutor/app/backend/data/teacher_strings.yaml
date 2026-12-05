@@ -13,8 +13,13 @@ templates:
   function-grapher:
     he: "מערכת צירים"
     en: "Coordinate plane"
-  # equation-balancer (slice 14): the name is the glossary term `equation` in Hebrew (a test keeps it in step with glossary.yaml);
-  # the English name follows the spec ("Equation balancer"). Unverified, teacher review pending.
+  # equation-balancer (slice 14): the name is the glossary term `solving-equations` in Hebrew (D-S14-05, a test keeps it in step with
+  # glossary.yaml); the English name follows the spec ("Equation balancer"). Unverified, teacher review pending.
   equation-balancer:
-    he: "משוואה"
+    he: "פתרון משוואות"
     en: "Equation balancer"
+  # geometry-construction (slice 15): the name is the glossary term `geometric-drawing` in Hebrew (a test keeps it in step with
+  # glossary.yaml); English "Geometric drawing" per the spec. Unverified, teacher review pending.
+  geometry-construction:
+    he: "שרטוט גיאומטרי"
+    en: "Geometric drawing"

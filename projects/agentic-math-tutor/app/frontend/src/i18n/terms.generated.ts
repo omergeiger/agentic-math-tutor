@@ -975,5 +975,15 @@ export const TERMS: Record<string, { he: string; en: string; hePlural?: string; 
   "he": "חיסור משוואות",
   "en": "subtracting the equations",
   "verified": false
+ },
+ "solving-equations": {
+  "he": "פתרון משוואות",
+  "en": "solving equations",
+  "verified": false
+ },
+ "geometric-drawing": {
+  "he": "שרטוט גיאומטרי",
+  "en": "geometric drawing",
+  "verified": false
  }
 };

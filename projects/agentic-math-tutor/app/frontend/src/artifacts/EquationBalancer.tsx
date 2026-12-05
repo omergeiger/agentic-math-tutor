@@ -214,7 +214,9 @@ export function EquationBalancer({ payload, lang, onSubmit }: Props) {
   const [failed, setFailed] = useState(false);
   const listRef = useRef<HTMLOListElement>(null);
 
+  // After the step cap (`locked`) the operation form and Reset are off but the answer row stays open (spec section 11).
   const frozen = locked || solved || busy;
+  const answerFrozen = solved || busy;
   const single = SINGLE.includes(op);
   const twoLine = TWO_LINE.includes(op);
   const operandOk = !single || validOperand(op, operand);
@@ -223,7 +225,7 @@ export function EquationBalancer({ payload, lang, onSubmit }: Props) {
   const canApply = !frozen && operandOk && lineOk && ops.includes(op);
   const unknowns = variables.filter((v) => VALUE.test(values[v] ?? ""));
   const badValue = variables.some((v) => (values[v] ?? "") !== "" && !VALUE.test(values[v]!));
-  const canSubmitAnswer = !frozen && unknowns.length > 0 && !badValue;
+  const canSubmitAnswer = !answerFrozen && unknowns.length > 0 && !badValue;
 
   const feedback =
     verdict === "correct"
@@ -252,6 +254,7 @@ export function EquationBalancer({ payload, lang, onSubmit }: Props) {
     setFailed(false);
     try {
       const out = await onSubmit({ artifact_id: payload.artifact_id, kind: "step_completed", step: s });
+      if (out.result === "none") return; // the server ignored the event (event cap): no change, no feedback
       setVerdict(out.result);
       if (out.applied && out.line) {
         const n = stepNo + 1;
@@ -266,7 +269,10 @@ export function EquationBalancer({ payload, lang, onSubmit }: Props) {
         setTilted(true); // a one-sided step: the balance tips and the step is not applied
         setBalancedShown(false);
       }
-      if (out.locked) setLocked(true);
+      if (out.locked) {
+        setLocked(true);
+        setAnswerOpen(true); // the cap ends the working, not the answer
+      }
     } catch {
       setFailed(true); // nothing is lost: the form stays
     } finally {
@@ -286,6 +292,7 @@ export function EquationBalancer({ payload, lang, onSubmit }: Props) {
         kind: "answer_submitted",
         values: sent,
       });
+      if (out.result === "none") return;
       setVerdict(out.result);
       if (out.result === "correct") setSolved(true);
     } catch {
@@ -315,16 +322,30 @@ export function EquationBalancer({ payload, lang, onSubmit }: Props) {
 
   const title = L(variables.length > 1 ? "eb.title.system" : "eb.title.one");
 
-  const lineItem = (ln: BalancerLine, key: string) => (
-    <li key={key} className="eb-line" data-testid={`eb-line-${ln.n}`}>
-      <span className="eb-label">
-        <MathText text={L("eb.lineLabel", { k: iso(`(${ln.n})`) })} dir={dir} />
-      </span>
-      <span className="eb-eq math" dir="ltr">
-        <MathText text={iso(ln.text)} dir="ltr" />
-      </span>
-    </li>
-  );
+  // Each line is a row of a shared grid: label, left side (end-aligned), "=", right side (start-aligned), so the equal signs of
+  // all lines sit in one column. The grid is LTR in both languages (the equation is never mirrored).
+  const lineItem = (ln: BalancerLine, key: string) => {
+    const at = ln.text.indexOf("=");
+    const [lhs, rhs] = [ln.text.slice(0, at).trim(), ln.text.slice(at + 1).trim()];
+    return (
+      <li key={key} className="eb-line" data-testid={`eb-line-${ln.n}`}>
+        <span className="eb-label">
+          <MathText text={L("eb.lineLabel", { k: iso(`(${ln.n})`) })} dir={dir} />
+        </span>
+        <span className="eb-eq math" dir="ltr">
+          <span className="eb-lhs">
+            <MathText text={iso(lhs)} dir="ltr" />
+          </span>
+          <span className="eb-sign">
+            <MathText text={iso("=")} dir="ltr" />
+          </span>
+          <span className="eb-rhs">
+            <MathText text={iso(rhs)} dir="ltr" />
+          </span>
+        </span>
+      </li>
+    );
+  };
 
   if (solving) {
     const steps = payload.solution?.steps ?? [];
@@ -455,7 +476,7 @@ export function EquationBalancer({ payload, lang, onSubmit }: Props) {
           </fieldset>
         )}
         <div className="eb-group">
-          <label htmlFor={`${uid}-eq`}>{L("eb.group.line")}</label>
+          <label htmlFor={`${uid}-eq`}>{L(twoLine ? "eb.group.lineFirst" : "eb.group.line")}</label>
           <select
             id={`${uid}-eq`}
             value={eq}
@@ -471,7 +492,7 @@ export function EquationBalancer({ payload, lang, onSubmit }: Props) {
           </select>
           {twoLine && (
             <select
-              aria-label={L("eb.group.line")}
+              aria-label={L("eb.group.lineSecond")}
               value={eq2}
               disabled={frozen}
               onChange={(e) => setEq2(Number(e.target.value))}
@@ -495,7 +516,7 @@ export function EquationBalancer({ payload, lang, onSubmit }: Props) {
           <button
             type="button"
             aria-expanded={answerOpen}
-            disabled={frozen}
+            disabled={answerFrozen}
             onClick={() => (answerOpen && canSubmitAnswer ? void submitAnswer() : setAnswerOpen(true))}
             data-testid="eb-done"
           >
@@ -523,7 +544,7 @@ export function EquationBalancer({ payload, lang, onSubmit }: Props) {
                 autoComplete="off"
                 maxLength={10}
                 value={values[v] ?? ""}
-                disabled={frozen}
+                disabled={answerFrozen}
                 aria-invalid={(values[v] ?? "") !== "" && !VALUE.test(values[v]!)}
                 onChange={(e) => setValues((x) => ({ ...x, [v]: e.target.value.trim().replace("−", "-") }))}
                 data-testid={`eb-value-${v}`}

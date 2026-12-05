@@ -124,6 +124,8 @@ def _ok(value: Any, sch: dict[str, Any]) -> bool:
             and not isinstance(value, bool)
             and math.isfinite(value)
             and sch.get("minimum", value) <= value <= sch.get("maximum", value)
+            and value > sch.get("exclusiveMinimum", -math.inf)
+            and value < sch.get("exclusiveMaximum", math.inf)
         )
     if t == "boolean":
         return isinstance(value, bool)
@@ -143,11 +145,17 @@ def _ok(value: Any, sch: dict[str, Any]) -> bool:
         if not isinstance(value, dict):
             return False
         props: dict[str, Any] = sch.get("properties", {})
-        if sch.get("additionalProperties") is False and set(value) - set(props):
+        patterns: dict[str, Any] = sch.get("patternProperties", {})
+        extra = [k for k in value if k not in props]
+        if sch.get("additionalProperties") is False and any(
+            not any(re.search(p, k) for p in patterns) for k in extra
+        ):
             return False
         if any(r not in value for r in sch.get("required", [])):
             return False
-        return all(_ok(v, props[k]) for k, v in value.items() if k in props)
+        return all(_ok(v, props[k]) for k, v in value.items() if k in props) and all(
+            _ok(value[k], sub) for p, sub in patterns.items() for k in extra if re.search(p, k)
+        )
     return True
 
 

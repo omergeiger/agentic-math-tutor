@@ -248,9 +248,30 @@ def test_step_cap_locks_the_template() -> None:
     assert art.locked and len(art.steps) == 2
     for call in (
         lambda: art.step(ALLOW, step=step("add", "0", "both", 1)),
-        lambda: art.submit(ALLOW, values={"x": "7"}),
         lambda: art.reset(ALLOW),
         lambda: art.interaction(ALLOW),
+    ):
+        with pytest.raises(ArtifactError):
+            call()
+
+
+def test_answer_row_stays_open_after_the_cap_and_a_correct_answer_then_locks_everything() -> None:
+    """D-S14-04 ruling: the cap limits the working, not the right to answer."""
+    art = eb.build(
+        item_with({"method": "one_variable", "equations": ["x + 5 = 12"], "max_steps": 2}), "en", 2
+    )
+    for _ in range(2):
+        art.step(ALLOW, step=step("add", "0", "both", 1))
+    assert art.locked and not art.solved
+    result, _ = art.submit(ALLOW, values={"x": "1"})
+    assert result == "incorrect" and art.locked and not art.solved  # a wrong answer does not unlock the cap
+    with pytest.raises(ArtifactError):
+        art.step(ALLOW, step=step("add", "0", "both", 1))
+    result, _ = art.submit(ALLOW, values={"x": "7"})
+    assert result == "correct" and art.solved
+    for call in (
+        lambda: art.submit(ALLOW, values={"x": "7"}),
+        lambda: art.reset(ALLOW),
     ):
         with pytest.raises(ArtifactError):
             call()
@@ -667,12 +688,12 @@ def test_teacher_rows_answers_and_resets_only_with_the_template_name() -> None:
         blob = json.dumps(body["teacher_rows"])
         assert "8x" not in blob and "7/2" not in blob
         he = c.get(f"/api/sessions/{sid}/events", params={"lang": "he"}).json()
-        assert {r["template"] for r in he["teacher_rows"]} == {CUR.term("equation", "he")}
+        assert {r["template"] for r in he["teacher_rows"]} == {CUR.term("solving-equations", "he")}
 
 
 def test_teacher_name_follows_the_glossary_term() -> None:
     names = yaml.safe_load((BASE.data_dir / "teacher_strings.yaml").read_text(encoding="utf-8"))["templates"]
-    assert names["equation-balancer"]["he"] == CUR.term("equation", "he")
+    assert names["equation-balancer"]["he"] == CUR.term("solving-equations", "he")
     assert names["equation-balancer"]["en"] == "Equation balancer"
 
 

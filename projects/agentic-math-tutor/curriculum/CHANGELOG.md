@@ -20,6 +20,11 @@ Cycle 38 (slice 14, equation-balancer review; v0.9 is still a draft, so these ar
 - Skill map: `equation-balancer` removed from `artifact_templates` of `alg-8-zero-product` (now `[quick-quiz]`), `alg-9-quadratic-equation` (now `[function-grapher]`) and `alg-8-fractional-equations` (now `[quick-quiz]`): the template is linear only (grade 8 scope), these skills need quadratic or variable-denominator equations. The inequality removal of v0.5 stands. Demo subset: unchanged (`equation-balancer` serves `alg-8-system-linear-eq` only).
 - Docs: `docs/artifacts/equation-balancer.md` slice 14 section (confirmed attach list, step operations, progress measure, strings, ladder behavior, checklist); `docs/artifacts/function-grapher.md` start-marker rule changed (D-S13-03: the marker never starts on an axis; `prob-lf-03` starts at `(1, 15)`).
 
+Cycle 40 (slice 14 gate rulings D-S14-04 and D-S14-05; geometry-construction first build scope; v0.9 is still a draft, so these are in-place additions, nothing released):
+- Glossary: 2 terms added for teacher-view names (`solving-equations` "פתרון משוואות" for equation-balancer, `geometric-drawing` "שרטוט גיאומטרי" for geometry-construction), both `verified: false`, `source: unverified`. 187 terms, 0 verified.
+- Docs: `docs/artifacts/equation-balancer.md` (rulings section; answer row stays open after the step cap, new `eb.cap` wording, teacher name changed); `docs/artifacts/geometry-construction.md` ("First build scope" section).
+- No ladder-config key, skill map or problem change. Open: `prob-tc-s1` uses `mode: label_included_angle`, which is not in the geometry schema (see the geometry spec).
+
 ## v0.8 - 2026-12-05 (draft)
 
 Cycle 29 (ADR-0007 Amendment 3, request item 2; D-S10-04, D-S10-06). Created `v0.8/` by copying v0.7 (all files, version fields set to "0.8"); v0.7 is untouched and still the served version (the app is pinned to 0.7 in `config.py`). Nothing is released.

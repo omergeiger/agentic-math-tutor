@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, model_validator
 
-from amt.artifacts import equation_balancer, function_grapher, number_line, quick_quiz
+from amt.artifacts import equation_balancer, function_grapher, geometry_construction, number_line, quick_quiz
 from amt.artifacts.registry import ArtifactError
 from amt.curriculum.loader import Curriculum, CurriculumError
 from amt.llm.base import LLMProvider
@@ -206,6 +206,8 @@ class StepIn(BaseModel):
 
 Value = Annotated[str, Field(max_length=10, pattern=r"^-?\d{1,4}(/\d{1,4})?$")]
 Letter = Annotated[str, Field(pattern=r"^[a-z]$")]
+Vertex = Annotated[str, Field(pattern=r"^[A-Z]$")]
+SideKey = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
 
 
 class QuizAnswer(BaseModel):
@@ -226,6 +228,12 @@ class QuizAnswer(BaseModel):
     values: dict[Letter, Value] | None = Field(
         default=None, max_length=2
     )  # equation balancer final answer row
+    roles: dict[SideKey, Literal["leg", "hypotenuse"]] | None = Field(
+        default=None, max_length=3
+    )  # geometry labelling: the role of each side
+    pairs: list[tuple[Vertex, Vertex]] | None = Field(
+        default=None, max_length=3
+    )  # geometry pairing: vertex of the first triangle, vertex of the second
 
 
 def _ends_pause(session: Session, agent: TutorAgent) -> None:
@@ -248,10 +256,15 @@ def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Reque
     agent = _agent(request)
     allow = _curriculum(request).event_allow_list
     try:
-        if not isinstance(art, equation_balancer.EquationBalancerArtifact) and (
-            body.step is not None or body.values is not None or body.kind == "step_completed"
+        is_geometry = isinstance(art, geometry_construction.GeometryConstructionArtifact)
+        if (
+            not isinstance(art, equation_balancer.EquationBalancerArtifact)
+            and not is_geometry
+            and (body.step is not None or body.values is not None or body.kind == "step_completed")
         ):
             raise ArtifactError("params_invalid")  # steps and value rows belong to the equation balancer only
+        if not is_geometry and (body.roles is not None or body.pairs is not None):
+            raise ArtifactError("params_invalid")  # roles and pairs belong to the geometry figure only
         if isinstance(art, function_grapher.FunctionGrapherArtifact):
             if art.over_cap:  # event 61 onward: ignored, no error, no event
                 return JSONResponse({"result": "none"}, headers={"Cache-Control": "no-store"})
@@ -271,6 +284,8 @@ def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Reque
             result, event = art.submit(allow, handles=body.handles, point=body.point)
         elif isinstance(art, equation_balancer.EquationBalancerArtifact):
             return _balancer_answer(session, art, body, agent, allow)
+        elif isinstance(art, geometry_construction.GeometryConstructionArtifact):
+            return _geometry_answer(session, art, body, agent, allow)
         elif body.kind in ("interaction", "step_completed"):
             raise ArtifactError("params_invalid")
         elif isinstance(art, number_line.NumberLineArtifact):
@@ -382,6 +397,66 @@ def _balancer_answer(
     return JSONResponse({"result": result}, headers=headers)
 
 
+def _geometry_answer(
+    session: Session,
+    art: geometry_construction.GeometryConstructionArtifact,
+    body: QuizAnswer,
+    agent: TutorAgent,
+    allow: dict[str, frozenset[str]],
+) -> Response:
+    """The geometry-construction branch of the answer endpoint. Ladder (spec section 5): `interaction`, `reset` and every
+    committed answer end the pause; a `correct` answer counts as a correct step, `incorrect` (pairing, 0 right) feeds
+    wrong_streak, `partial` does not. A malformed answer is 422 with no event."""
+    headers = {"Cache-Control": "no-store"}
+    if art.over_cap:  # event 61 onward: ignored, no error, no event
+        return JSONResponse({"result": "none"}, headers=headers)
+    others = (
+        body.option_id,
+        body.answer,
+        body.boundary,
+        body.closed,
+        body.direction,
+        body.handles,
+        body.point,
+    )
+    try:
+        if (
+            any(v is not None for v in others)
+            or body.step is not None
+            or body.values is not None
+            or body.kind == "step_completed"
+        ):
+            raise ArtifactError("params_invalid")
+        if body.kind in ("interaction", "reset"):
+            if body.roles is not None or body.pairs is not None:
+                raise ArtifactError("params_invalid")
+            record(
+                session.tutor.events,
+                art.interaction(allow) if body.kind == "interaction" else art.reset(allow),
+            )
+            _ends_pause(session, agent)
+            return JSONResponse(
+                {"result": "none" if body.kind == "interaction" else "reset"}, headers=headers
+            )
+        if (body.roles is None) == (body.pairs is None):
+            raise ArtifactError("params_invalid")  # exactly one of the two answer shapes
+        if body.roles is not None:
+            result, events = art.submit_roles(allow, roles=body.roles)
+        else:
+            result, events = art.submit_pairs(allow, pairs=body.pairs or [])
+    except ArtifactError:
+        raise HTTPException(status_code=422, detail="params_invalid") from None
+    for event in events:
+        record(session.tutor.events, event)
+    if session.persona_id is None:
+        if result in ("correct", "incorrect"):
+            agent.engine(session.tutor.track).on_artifact_answer(session.tutor, result == "correct")
+        else:
+            _ends_pause(session, agent)
+    log_event("artifact_answer", result=result)
+    return JSONResponse({"result": result}, headers=headers)
+
+
 def _artifact_part(
     session: Session, cur: Curriculum, persona_id: str, lang: str, spec: dict[str, Any]
 ) -> bytes | None:
@@ -405,16 +480,22 @@ def _artifact_part(
         number_line.TEMPLATE_ID,
         function_grapher.TEMPLATE_ID,
         equation_balancer.TEMPLATE_ID,
+        geometry_construction.TEMPLATE_ID,
     ):
         return None
     state = session.tutor
     in_worked_example = state.mode == WORKED_EXAMPLE  # server-side session state only, never a request field
     try:
         item = cur.item(str(spec.get("from_problem", "")), persona_id)
+        if template == geometry_construction.TEMPLATE_ID and not geometry_construction.eligible(
+            item, spec.get("mode")
+        ):
+            return None  # a mode that is not built (a known scope cut): text only, never an artifact_failed event
         builders: dict[str, Callable[..., Any]] = {
             number_line.TEMPLATE_ID: number_line.build,
             function_grapher.TEMPLATE_ID: function_grapher.build,
             equation_balancer.TEMPLATE_ID: equation_balancer.build,
+            geometry_construction.TEMPLATE_ID: geometry_construction.build,
         }
         build: Callable[..., Any] = builders.get(str(template), quick_quiz.build)
         extra: dict[str, Any] = {}

@@ -16,6 +16,7 @@ from amt.tutor.state import TutorState
 if TYPE_CHECKING:
     from amt.artifacts.equation_balancer import EquationBalancerArtifact
     from amt.artifacts.function_grapher import FunctionGrapherArtifact
+    from amt.artifacts.geometry_construction import GeometryConstructionArtifact
     from amt.artifacts.number_line import NumberLineArtifact
     from amt.artifacts.quick_quiz import QuizArtifact
 
@@ -36,13 +37,23 @@ class Session:
     persona_id: str | None = None  # synthetic demo persona (a script id such as P05), never a real student
     tutor: TutorState = field(default_factory=TutorState)  # ladder position and coded events, no text
     artifacts: dict[
-        str, QuizArtifact | NumberLineArtifact | FunctionGrapherArtifact | EquationBalancerArtifact
+        str,
+        QuizArtifact
+        | NumberLineArtifact
+        | FunctionGrapherArtifact
+        | EquationBalancerArtifact
+        | GeometryConstructionArtifact,
     ] = field(
         default_factory=dict
     )  # shown artifacts by id: server-side answer key, in memory, gone with the session
 
     def add_artifact(
-        self, art: QuizArtifact | NumberLineArtifact | FunctionGrapherArtifact | EquationBalancerArtifact
+        self,
+        art: QuizArtifact
+        | NumberLineArtifact
+        | FunctionGrapherArtifact
+        | EquationBalancerArtifact
+        | GeometryConstructionArtifact,
     ) -> None:
         self.artifacts[art.artifact_id] = art
         while len(self.artifacts) > MAX_ARTIFACTS_PER_SESSION:

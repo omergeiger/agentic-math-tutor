@@ -1191,6 +1191,16 @@
       "en": false,
       "ref": "equation-balancer slice 14 spec section 7; UI label from the spec string table; unverified, teacher review pending"
     },
+    "eb.group.lineFirst": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer cycle 40: accessible name of the first and second line selector of a two-line operation (D-S14-03b); not in the spec table, added by the developer; unverified, teacher review pending"
+    },
+    "eb.group.lineSecond": {
+      "he": false,
+      "en": false,
+      "ref": "equation-balancer cycle 40: accessible name of the first and second line selector of a two-line operation (D-S14-03b); not in the spec table, added by the developer; unverified, teacher review pending"
+    },
     "eb.target.both": {
       "he": false,
       "en": false,
@@ -1299,12 +1309,117 @@
     "eb.cap": {
       "he": false,
       "en": false,
-      "ref": "equation-balancer slice 14 spec section 7; step cap reached; the student continues in the chat; unverified, teacher review pending"
+      "ref": "equation-balancer cycle 40 ruling D-S14-04 (spec section 11); step cap reached, the answer row stays open; unverified, teacher review pending"
     },
     "eb.failedToRender": {
       "he": false,
       "en": false,
       "ref": "equation-balancer slice 14 spec section 7; fallback text when the build is refused; unverified, teacher review pending"
+    },
+    "gc.title.roles": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.title.pairs": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.role.leg": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.role.hypotenuse": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.role.unset": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.part.side": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.part.sideLength": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.part.sideUnknown": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.part.vertex": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.pair.tag": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.pair.remove": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.check": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.reset": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.announce.role": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.announce.pair": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.feedbackCorrect": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.feedbackPartial": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.feedbackIncorrect": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.solution.hyp": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.solution.pair": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.failedToRender": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
     }
   }
 }

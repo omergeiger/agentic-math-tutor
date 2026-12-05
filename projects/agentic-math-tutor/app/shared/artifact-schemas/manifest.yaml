@@ -33,3 +33,16 @@ equation-balancer:
     - {id: apply_steps,   student_acts: true,  reveals_method: true,  reveals_solution: false, min_rung: 2}
     - {id: show_solution, student_acts: false, reveals_method: true,  reveals_solution: true,  min_rung: 4}
   events: [interaction, answer_submitted, step_completed, reset]
+geometry-construction:
+  # First build (cycle 40): label_legs_and_hypotenuse, mark_corresponding_parts and show_solution are built; the other modes
+  # validate against the schema but are not rendered yet (the planner treats them as "no artifact", spec "First build scope").
+  schema_version: "0.1"
+  modes:
+    - {id: label_legs_and_hypotenuse,      student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: find_missing_side,              student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: find_height,                    student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: compare_triangles,              student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: mark_corresponding_parts,       student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: construct_both_with_given_data, student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: show_solution,                  student_acts: false, reveals_method: true,  reveals_solution: true,  min_rung: 4}
+  events: [interaction, answer_submitted, step_completed, reset]

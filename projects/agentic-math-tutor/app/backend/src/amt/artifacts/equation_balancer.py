@@ -412,11 +412,13 @@ def _isolate(p: Problem, lines: list[Line], steps: list[Step], k: int) -> int:
     vs = p.vs
     for _ in range(6):
         ln = lines[k - 1]
-        if _isolated(ln):
-            return k
         collected = f"{_fmt_side(ln.lhs, vs)} = {_fmt_side(ln.rhs, vs)}"
         if ln.text.replace(" ", "") != collected.replace(" ", ""):
-            step: Step | None = Step("simplify", None, None, k, None)
+            step: Step | None = Step(
+                "simplify", None, None, k, None
+            )  # also for `y = 2(3) - 1`: state `y = 5`
+        elif _isolated(ln):
+            return k
         else:
             step = _next_isolating_step(ln, k, vs)
         if step is None:
@@ -553,7 +555,8 @@ class EquationBalancerArtifact:
     swapped_mc: list[tuple[tuple[Fraction, ...], str]] = field(default_factory=list, repr=False)
     one_sided_mc: str | None = field(default=None, repr=False)
     attempts: int = 0
-    locked: bool = False
+    locked: bool = False  # no more steps and no Reset: the step cap was reached or the answer was correct
+    solved: bool = False  # a correct answer: everything is refused (D-S13-01)
     events: int = 0
 
     def render(self) -> dict[str, Any]:
@@ -593,8 +596,9 @@ class EquationBalancerArtifact:
         }
         return make_event(allow, "artifact_event", fields)
 
-    def _acts(self) -> None:
-        if self.mode != "apply_steps" or self.locked:
+    def _acts(self, *, answering: bool = False) -> None:
+        """After the step cap only the answer row stays open (spec section 11, D-S14-04); a correct answer locks everything."""
+        if self.mode != "apply_steps" or self.solved or (self.locked and not answering):
             raise ArtifactError("params_invalid")
 
     def interaction(self, allow: Mapping[str, frozenset[str]]) -> Event:
@@ -602,7 +606,8 @@ class EquationBalancerArtifact:
         return self._event("interaction", "none", None, allow)
 
     def reset(self, allow: Mapping[str, frozenset[str]]) -> Event:
-        """Restores the original equations and clears the step list. A solved or capped artifact cannot be reset."""
+        """Restores the original equations and clears the step list. A solved or capped artifact cannot be reset (a reset
+        would grant a fresh cap)."""
         self._acts()
         self.steps.clear()
         return self._event("reset", "none", None, allow)
@@ -632,8 +637,9 @@ class EquationBalancerArtifact:
         )
 
     def submit(self, allow: Mapping[str, frozenset[str]], *, values: Mapping[str, str]) -> tuple[str, Event]:
-        """The final answer row, checked against the server-held solution of the given equations (never the bank string)."""
-        self._acts()
+        """The final answer row, checked against the server-held solution of the given equations (never the bank string).
+        Still accepted after the step cap."""
+        self._acts(answering=True)
         p = self.problem
         if not values or not set(values) <= set(p.variables):
             raise StepInvalid("values")
@@ -648,7 +654,8 @@ class EquationBalancerArtifact:
             if len(sent) == 2 and sent == (true[1], true[0]) and true[0] != true[1]:
                 mc_id = next((mc for pair, mc in self.swapped_mc if pair == sent), None)
         self.attempts += 1
-        self.locked = result == "correct"
+        if result == "correct":
+            self.solved = self.locked = True
         return result, self._event("answer_submitted", result, mc_id, allow)
 
 

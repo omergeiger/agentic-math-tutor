@@ -28,7 +28,7 @@ def _cur() -> Curriculum:
 
 def test_glossary_of_the_served_version_terms_all_unverified() -> None:
     doc = yaml.safe_load((ROOT / "curriculum" / f"v{PINNED_CURRICULUM_VERSION}" / "glossary.yaml").read_text(encoding="utf-8"))
-    assert len(doc["terms"]) == 185  # v0.9 appended open-circle, closed-circle, ray (slice 12), time, distance (slice 13), both-sides, adding-equations, subtracting-equations (slice 14), all unverified
+    assert len(doc["terms"]) == 187  # v0.9 appended open-circle, closed-circle, ray (slice 12), time, distance (slice 13), both-sides, adding-equations, subtracting-equations (slice 14), solving-equations, geometric-drawing (cycle 40), all unverified
     assert sum(1 for t in doc["terms"] if t["verified"]) == 0  # agents never flip verified
 
 

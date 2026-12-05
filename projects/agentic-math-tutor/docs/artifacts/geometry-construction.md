@@ -3,7 +3,7 @@
 Purpose: A labelled figure (triangles, a rectangle) where the student labels parts, measures, compares and constructs from given data, to see why a rule (Pythagoras, congruence) applies. Construct and measure only: no proofs, no trigonometry.
 Skills: `geo-8-pythagoras`, `geo-8-triangle-congruence`, `geo-8-isosceles-special-segments`, `geo-8-triangle-similarity`, `geo-7-triangle-angle-sum`, `geo-7-triangle-types`, `geo-7-angles-basic`, `geo-7-parallel-lines-angles`, `geo-7-angle-bisector`, `geo-7-perimeter-area-polygons`, `geo-7-quadrilaterals`, `geo-7-circle-basics`. Outside v0.1 scope although the skill map lists the template: `geo-8-cylinder` (3D) and `geo-9-trigonometry-intro` (AC-06.6); `geo-9-circle-angles` (circles are not drawn in v0.1). Demo subset: `geo-8-pythagoras`, `geo-8-triangle-congruence` (10 problem items in v0.3).
 Grades / tracks: grades 7 and 8; `basic` track uses the labelling and given-measure modes, `advanced` adds construction.
-Selection hint: use when the skill depends on seeing a relation in a figure: which side is the hypotenuse, which parts correspond, whether given data fix one triangle or two. Persona P03 (Pythagoras, wrong hypotenuse) is the key demo. Do not use for proofs or for any skill in the AC-06.6 exclusion list. Planner data: the problem's `artifact.params`. Tier 2 (largest to build; the fallback is text-only for a skill, AC-11.8).
+Selection hint: use when the skill depends on seeing a relation in a figure: which side is the hypotenuse, which parts correspond, whether given data fix one triangle or two. Persona P03 (Pythagoras, wrong hypotenuse) is the key demo. Do not use for proofs or for any skill in the AC-06.6 exclusion list. Planner data: the problem's `artifact.params`. Tier 2 (largest to build; the fallback is text-only for a skill, AC-11.8). The first build implements only the modes of the last section, "First build scope"; the rest of this file is the full design (Next).
 
 ## Input schema
 
@@ -99,3 +99,99 @@ Shared S7, plus:
 6. Not mirrored: with the page in `dir="rtl"` the x-order of vertices in the DOM and the transform of the canvas are identical to `en`; vertex labels render as Latin letters; the SVG contains no Hebrew `<text>`.
 7. Keyboard: the whole `label_legs_and_hypotenuse` flow and a `mark_corresponding_parts` pairing complete with the keyboard only.
 8. Fit: the largest v0.3 figure (the 17-diagonal rectangle) fits 800 x 300 px at 1280x720 without clipping and keeps labels legible at 360 px.
+
+## First build scope (cycle 40; learning-designer; demo skills `geo-8-pythagoras` and `geo-8-triangle-congruence`)
+
+Applies `artifact-template-spec`, `hebrew-math-rtl`, `escalation-ladder`, `minors-privacy`. Where this section and the full design above disagree, this section wins for the first build. Curriculum v0.9 (draft). Verdict: the spec is implementable for the two demo skills with the cuts below; no schema change is needed (the schema keeps all 7 modes, the first build implements 3).
+
+### 1. What is built
+
+| Mode | Built | Items served (v0.9 bank) |
+| --- | --- | --- |
+| `label_legs_and_hypotenuse` | yes | `prob-py-01`, `prob-py-02`, `prob-py-c1` (also the stepping stone use in "Tutor feedback hooks") |
+| `mark_corresponding_parts` | yes | `prob-tc-03` |
+| `show_solution` | yes (for the two modes above only) | rung 4 and worked-example mode |
+| `find_missing_side`, `find_height`, `compare_triangles`, `construct_both_with_given_data` | no (Next) | `prob-py-03`, `-04`, `prob-tc-01`, `-02`, `-04`, `-c1` fall back to text (AC-11.8, AC-20.4) |
+
+- 4 of the 11 geometry items attach a working figure (3 of 5 Pythagoras items, 1 of 6 congruence items; the check and stepping-stone items `prob-py-c2` to `-c4`, `-s1` are `quick-quiz`). This is enough for the P03 demo (wrong hypotenuse) and one congruence interaction.
+- Eligibility rule for the planner: an item's artifact is offered only when its `params.mode` is in the implemented set (manifest). Any other mode is treated as "no artifact" (text only); it must NOT produce an `artifact_failed` event or a reason code, because it is a known scope cut, not a failure.
+- Defect to fix in the bank (learning-designer, next version, or developer if the schema is widened): `prob-tc-s1` uses `mode: label_included_angle`, which is in no schema enum. Until fixed it is treated as an unimplemented mode (text only). Recommended: remove its `artifact` field.
+
+### 2. Exact student interactions
+
+`label_legs_and_hypotenuse` (the only step is the roles; the length is asked in the chat):
+1. The figure shows the right triangle with vertex letters, the right-angle mark, the given side lengths and "?" on the unknown side. Rotation is one of 0, 90, 180, 270 degrees, chosen server-side from the item id (never by language, so `he` and `en` draw identical coordinates; never mirrored).
+2. The student selects a side (tap, or Tab to it and Enter), then presses one of two buttons: "leg" or "hypotenuse". The side shows a text tag and a shape. Marking a second side "hypotenuse" moves the mark (exactly one hypotenuse at any time). Changing a mark is allowed. Each mark emits `interaction` (no result; resets `long_pause` only).
+3. "Check" is enabled only when all 3 sides are marked. It emits `answer_submitted {answer: {roles: {AB, AC, BC}}}`.
+4. Result: all 3 right is `correct` (and also `step_completed {step_index: 0, result: correct}`; the artifact then locks and Reset is refused, as D-S13-01); any other labelling is `partial`, with `mc_id` only when the item lists one for the skill (`prob-py-02` lists `MC-pythagoras-leg-hypotenuse-swapped`; `prob-py-01` and `-c1` list none, so `mc_id` is null). The labelling mode never produces `incorrect` (decision, open item 4), so it never feeds `wrong_streak`; the length typed in the chat does. Feedback is one of the three feedback strings only, never the right role.
+5. "Reset" before a correct check clears the marks and emits `reset`.
+
+`mark_corresponding_parts` (vertices only in the first build; sides follow from the vertex pairs and are asked in the chat):
+1. Two triangles: ABC with its given sides, and DEF drawn as a congruent copy of ABC rotated 90 degrees, with D, E, F placed as the images of A, B, C. Layout rule: no vertex of DEF lies, relative to its triangle, in the same position as its partner of ABC (so pairing by position is always a wrong pairing; test it).
+2. The student selects a vertex of ABC, then a vertex of DEF; that makes a pair, shown as a numbered tag with a shape on both vertices ("Pair 1"). A vertex belongs to at most one pair; a pair can be removed ("Remove"). Creating or removing a pair emits `interaction`.
+3. "Check" is enabled when 3 pairs exist. It emits `answer_submitted {answer: {pairs: [[A,D],[B,E],[C,F]]}}`.
+4. Result by number of correct pairs: 3 `correct` (locks, Reset refused); 1 or 2 `partial`; 0 `incorrect` (counts toward `wrong_streak`). `mc_id` `MC-vertex-correspondence-mismatch` on `partial` or `incorrect` when the item lists it (`prob-tc-03` does). `step_completed` is not emitted in this mode.
+5. "Reset" before a correct check clears the pairs and emits `reset`.
+
+`show_solution` (rung 4 or worked-example mode only; `student_acts` false): the same figure with the answer drawn and no controls. Labelling: the hypotenuse stroked and tagged, the two legs tagged, no length stated. Correspondence: the three pairs linked and numbered. The length of the unknown side stays in the chat worked solution.
+
+Common to both: keyboard order is vertices A, B, C then D, E, F (pairing mode), then sides AB, BC, AC (labelling mode); Enter selects; Escape cancels a half-made pair. Stored events carry `template_id`, `kind`, `result`, `attempt_n` (counts `answer_submitted`), `step_index`, `mc_id` only; marks, pairs and lengths are transient.
+
+### 3. Server-only fields (never in the client payload, DOM, SSE or logs)
+
+- Labelling: the role of every side (hypotenuse = the side opposite `right_angle_at`, derived), and the value of `unknown` (`prob-py-01` 5, `-02` 12, `-c1` 10), also not stored.
+- Pairing: `correspondence` (the answer key).
+- The client receives: labels, `right_angle_at`, the given sides, the NAME of the unknown side (drawn "?"), the layout coordinates and the mode. Drawn lengths of the unknown side are in the coordinates (accepted residual limit, README S "geometry in the DOM"); no numeric value of it as text.
+- Leak guard: compare the server-only values, not the bank's canonical answer strings. `prob-tc-03` canonical answers `5` and `6` are also the given sides `BC` and `AC`, so a canonical-string scan of the payload would be a false positive there; guard the `correspondence` key, the role map and the text of the unknown's value instead.
+- Validation (first-build subset of the constraints above): vertex letters unique across figures; `right_angle_at` in the labels; all three sides given or two given and one `unknown`, consistent with Pythagoras; `correspondence` a bijection between the two label sets; invalid data gives `params_invalid`.
+
+### 4. Strings (all `verified: false`; design defaults for teacher and native-speaker review; math terms only via the glossary; `{k}` an LTR isolate side or vertex label, `{i}` a digit, `{role}` the `gc.role.*` label)
+
+| Key | Hebrew | English | Glossary terms |
+| --- | --- | --- | --- |
+| `gc.title.roles` | סמנו לכל צלע אם היא `{term:leg}` או `{term:hypotenuse}`. | Mark each side as a `{term:leg}` or the `{term:hypotenuse}`. | `leg`, `hypotenuse` |
+| `gc.title.pairs` | התאימו כל `{term:vertex}` של ה`{term:triangle}` הראשון ל`{term:vertex}` של ה`{term:triangle}` השני. | Match each `{term:vertex}` of the first `{term:triangle}` to a `{term:vertex}` of the second. | `vertex`, `triangle` |
+| `gc.role.leg` | `{term:leg}` | `{term:leg}` | `leg` |
+| `gc.role.hypotenuse` | `{term:hypotenuse}` | `{term:hypotenuse}` | `hypotenuse` |
+| `gc.role.unset` | לא סומן | Not marked | none |
+| `gc.part.side` | `{term:side-of-polygon}` {k} | `{term:side-of-polygon}` {k} | `side-of-polygon` |
+| `gc.part.sideLength` | `{term:side-of-polygon}` {k}, אורך {n} | `{term:side-of-polygon}` {k}, length {n} | `side-of-polygon` |
+| `gc.part.sideUnknown` | `{term:side-of-polygon}` {k}, האורך לא נתון | `{term:side-of-polygon}` {k}, length not given | `side-of-polygon` |
+| `gc.part.vertex` | `{term:vertex}` {k} | `{term:vertex}` {k} | `vertex` |
+| `gc.pair.tag` | זוג {i} | Pair {i} | none |
+| `gc.pair.remove` | הסרה | Remove | none |
+| `gc.check` | בדיקה | Check | none |
+| `gc.reset` | איפוס | Reset | none |
+| `gc.announce.role` | {k}: {role} | {k}: {role} | none |
+| `gc.announce.pair` | זוג {i}: {a} עם {b} | Pair {i}: {a} with {b} | none |
+| `gc.feedbackCorrect` | נכון | Correct | none (same as `eb.*`) |
+| `gc.feedbackPartial` | יש כאן חלק נכון. נסו שוב. | Part of this is right. Try again. | none |
+| `gc.feedbackIncorrect` | עדיין לא. נסו שוב. | Not yet. Try again. | none |
+| `gc.solution.hyp` | ה`{term:hypotenuse}` היא {k}, מול הזווית הישרה. | The `{term:hypotenuse}` is {k}, opposite the right angle. | `hypotenuse` |
+| `gc.solution.pair` | {a} מתאים ל-{b} | {a} matches {b} | none |
+| `gc.failedToRender` | לא הצלחתי להציג את השרטוט. נמשיך בכתב. | I could not show the drawing. Let's continue in text. | none |
+| teacher name (`teacher_strings.yaml`, key `geometry-construction`) | `{term:geometric-drawing}` (שרטוט גיאומטרי) | Geometric drawing | `geometric-drawing` (new, `verified: false`) |
+
+Rules: no string states a role, a length, a pair or the next move before the student's own choice (the `gc.solution.*` strings are used at rung 4 only); Hebrew terms come only through `{term:id}` (singular forms; the `ה` and `ל` prefixes are attached to the resolved term by the string, as in `eb.*`); vertex and side letters are Latin and the SVG has no Hebrew `<text>`; the `gc.*` strings use only glossary terms already in v0.9 except `geometric-drawing`. Terms used: `leg`, `hypotenuse`, `vertex`, `triangle`, `side-of-polygon` (all exist, all unverified) and the new `geometric-drawing`.
+
+### 5. Ladder behavior (first build; no new signal, no config key)
+
+| Event | Ladder effect |
+| --- | --- |
+| `interaction`, any committed `answer_submitted`, `reset` | resets `long_pause` |
+| `answer_submitted` `incorrect` (pairing, 0 right) | `wrong_streak` +1; `correct` resets it |
+| `answer_submitted` `partial` | no change (doc 6b/6c rule 1) |
+| `step_completed` (labelling correct) | a guided step attempted, as for any template |
+
+Rung use: `label_legs_and_hypotenuse` is a rung 2 aid (the tutor asks "which side is opposite the right angle?" and offers the figure) and may be the stepping stone (`prob-py-01`) and the check item `prob-py-c1`; `mark_corresponding_parts` is a rung 2 aid for `prob-tc-03`. Both have `reveals_method: false`, `min_rung: 1` (README S1a), so they may also be inserted at rung 1 when the planner wants a figure; `show_solution` only at rung 4 or in worked-example mode (`mode_not_allowed_at_rung` otherwise).
+
+### 6. Tests for the first build (QA owns the files; from the "Tests" list above)
+
+1 restricted to the 4 served items plus the rejections (right triangle 3-4-6, labels `ABC` and `ABD`, a Hebrew label, two `unknown`, `correspondence` not a bijection); 2 and 3 as written (add: a correct labelling locks and Reset is refused; 1 right pair gives `partial`, 0 right `incorrect`); 6 (not mirrored); 7 (keyboard for both flows); 8 for the largest first-build figure (`prob-tc-03`, two triangles at 360 px width); new: pairing layout rule (no same-position pairing), a deferred mode item yields no artifact and no `artifact_failed` event, `show_solution` shows no length and is refused at rungs 1 to 3, and every `gc.*` string exists in both languages with `verified: false`. Not built, so not tested yet: tests 4 and 5.
+
+### 7. Open items
+
+1. Teacher review of every `gc.*` string and of `geometric-drawing`.
+2. No persona script attaches the template (`personas.yaml` has no geometry step; P03 is in the roster text only). If the demo must show it with a named persona, a scripted step with the `prob-py-01` figure is needed (learning-designer, with QA).
+3. `prob-tc-s1` mode defect (section 1).
+4. Whether labelling should ever be `incorrect` (feeding `wrong_streak`): left `partial` here, per the full design and test 2; revisit if QA sees a student stuck on wrong labels without escalation.

@@ -13,6 +13,8 @@ import { FunctionGrapher } from "../artifacts/FunctionGrapher";
 import type { GrapherResult, GrapherSubmission } from "../artifacts/FunctionGrapher";
 import { EquationBalancer } from "../artifacts/EquationBalancer";
 import type { BalancerOutcome, BalancerSubmission } from "../artifacts/EquationBalancer";
+import { GeometryConstruction } from "../artifacts/GeometryConstruction";
+import type { GeometryResult, GeometrySubmission } from "../artifacts/GeometryConstruction";
 import type { AnswerResult, ArtifactSubmission } from "../api";
 import { t } from "../i18n";
 import type { StringKey } from "../i18n";
@@ -204,6 +206,8 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     }
   };
 
+  const answerGeometry = async (sub: GeometrySubmission): Promise<GeometryResult> =>
+    await answerArtifact(sub);
   const answerGrapher = async (sub: GrapherSubmission): Promise<GrapherResult> => await answerArtifact(sub);
 
   const onSubmit = (ev: FormEvent) => {
@@ -331,6 +335,13 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
                     <FunctionGrapher key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerGrapher} />
                   ) : m.quiz.template_id === "equation-balancer" ? (
                     <EquationBalancer key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerBalancer} />
+                  ) : m.quiz.template_id === "geometry-construction" ? (
+                    <GeometryConstruction
+                      key={m.id}
+                      payload={m.quiz}
+                      lang={m.lang}
+                      onSubmit={answerGeometry}
+                    />
                   ) : (
                     <QuickQuiz key={m.id} payload={m.quiz} lang={m.lang} once onSubmit={answerQuiz} />
                   )

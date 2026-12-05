@@ -535,14 +535,19 @@ def test_step_cap_locks_after_max_steps_and_refuses_everything_after() -> None:
         assert post(c, sid, a, kind="reset").status_code == 422
 
 
-def test_observation_d_s14_01_after_the_cap_the_answer_row_and_reset_are_refused() -> None:
-    """Pins current behaviour (spec: 'locks and emits no more steps'): a student who burns all steps on partial moves cannot use the
-    answer row or Reset either; the chat is the only way on (eb.cap says so). Recorded as an open design question."""
+def test_d_s14_04_after_the_cap_steps_and_reset_are_refused_and_the_answer_row_stays_open() -> None:
+    """Ruling (spec section 11): the cap limits the working, not the right to answer. A wrong answer is graded (and counts), a
+    correct answer then locks everything."""
     with TestClient(create_app(CFG)) as c:
         sid = new_session(c)
         a = inject(c, sid, "prob-sy-03")  # max_steps 8
         for _ in range(8):
             post(c, sid, a, step=stp("subtract_equations", eq=1, eq2=2))
+        assert post(c, sid, a, step=stp("subtract_equations", eq=1, eq2=2)).status_code == 422
+        assert post(c, sid, a, kind="reset").status_code == 422
+        assert post(c, sid, a, "answer_submitted", values={"x": "1", "y": "1"}).json() == {"result": "incorrect"}
+        assert post(c, sid, a, step=stp("subtract_equations", eq=1, eq2=2)).status_code == 422  # a wrong answer does not reopen
+        assert post(c, sid, a, "answer_submitted", values={"x": "3", "y": "7/2"}).json() == {"result": "correct"}
         assert post(c, sid, a, "answer_submitted", values={"x": "3", "y": "7/2"}).status_code == 422
         assert post(c, sid, a, kind="reset").status_code == 422
 
@@ -618,7 +623,7 @@ def test_teacher_rows_carry_labels_only() -> None:
         post(c, sid, a, "answer_submitted", values={"x": "1", "y": "1"})
         post(c, sid, a, kind="reset")
         post(c, sid, a, "answer_submitted", values={"x": "3", "y": "7/2"})
-        for lang, name in (("en", "Equation balancer"), ("he", CUR.term("equation", "he"))):
+        for lang, name in (("en", "Equation balancer"), ("he", CUR.term("solving-equations", "he"))):
             body = c.get(f"/api/sessions/{sid}/events", params={"lang": lang}).json()
             rows = body["teacher_rows"]
             assert rows and {r["template"] for r in rows} == {name}, rows
@@ -657,6 +662,7 @@ GLOSS = {t["id"]: t for t in yaml.safe_load((CFG.curriculum_dir / "v0.9" / "glos
 EB_KEYS = sorted(k for k in EN if k.startswith("eb."))
 SPEC_KEYS = [
     "eb.title.one", "eb.title.system", "eb.lineLabel", "eb.group.op", "eb.group.target", "eb.group.value", "eb.group.line",
+    "eb.group.lineFirst", "eb.group.lineSecond",
     "eb.target.both", "eb.target.left", "eb.target.right", "eb.op.add", "eb.op.subtract", "eb.op.multiply", "eb.op.divide",
     "eb.op.addEq", "eb.op.subEq", "eb.op.substitute", "eb.op.simplify", "eb.apply", "eb.reset", "eb.done", "eb.balanced",
     "eb.unbalanced", "eb.announce.balanced", "eb.announce.eqop", "eb.feedbackCorrect", "eb.feedbackPartial", "eb.feedbackIncorrect",
@@ -679,7 +685,8 @@ def test_feedback_strings_match_the_spec_and_are_neutral() -> None:
     assert HE["eb.feedbackCorrect"] == "נכון" and EN["eb.feedbackCorrect"] == "Correct"
     assert HE["eb.feedbackPartial"] == "יש כאן חלק נכון. נסו שוב." and EN["eb.feedbackPartial"] == "Part of this is right. Try again."
     assert HE["eb.feedbackIncorrect"] == "עדיין לא. נסו שוב." and EN["eb.feedbackIncorrect"] == "Not yet. Try again."
-    assert HE["eb.cap"] == "השלבים נגמרו. נמשיך בשיחה." and EN["eb.cap"] == "No steps left. Let's continue in the chat."
+    assert HE["eb.cap"] == "השלבים נגמרו. אפשר להזין תשובה או להמשיך בשיחה."
+    assert EN["eb.cap"] == "No steps left. You can enter your answer or continue in the chat."
     assert HE["eb.done"] == "סיימתי" and EN["eb.done"] == "I'm done"
 
 
@@ -715,9 +722,9 @@ def test_no_eb_string_names_a_value_or_an_instruction() -> None:
             assert not re.search(r"add|subtract|divide|multiply|side|חיבור|חיסור|אגף", s, re.I), k
 
 
-def test_teacher_name_follows_the_glossary_term_equation() -> None:
+def test_teacher_name_follows_the_glossary_term_solving_equations() -> None:
     names = yaml.safe_load((CFG.data_dir / "teacher_strings.yaml").read_text(encoding="utf-8"))["templates"]["equation-balancer"]
-    assert names["he"] == GLOSS["equation"]["he"] and names["en"] == "Equation balancer"
+    assert names["he"] == GLOSS["solving-equations"]["he"] and names["en"] == "Equation balancer"
 
 
 def test_equation_lines_are_ascii_math_with_no_hebrew_or_unicode_minus_in_data() -> None:
@@ -885,12 +892,7 @@ CUR_P02_WRONG = [  # the shipped P02 script's own wrong_streak signals, counted 
 @pytest.mark.parametrize(
     "i",
     [
-        pytest.param(
-            "prob-sy-02",
-            marks=pytest.mark.xfail(
-                strict=True, reason="D-S14-01: the worked sequence ends at `y = 2(3) - 1`, never `y = 5` (remove when fixed)"
-            ),
-        ),
+        "prob-sy-02",
         "prob-sy-03",
         "prob-sy-04",
     ],

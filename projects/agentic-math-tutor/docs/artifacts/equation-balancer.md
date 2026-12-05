@@ -44,7 +44,7 @@ The client holds a display copy of the current equations; the server recomputes 
 
 - The equations appear as stacked lines, each a single isolated LTR math unit, with the equal sign aligned across lines (two-equation mode shows the two equations as a pair labelled `(1)` and `(2)`). A balance picture is optional decoration above them: two pans that level when both sides were changed equally and tilt when only one was (`allow_one_sided`).
 - Per step the student chooses: the operation (add, subtract, multiply, divide; in elimination also "add the equations" and "subtract the equations"; in substitution "substitute (1) into (2)" and "simplify"), the operand (a typed integer or simple fraction in a small input, or a variable term picked from a list for add and subtract), the target (both sides, left only, right only) and, for system modes, the equation(s) it acts on. "Apply" commits one step and emits `step_completed {step_index, answer: {op, operand, target, eq}}`. The template then shows the new equations and the result.
-- Server step result: `correct` (a valid operation on both sides that moves toward the solution: it reduces the count of terms or isolates a variable, per the server's progress measure), `partial` (valid and balanced but not progressing, for example adding 0 or multiplying both sides in a way that makes the equation harder), `incorrect` (applied to one side only, so the balance tips and the step is rejected and not applied; or arithmetic done wrongly if the student typed the result, which this template never asks for). One-sided steps show the tilted balance and an "undo" is not needed because the step is not applied. Step cap: after `max_steps` the template locks and emits no more steps (the Orchestrator moves on).
+- Server step result: `correct` (a valid operation on both sides that moves toward the solution: it reduces the count of terms or isolates a variable, per the server's progress measure), `partial` (valid and balanced but not progressing, for example adding 0 or multiplying both sides in a way that makes the equation harder), `incorrect` (applied to one side only, so the balance tips and the step is rejected and not applied; or arithmetic done wrongly if the student typed the result, which this template never asks for). One-sided steps show the tilted balance and an "undo" is not needed because the step is not applied. Step cap: after `max_steps` applied steps the template accepts no more steps and no Reset; the answer row stays open (cycle 40 ruling, section 11).
 - Final answer: once the student believes the equation is solved they press "I'm done" (a button naming the state, not the answer) and enter the value(s) in the chat or in a small answer row; `answer_submitted {answer: {values}}` is checked by the answer checker (sympy). In a system, the student may submit one variable first (`partial`) then both.
 - "Reset" restores the original equations and clears the step list (server record included) and emits `reset`.
 
@@ -78,7 +78,7 @@ Shared S7, plus:
 4. No auto-solve before rung 4: `show_solution` rejected at rung 1 to 3 (`mode_not_allowed_at_rung`); the solution values never appear in the client payload or DOM; a step the student has not taken is not displayed.
 5. Hebrew fixtures: an equation line with minus signs and parentheses inside a Hebrew caption keeps its order; the equal sign alignment is identical in `he` and `en`; the page in `dir="rtl"` does not reverse the equation.
 6. Keyboard: complete a two-step elimination, then submit the final answer, with the keyboard only.
-7. Step cap: after `max_steps` the control locks and no further event is accepted.
+7. Step cap: after `max_steps` applied steps a further step and Reset are refused; an answer row submission is still accepted (section 11).
 
 ## Next (not MVP): inequality mode with an explicit sign-flip step
 
@@ -191,9 +191,9 @@ Rung behavior: rung 2 only: one nudge per step in the chat, the student chooses 
 | `eb.feedbackCorrect` | נכון | Correct | none |
 | `eb.feedbackPartial` | יש כאן חלק נכון. נסו שוב. | Part of this is right. Try again. | none |
 | `eb.feedbackIncorrect` | עדיין לא. נסו שוב. | Not yet. Try again. | none |
-| `eb.cap` | השלבים נגמרו. נמשיך בשיחה. | No steps left. Let's continue in the chat. | none |
+| `eb.cap` | השלבים נגמרו. אפשר להזין תשובה או להמשיך בשיחה. | No steps left. You can enter your answer or continue in the chat. | none (cycle 40, replaces the earlier wording) |
 | `eb.failedToRender` | לא הצלחתי להציג את ה`{term:equation}`. נמשיך בכתב. | I could not show the `{term:equation}`. Let's continue in text. | `equation` |
-| teacher name (`teacher_strings.yaml`, key `equation-balancer`) | `{term:equation}` | Equation balancer | `equation` |
+| teacher name (`teacher_strings.yaml`, key `equation-balancer`) | `{term:solving-equations}` | Equation balancer | `solving-equations` (new, cycle 40) |
 
 Rules: no sentence is assembled from fragments except by these keys; `{op}` in `eb.announce.balanced` is the `eb.op.*` label of the applied step and `{target}` the `eb.target.*` label; no string states a solution value, the next operation or the operand to use; a full stop after an isolated unit stays at the visual left end (hebrew-math-rtl rule 5); `השמאלי` and `הימני` name the physical left and right of the LTR equation line (the equation never mirrors), so they are position words by design and not mirrored in Hebrew; plural Hebrew forms are avoided (the resolver has none), hence the compound terms; the operand is a separate LTR field labelled by the selected `eb.op.*` chip, never inlined in a Hebrew label.
 
@@ -222,3 +222,17 @@ Rules: no sentence is assembled from fragments except by these keys; `{op}` in `
 2. Rejected one-sided steps do not feed `wrong_streak` (this spec). If QA scripts show a stuck student who can only repeat rejected steps, add a ladder-config key in a new curriculum version; no change now.
 3. `one_variable` has no bank item; its prerequisites (`alg-8-linear-eq-deepening`, `alg-7-linear-eq-1var`) have no bank items either. Recommendation for v0.10: two one-variable items (one with a one-sided trap) tied to `alg-8-linear-eq-deepening`, after the demo subset question (OQ-09) is revisited.
 4. `prob-sy-02` lists the `basic` track while the skill-map `basic` track note for this skill says graphical solution: product or teacher to confirm whether `basic` students get the substitution balancer.
+
+### 11. Rulings of cycle 40 (slice 14 gate; override earlier text where they differ)
+
+**D-S14-04 (step cap and the answer row): RULED. The answer row stays open after the cap; steps and Reset lock.**
+- Reason: the cap limits the working, not the right to answer. Locking the answer row sends a student who used all steps to the chat with the work unrecorded, and a stuck student is the one the ladder most needs a graded attempt from. The chat path stays a second path (section 5); nothing is counted twice.
+- Rules: only applied steps count toward `max_steps` (a rejected one-sided step does not). After the cap: a further `step` is refused (HTTP 422, no event); `reset` is refused (a Reset would grant a fresh cap and defeat it); `answer_submitted` through the answer row is accepted and graded as in section 5, including `wrong_streak` +1 on `incorrect`. "I'm done" stays available. A `correct` answer locks everything as before (D-S13-01 rule). The answer row is bounded by the shared event cap (60), not by a separate attempt limit.
+- The cap text `eb.cap` now says the answer can still be entered (section 7). The cap-reached state shows the cap text once, in the artifact's live region.
+- Margin: `prob-sy-04` needs 7 applied steps on its shortest worked path, cap 8. Keep the default 8 (a longer cap weakens the nudge to ask for help); items may set `params.max_steps` up to 12 when a bank item needs it. No bank change now.
+- Developer: change the cap branch in `routes._balancer_answer` and the artifact record so `answer` is accepted when `steps_applied >= max_steps`; replace the QA pin `test_observation_d_s14_01_after_the_cap_the_answer_row_and_reset_are_refused` with: step refused, reset refused, answer accepted and graded, correct answer then locks all. Client: after the cap disable the operation form and Reset, keep "I'm done" and the answer row enabled.
+
+**D-S14-05 (Hebrew teacher-view name): RULED. New glossary term `solving-equations` = "פתרון משוואות", unverified.**
+- Reason: "משוואה" names the object, not the activity or the tool, and would equally describe any future equation artifact; the teacher view lists templates by what the student did, as with "ציר המספרים" and "מערכת צירים". "פתרון משוואות" says it is a solving-by-steps activity. The Hebrew word for the scale picture (מאזניים) is not used because the picture is optional decoration and the template covers systems.
+- English teacher name unchanged: "Equation balancer". Hebrew and English now differ in framing; accepted (the same is true of other templates). Flagged for teacher review with the `eb.*` strings.
+- Developer: `app/backend/data/teacher_strings.yaml` key `equation-balancer` `he` becomes "פתרון משוואות"; update the test that pins it to the glossary term `equation` (`test_equation_balancer.py`, QA string-table tests) to `solving-equations`. The glossary is v0.9 (in-place, draft), so no loader change.
