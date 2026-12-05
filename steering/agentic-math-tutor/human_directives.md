@@ -34,6 +34,11 @@ D12. Industry-standard agentic development toolset. This project also practices 
   - Every tool follows D2 and PR-5: no message content, prompts, transcripts or PII leave the machine or enter logs, traces or third-party services.
   - Scale to the phase: decide the toolset in Architecture, set it up early in Build (CI in the first or second Build cycle), and do not let tooling crowd out the MVP stories.
 
+D13. Fit each cycle within the cycle timeout (given 2026-12-05). A cycle that times out loses its consensus update, and the next cycle has to rediscover finished work (cycles 33, 35, 36, 38, 40, 41 and 45 timed out).
+  - Split a large item across cycles: spec and implementation in one cycle, the QA gate in the next. A slice or blocker fix is large when it needs a new spec, touches backend and frontend, or is expected to exceed about 1,500 changed lines.
+  - Write consensus.md before starting the QA gate, recording what was built and that QA is next, so a timeout during QA loses nothing. Update it again after QA.
+  - One QA gate per cycle at most. The full release gate always runs in a cycle of its own.
+
 ## Cycle Overrides
 
 <!-- One-off instructions, numbered O1, O2, ...; supersede consensus Next Action. Remove when satisfied. -->

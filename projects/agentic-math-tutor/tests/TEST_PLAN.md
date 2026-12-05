@@ -213,12 +213,12 @@ E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PRO
 | AC-05.3 | P | `test_slice3_signal_engine.py`, `test_slice7/8_*adversarial.py` |
 | AC-05.4 | P | `test_signals.py`, `test_turn_signals.py`, `test_slice3_signal_engine.py` (fake clock, heartbeat) |
 | AC-05.5 | P | `test_signals.py`, `test_turn_signals.py`, `test_slice3_signal_engine.py` (fake clock, heartbeat) |
-| AC-06.1 | PART | persona sessions pass; FREE TRY ignores grade and track (D-G44-01) |
+| AC-06.1 | P | persona sessions pass; free try filters by grade and track: `test_freetry.py` (33 spec rows + helpers), `tests/evals/test_free_try_qa.py`, `freeTry.test.tsx`, `tests/e2e/free_try_browser.mjs` (rows 11, 16, 17, 25; pool limits for grades 7 and 9 are O-3, not a defect) |
 | AC-06.2 | M | manual: P01 vs P06 differ in skill and scaffolds, not same skill (D-4); see G4/DS-5 |
 | AC-06.3 | PART | mastery state computed (`mastery.py`) and shown in teacher view; no tutor move to easier/harder skill (D-G44-07) |
-| AC-06.4 | GAP | no planner or scope probe: free-try 'teach me trigonometry' gets the scripted step, no 'later topic' reply (D-G44-01) |
+| AC-06.4 | P | `test_freetry.py` (33 spec rows + helpers), `tests/evals/test_free_try_qa.py`, `freeTry.test.tsx`, `tests/e2e/free_try_browser.mjs` (rows 15, 16, 32 swap test; he form in `test_he_row_15`). Mock has no items for out-of-subset skills, so it says so and cannot work on it (O-8) |
 | AC-06.5 | P | `tests/scripts/problem_bank_check.py`, demo-subset validation in `tests/evals`, `tests/terminology` |
-| AC-06.6 | GAP | no planner or scope probe: free-try 'teach me trigonometry' gets the scripted step, no 'later topic' reply (D-G44-01) |
+| AC-06.6 | P | `test_freetry.py` (33 spec rows + helpers), `tests/evals/test_free_try_qa.py`, `freeTry.test.tsx`, `tests/e2e/free_try_browser.mjs` (rows 1, 18, 19, 26; he forms from glossary terms; browser he and en) |
 | AC-06.7 | P | `tests/scripts/problem_bank_check.py`, demo-subset validation in `tests/evals`, `tests/terminology` |
 | AC-07.1 | GAP | no preference-to-behavior config or code (D-G44-02) |
 | AC-07.2 | GAP | no thumbs control or event, only two i18n strings (D-G44-02) |
@@ -267,7 +267,7 @@ E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PRO
 | AC-14.1 | PART | every scriptable DS runs from the picker; `deploy/RUNBOOK.md` does not exist yet |
 | AC-14.2 | P | `test_provider_failure_becomes_a_content_free_error_event`, frontend retry tests, mock reply < 1 s |
 | AC-14.3 | P | `css-logical.test.ts` (18 px), probe this run: 18 px, formulas 19.8 px, contrast 14.2:1, no overflow at 1280x720 and 1920x1080 |
-| AC-14.4 | GAP | free-try typed text gets a scripted reply; `freeInputNeedsLiveModel` is never used (D-G44-01) |
+| AC-14.4 | P | `test_freetry.py` (33 spec rows + helpers), `tests/evals/test_free_try_qa.py`, `freeTry.test.tsx`, `tests/e2e/free_try_browser.mjs` (rows 2, 3, 10, 22, 29, 30; no echo, no computed value; mock-only lock `test_live_provider_is_refused...`). Hebrew strings unverified (O-7) |
 | AC-14.5 | GAP | no readiness report or DS-10 status statement exists (D-G44-05) |
 | AC-15.1 | M | ADR-0003 reviewed in Architecture (document check) |
 | AC-15.2 | GAP | no `privacy.cohort_learning` key, no aggregator interface, no startup check, no test (D-G44-03) |
@@ -315,3 +315,8 @@ E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PRO
 | AC-23.5 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
 | AC-23.6 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
 | AC-23.7 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
+
+
+## Free-try matcher and planner slice (D-G44-01)
+
+Spec `docs/pedagogy/free-try-matcher.md` v0.2. Suites: `app/backend/tests/test_freetry.py` (developer, 33 rows), `tests/evals/test_free_try_qa.py` (QA: Hebrew forms of rows 1/4/5/14/15/22, answer-seeking at length in he and en, D4/D9 exceptions, no-echo, notice strings, privacy sweep over events/summary/teacher-view/logs, no disk writes, mock-only lock, no network import in `freetry/`), `app/frontend/tests/freeTry.test.tsx`, browser `tests/e2e/free_try_browser.mjs`. Browser run: build the SPA to a scratch dir (the committed `dist` can be stale: `cd app/frontend && npx vite build --outDir /tmp/qa_dist --emptyOutDir`), start `AMT_PROVIDER=mock uv run --project app/backend python tests/e2e/slice10_g8_server.py 8731 /tmp/qa_dist /tmp/log.txt`, then `BASE=http://127.0.0.1:8731 node tests/e2e/free_try_browser.mjs` (he and en, 32 checks) and `slice1_chat_e2e.mjs` (34 checks; the opening-bubble check now expects the lobby welcome). Report: `tests/reports/free-try-matcher-planner-slice.md`; screenshots `tests/reports/free-try-screenshots/`.

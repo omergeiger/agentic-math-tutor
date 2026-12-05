@@ -72,7 +72,8 @@ const op = await page.evaluate(() => {
   return { dir: b.getAttribute("dir"), lang: b.getAttribute("lang"), text: b.textContent, katexInIso: [...b.querySelectorAll(".katex")].every((k) => k.closest(".math, .math-display")?.getAttribute("dir") === "ltr") };
 });
 check("opening bubble dir=rtl lang=he, katex inside dir=ltr isolate", op.dir === "rtl" && op.lang === "he" && op.katexInIso, JSON.stringify({ dir: op.dir, lang: op.lang }));
-check("opening bubble carries glossary terms (אי-שוויון, ציר המספרים)", op.text.includes("אי-שוויון") && op.text.includes("ציר המספרים"));
+// Updated for D-G44-01 (spec O-10): the free-try opening is the lobby welcome (freeTryWelcome), not the scripted persona opening.
+check("opening bubble is the free-try lobby welcome (freeTryWelcome)", op.text.includes("כתבו נושא או תרגיל, או בחרו מהרשימה."));
 
 // type student message with sentinel + math; preview
 const input = page.locator('input[type="text"]');

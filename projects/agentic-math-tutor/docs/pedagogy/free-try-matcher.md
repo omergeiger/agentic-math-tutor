@@ -1,4 +1,4 @@
-# Free-try input matcher and planner (spec v0.1)
+# Free-try input matcher and planner (spec v0.2)
 
 Owner: learning-designer. Closes the spec side of gate defect D-G44-01 (`tests/reports/release-gate-2026-12-05-fad1244.md`): PRD AC-14.4, AC-06.1 (free-try part), AC-06.4, AC-06.6, decision D-16 (matching rule). Follows `loop-plugin:escalation-ladder` (D4 and D9 win where they differ, ladder doc `docs/pedagogy/escalation-ladder.md` sections 1 to 6d and 10), `loop-plugin:hebrew-math-rtl` and `loop-plugin:minors-privacy`.
 
@@ -121,6 +121,19 @@ Placeholders: `{skill_name}`, `{problem}` (bank statement, rendered as an LTR ma
 | `freeTryNotThisGrade` | That topic is not on the list for your grade in this version. Here are problems for your grade: | הנושא הזה לא ברשימה של הכיתה שלכם בגרסה הזו. הנה תרגילים לכיתה שלכם: |
 | `freeTryProviderError` | I could not prepare a reply just now. Here is the problem again: | לא הצלחתי להכין תשובה כרגע. הנה התרגיל שוב: |
 | `freeInputNeedsLiveModel` | existing key, unchanged text (wording already says choose an example or a problem from the list) | existing |
+
+v0.2 note (developer, D-G44-01 build): the planner needed eight more replies that v0.1 left open (O-1). Developer drafts, all `he: false, en: false` in `strings.meta.json` until a teacher confirms; no Hebrew math word is typed inline.
+
+| Key | English draft | Hebrew draft (unverified) |
+| --- | --- | --- |
+| `freeTryNudgeRung1` | Let us take a smaller step. What is the first thing you would do here? | בואו ניקח צעד קטן יותר. מה הדבר הראשון שהייתם עושים כאן? |
+| `freeTryNudgeRung2` | Let us go one step at a time. Write only the next single step you would do. | בואו נתקדם צעד אחד בכל פעם. כתבו רק את הצעד הבא שהייתם עושים. |
+| `freeTryCorrect` | Correct, well done. | נכון, כל הכבוד. |
+| `freeTryCheckRetry` | Not quite. Let us try another question on the same topic. | לא בדיוק. ננסה שאלה נוספת באותו נושא. |
+| `freeTryCheckDone` | Let us move on. | נמשיך הלאה. |
+| `freeTryBackToProblem` | Back to where we were: | חוזרים לתרגיל שלנו: |
+| `freeTryAskExample` | Would you like to see a worked example? If so, say so. | רוצים לראות דוגמה פתורה? אם כן, כתבו זאת. |
+| `freeTryExampleLater` | Worked examples are not available in this version yet. Let us keep going with the problem. | דוגמאות פתורות עדיין לא זמינות בגרסה הזו. נמשיך עם התרגיל. |
 
 Rendering: statements and skill names follow the RTL rules (formulas in LTR isolates, final punctuation outside the isolate; test with the existing R-1 fixtures). The offer is a list; each item has `dir` from the UI language and the statement math isolated.
 
