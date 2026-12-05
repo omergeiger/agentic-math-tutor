@@ -34,9 +34,12 @@ def test_health(client: TestClient) -> None:
     assert client.get("/api/health").json() == {"status": "ok"}
 
 
-def test_opening_is_the_bank_statement_once(client: TestClient) -> None:
-    op = client.post("/api/sessions", json={"lang": "en"}).json()["opening"]
-    assert op.count("Solve") == 1
+def test_free_try_opens_in_the_lobby_with_a_welcome_and_an_offer(client: TestClient) -> None:
+    j = client.post("/api/sessions", json={"lang": "en"}).json()
+    assert j["opening"] == ""  # no scripted opening step for free try (spec O-10)
+    keys = [m["key"] for m in j["free_try"]]
+    assert keys == ["freeTryWelcome", "freeTryOfferIntro"]
+    assert len(j["free_try"][1]["offer"]) == 3 and all(r["problem"] for r in j["free_try"][1]["offer"])
 
 
 def test_create_session_he_and_en(client: TestClient) -> None:
@@ -44,8 +47,11 @@ def test_create_session_he_and_en(client: TestClient) -> None:
     en = client.post("/api/sessions", json={"lang": "en", "grade": 7, "track": "basic"}).json()
     assert he["scripted"] is True
     assert len(he["session_id"]) == 32 and he["session_id"] != en["session_id"]
-    assert "$3x + 2 > 11$" in he["opening"] and "אי-שוויון" in he["opening"]  # term from the glossary
-    assert "inequality" in en["opening"] and en["grade"] == 7
+    skills_he = [r["skill"] for r in he["free_try"][1]["offer"]]
+    assert all(
+        any("\u05d0" <= c <= "\u05ea" for c in sk) for sk in skills_he
+    )  # skill names from the skill map
+    assert en["grade"] == 7 and len(en["free_try"][1]["offer"]) == 3
 
 
 def test_create_session_rejects_unknown_fields_and_values(client: TestClient) -> None:
@@ -54,25 +60,21 @@ def test_create_session_rejects_unknown_fields_and_values(client: TestClient) ->
     assert client.post("/api/sessions", json={"lang": "fr"}).status_code == 422
 
 
-def test_turn_streams_tokens_then_done_and_cycles(client: TestClient) -> None:
+def test_turn_streams_free_try_parts_then_done(client: TestClient) -> None:
     sid = client.post("/api/sessions", json={"lang": "en"}).json()["session_id"]
-    texts = []
-    for _ in range(5):
-        r = client.post(f"/api/sessions/{sid}/turns", json={"text": "x=1", "lang": "en"})
-        assert r.headers["content-type"].startswith("text/event-stream")
-        ev = read_sse(r.text)
-        assert ev[-1][0] == "done"
-        assert all(e == "token" for e, _ in ev[:-1])
-        texts.append("".join(json.loads(d)["t"] for e, d in ev if e == "token"))
-    assert texts[0] == texts[4] and texts[0] != texts[1]  # scripted and cyclic
-    assert any("$$" in t for t in texts)  # a display-math reply exists in the script
+    r = client.post(f"/api/sessions/{sid}/turns", json={"text": "hello there", "lang": "en"})
+    assert r.headers["content-type"].startswith("text/event-stream")
+    ev = read_sse(r.text)
+    assert ev[-1][0] == "done"
+    assert all(e == "free_try" for e, _ in ev[:-1])  # keys and bank data, no streamed model text
+    assert json.loads(ev[0][1])["key"] == "freeInputNeedsLiveModel"
 
 
 def test_turn_language_follows_the_request(client: TestClient) -> None:
     sid = client.post("/api/sessions", json={"lang": "he"}).json()["session_id"]
     r = client.post(f"/api/sessions/{sid}/turns", json={"text": "hi", "lang": "en"})
-    text = "".join(json.loads(d)["t"] for e, d in read_sse(r.text) if e == "token")
-    assert text.startswith("Let's think")
+    offer = [json.loads(d) for e, d in read_sse(r.text) if e == "free_try"][-1]["offer"]
+    assert all(row["skill"].isascii() for row in offer)  # the request language wins for names and statements
 
 
 def test_unknown_session_is_gone(client: TestClient) -> None:
@@ -118,6 +120,7 @@ def test_no_message_content_in_logs_or_session_state(caplog: pytest.LogCaptureFi
         "ended",
         "persona_id",
         "tutor",
+        "free",
         "artifacts",
     }
     s = app.state.store.create(8, "standard", "he")
@@ -223,21 +226,22 @@ def test_provider_failure_becomes_a_content_free_error_event(caplog: pytest.LogC
         def opening(self, lang: str) -> str:
             return "x"
 
-        async def stream_reply(self, turn_index: int, lang: str):  # type: ignore[no-untyped-def]
+        async def stream_text(self, text: str):  # type: ignore[no-untyped-def]
             raise RuntimeError(SECRET)
             yield ""
 
     app = create_app(CFG)
+    good = app.state.provider
     app.state.provider = Boom()
     c = TestClient(app)
-    sid = c.post("/api/sessions", json={}).json()["session_id"]
+    sid = c.post("/api/sessions", json={"persona_id": "P08"}).json()["session_id"]
     with caplog.at_level(logging.DEBUG):
         r = c.post(f"/api/sessions/{sid}/turns", json={"text": "a", "lang": "he"})
     ev = read_sse(r.text)
-    assert ev == [("error", '{"key": "provider_error"}')]
+    assert ev[-1] == ("error", '{"key": "provider_error"}') and all(e != "token" for e, _ in ev)
     assert SECRET not in r.text and SECRET not in caplog.text
     # the next turn still works after a failure (AC-20.1)
-    app.state.provider = MockProvider(Curriculum(CFG.curriculum_dir), CFG.data_dir / "mock_replies.yaml")
+    app.state.provider = good
     assert (
         read_sse(c.post(f"/api/sessions/{sid}/turns", json={"text": "a", "lang": "he"}).text)[-1][0] == "done"
     )

@@ -1,5 +1,6 @@
-"""Slice 3 wiring: student-text signals reach the ladder events through POST /turns on an unscripted session.
-Scripted persona sessions keep their own signal events (no double logging). No content is logged or persisted."""
+"""Slice 3 wiring: student-text signals reach the ladder events through POST /turns on an unscripted session once a free-try
+problem is open (in the lobby no counter exists, matcher spec R-3). Scripted persona sessions keep their own signal events (no
+double logging). No content is logged or persisted."""
 
 from __future__ import annotations
 
@@ -38,19 +39,32 @@ def _turn(c: TestClient, sid: str, text: str, **extra: Any) -> None:
     assert r.status_code == 200 and "event: done" in r.text
 
 
+def _open_problem(c: TestClient) -> str:
+    sid = str(c.post("/api/sessions", json={"lang": "en"}).json()["session_id"])
+    _turn(c, sid, "3x + 2 > 11")  # opens prob-ie-01 at rung 1
+    return sid
+
+
 def test_help_and_negative_replies_log_signal_events(client: TestClient) -> None:
-    sid = client.post("/api/sessions", json={"lang": "en"}).json()["session_id"]
+    sid = _open_problem(client)
     _turn(client, sid, "just tell me")
     _turn(client, sid, "idk lol")
     _turn(client, sid, "idk lol")
-    assert _signals(client, sid) == [("help_request", 1), ("negative_reply", 1), ("negative_reply", 2)]
+    assert _signals(client, sid)[:3] == [("help_request", 1), ("negative_reply", 1), ("negative_reply", 2)]
 
 
-def test_plain_text_and_bare_answer_without_expected_log_nothing(client: TestClient) -> None:
-    sid = client.post("/api/sessions", json={"lang": "en"}).json()["session_id"]
+def test_in_the_lobby_no_counter_exists(client: TestClient) -> None:
+    sid = str(client.post("/api/sessions", json={"lang": "en"}).json()["session_id"])
+    for text in ("just tell me", "idk lol", "idk lol"):
+        _turn(client, sid, text)
+    assert _signals(client, sid) == []  # R-3: no problem is open, so help and negative replies cannot count
+
+
+def test_plain_text_and_non_candidate_answer_log_no_signal(client: TestClient) -> None:
+    sid = _open_problem(client)
     _turn(client, sid, "I think the interest is added every year")
-    _turn(client, sid, "7")  # no expected answer in an unscripted session: cannot be marked wrong
-    assert _events(client, sid) == []
+    _turn(client, sid, "7")  # not an answer of the type this step expects (an inequality): content, no signal
+    assert _signals(client, sid) == []
 
 
 def test_idle_checkin_registers_one_long_pause(client: TestClient) -> None:
@@ -75,12 +89,14 @@ def test_scripted_persona_events_are_not_doubled(client: TestClient) -> None:
 
 
 def test_no_content_logged_or_persisted(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
-    sid = client.post("/api/sessions", json={"lang": "en"}).json()["session_id"]
+    sid = _open_problem(client)
     with caplog.at_level(logging.DEBUG):
         _turn(client, sid, f"idk {SECRET}")
         _turn(client, sid, f"just tell me {SECRET}")
         _turn(client, sid, "idk")
     assert SECRET not in caplog.text
     assert SECRET not in client.get(f"/api/sessions/{sid}/events").text
+    allowed = {"event", "signal_id", "counter_value", "from", "to", "trigger_signal_ids"}
     for e in _events(client, sid):
-        assert set(e) <= {"event", "signal_id", "counter_value"}
+        if e["event"] in ("signal", "rung_transition"):
+            assert set(e) <= allowed

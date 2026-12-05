@@ -985,5 +985,30 @@ export const TERMS: Record<string, { he: string; en: string; hePlural?: string; 
   "he": "שרטוט גיאומטרי",
   "en": "geometric drawing",
   "verified": false
+ },
+ "trigonometry": {
+  "he": "טריגונומטריה",
+  "en": "trigonometry",
+  "verified": false
+ },
+ "tangent": {
+  "he": "טנגנס",
+  "en": "tangent (trigonometric ratio)",
+  "verified": false
+ },
+ "thales-theorem": {
+  "he": "משפט תאלס",
+  "en": "Thales theorem",
+  "verified": false
+ },
+ "proof": {
+  "he": "הוכחה",
+  "en": "proof",
+  "verified": false
+ },
+ "rhombus": {
+  "he": "מעוין",
+  "en": "rhombus",
+  "verified": false
  }
 };

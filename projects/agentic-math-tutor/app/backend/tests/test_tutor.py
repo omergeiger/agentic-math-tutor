@@ -246,10 +246,13 @@ def test_persona_selects_its_own_script_grade_track_and_language(client: TestCli
     assert first("P01", "he") != first("P01", "en")  # follows the turn language
 
 
-def test_without_a_persona_the_default_script_is_unchanged(client: TestClient) -> None:
+def test_without_a_persona_the_persona_script_is_not_used(client: TestClient) -> None:
     sid = client.post("/api/sessions", json={"lang": "en"}).json()["session_id"]
     ev = turn(client, sid, "en")
-    assert {e for e, _ in ev} == {"token", "done"}  # no message_start, no divider: single stream
+    assert {e for e, _ in ev} == {
+        "free_try",
+        "done",
+    }  # free try is routed by the matcher: no persona script, no token stream
 
 
 def test_unknown_or_malformed_persona_is_refused(client: TestClient) -> None:

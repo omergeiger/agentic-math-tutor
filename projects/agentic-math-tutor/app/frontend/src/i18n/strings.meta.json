@@ -266,6 +266,91 @@
       "en": false,
       "ref": "W9b (AC-14.4)"
     },
+    "freeTryWelcome": {
+      "he": false,
+      "en": false,
+      "ref": "free-try matcher spec v0.1 section 8 (D-G44-01)"
+    },
+    "freeTryOfferIntro": {
+      "he": false,
+      "en": false,
+      "ref": "free-try matcher spec v0.1 section 8 (D-G44-01)"
+    },
+    "freeTryMatchedIntro": {
+      "he": false,
+      "en": false,
+      "ref": "free-try matcher spec v0.1 section 8 (D-G44-01)"
+    },
+    "freeTryAskFirst": {
+      "he": false,
+      "en": false,
+      "ref": "free-try matcher spec v0.1 section 8 (D-G44-01)"
+    },
+    "freeTryFinishCurrentFirst": {
+      "he": false,
+      "en": false,
+      "ref": "free-try matcher spec v0.1 section 8 (D-G44-01)"
+    },
+    "freeTryLaterTopic": {
+      "he": false,
+      "en": false,
+      "ref": "free-try matcher spec v0.1 section 8 (D-G44-01)"
+    },
+    "freeTryOutsideDemo": {
+      "he": false,
+      "en": false,
+      "ref": "free-try matcher spec v0.1 section 8 (D-G44-01)"
+    },
+    "freeTryNotThisGrade": {
+      "he": false,
+      "en": false,
+      "ref": "free-try matcher spec v0.1 section 8 (D-G44-01)"
+    },
+    "freeTryProviderError": {
+      "he": false,
+      "en": false,
+      "ref": "free-try matcher spec v0.1 section 8 (D-G44-01)"
+    },
+    "freeTryNudgeRung1": {
+      "he": false,
+      "en": false,
+      "ref": "developer draft, cycle 45 (free-try planner replies the spec leaves open, O-1); teacher review pending"
+    },
+    "freeTryNudgeRung2": {
+      "he": false,
+      "en": false,
+      "ref": "developer draft, cycle 45 (free-try planner replies the spec leaves open, O-1); teacher review pending"
+    },
+    "freeTryCorrect": {
+      "he": false,
+      "en": false,
+      "ref": "developer draft, cycle 45 (free-try planner replies the spec leaves open, O-1); teacher review pending"
+    },
+    "freeTryCheckRetry": {
+      "he": false,
+      "en": false,
+      "ref": "developer draft, cycle 45 (free-try planner replies the spec leaves open, O-1); teacher review pending"
+    },
+    "freeTryCheckDone": {
+      "he": false,
+      "en": false,
+      "ref": "developer draft, cycle 45 (free-try planner replies the spec leaves open, O-1); teacher review pending"
+    },
+    "freeTryBackToProblem": {
+      "he": false,
+      "en": false,
+      "ref": "developer draft, cycle 45 (free-try planner replies the spec leaves open, O-1); teacher review pending"
+    },
+    "freeTryAskExample": {
+      "he": false,
+      "en": false,
+      "ref": "developer draft, cycle 45 (free-try planner replies the spec leaves open, O-1); teacher review pending"
+    },
+    "freeTryExampleLater": {
+      "he": false,
+      "en": false,
+      "ref": "developer draft, cycle 45 (free-try planner replies the spec leaves open, O-1); teacher review pending"
+    },
     "toPicker": {
       "he": false,
       "en": false,

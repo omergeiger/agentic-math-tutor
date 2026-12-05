@@ -3,6 +3,7 @@ import type { QuizResult } from "../src/artifacts/QuickQuiz";
 import type {
   AnswerResult,
   ArtifactSubmission,
+  FreeTryMsg,
   PickerData,
   SessionInfo,
   TeacherView,
@@ -24,6 +25,7 @@ export interface FakeApi extends TutorApi {
   teacherView: TeacherView | Error;
   teacherViewCalls: { sessionId: string; lang: Lang }[];
   gate?: Promise<void>; // when set, the stream waits for it after the first token
+  freeTry?: FreeTryMsg[]; // when set, createSession returns a free-try lobby instead of a scripted opening
 }
 
 export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשובה"]]): FakeApi {
@@ -71,7 +73,8 @@ export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשוב�
         track: p.track,
         lang: p.lang,
         scripted: true,
-        opening: p.lang === "he" ? "פתרו את $3x + 2 > 11$" : "Solve $3x + 2 > 11$",
+        opening: api.freeTry ? "" : p.lang === "he" ? "פתרו את $3x + 2 > 11$" : "Solve $3x + 2 > 11$",
+        ...(api.freeTry ? { freeTry: api.freeTry } : {}),
       };
       return info;
     },

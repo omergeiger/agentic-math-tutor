@@ -84,6 +84,9 @@ class Curriculum:
         self._dir = root / f"v{self.version}"
         doc = _load(self._dir / "glossary.yaml")
         self.terms: dict[str, Term] = {t["id"]: Term(t["id"], t["he"], t["en"]) for t in doc["terms"]}
+        self.glossary_entries: dict[str, dict[str, Any]] = {
+            t["id"]: dict(t) for t in doc["terms"]
+        }  # he_plural, he_forms too
 
     @cached_property
     def _personas_doc(self) -> list[dict[str, Any]]:
@@ -112,6 +115,34 @@ class Curriculum:
             for item in _load(f)["problems"]:
                 out[item["id"]] = item
         return out
+
+    @cached_property
+    def bank_items(self) -> list[tuple[str, dict[str, Any]]]:
+        """(skill id, item) for every bank item in file order (sorted file names, then list order): the free-try pool and index."""
+        out: list[tuple[str, dict[str, Any]]] = []
+        for f in sorted((self._dir / "problems").glob("*.yaml")):
+            doc = _load(f)
+            out += [(str(doc["skill_id"]), dict(item)) for item in doc["problems"]]
+        return out
+
+    @cached_property
+    def inline_items(self) -> list[tuple[Persona, dict[str, Any]]]:
+        """(persona, inline item) in persona file order: grades 7 and 9 have no bank, so these are their only items (D-12)."""
+        out: list[tuple[Persona, dict[str, Any]]] = []
+        for raw in self._personas_doc:
+            persona = self.personas[raw["id"]]
+            out += [(persona, dict(it)) for it in raw.get("inline_problems", [])]
+        return out
+
+    @cached_property
+    def free_try_cues(self) -> dict[str, Any]:
+        """The free-try matcher data file (curriculum/<version>/free-try-cues.yaml); validated by amt.freetry.data at startup."""
+        return dict(_load(self._dir / "free-try-cues.yaml"))
+
+    @cached_property
+    def demo_subset(self) -> dict[str, Any]:
+        """demo-subset.yaml: the skills the planner offers per grade (AC-06.4) and `suggested_demo_order`."""
+        return dict(_load(self._dir / "demo-subset.yaml"))
 
     @cached_property
     def _item_skills(self) -> dict[str, str]:

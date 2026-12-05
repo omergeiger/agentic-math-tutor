@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseSseBlocks, readSse } from "../src/sse";
-import { httpApi, ProviderError, SessionGoneError } from "../src/api";
+import { httpApi, parseFreeTry, ProviderError, SessionGoneError } from "../src/api";
 
 const enc = new TextEncoder();
 function streamOf(chunks: string[]): ReadableStream<Uint8Array> {
@@ -153,5 +153,77 @@ describe("httpApi", () => {
     const f = vi.fn(async () => new Response(null, { status: 204 }));
     await httpApi(f as unknown as typeof fetch).endSession("zz");
     expect((f.mock.calls[0] as unknown as [string])[0]).toBe("/api/sessions/zz/end");
+  });
+});
+
+describe("free-try messages", () => {
+  const row = { n: 1, skill: "s", problem: "$x$" };
+  it("parses a message and drops a malformed one", () => {
+    expect(
+      parseFreeTry({
+        key: "freeTryWelcome",
+        params: { a: "b", c: 1 },
+        problem: null,
+        offer: [row],
+        divider: true,
+      }),
+    ).toEqual({
+      key: "freeTryWelcome",
+      params: { a: "b" },
+      problem: null,
+      offer: [row],
+      divider: true,
+    });
+    expect(parseFreeTry({ key: null, problem: "p", offer: [] })?.key).toBeNull();
+    expect(parseFreeTry({ key: 3, offer: [] })).toBeNull();
+    expect(parseFreeTry({ key: "k", offer: [{ n: "1" }] })).toBeNull();
+    expect(parseFreeTry("text")).toBeNull();
+  });
+  it("turns free_try events into markers, in order, next to a divider", async () => {
+    const msg = JSON.stringify({
+      key: "freeTryCorrect",
+      params: {},
+      problem: null,
+      offer: [],
+      divider: false,
+    });
+    const f = vi.fn(
+      async () =>
+        new Response(
+          streamOf([
+            `event: divider\ndata: {}\n\nevent: free_try\ndata: ${msg}\n\nevent: free_try\ndata: {bad\n\nevent: done\ndata: {}\n\n`,
+          ]),
+          { status: 200 },
+        ),
+    );
+    const parts = await collect(httpApi(f as unknown as typeof fetch).streamTurn("s", "x", "en"));
+    expect(parts).toEqual([
+      { marker: "divider" },
+      {
+        marker: "free_try",
+        msg: { key: "freeTryCorrect", params: {}, problem: null, offer: [], divider: false },
+      },
+    ]);
+  });
+  it("createSession returns the lobby messages", async () => {
+    const lobby = { key: "freeTryWelcome", params: {}, problem: null, offer: [], divider: false };
+    const f = vi.fn(async () =>
+      Response.json({
+        session_id: "a",
+        grade: 8,
+        track: "standard",
+        lang: "en",
+        scripted: true,
+        opening: "",
+        free_try: [lobby],
+      }),
+    );
+    const s = await httpApi(f as unknown as typeof fetch).createSession({
+      grade: 8,
+      track: "standard",
+      lang: "en",
+    });
+    expect(s.freeTry).toEqual([lobby]);
+    expect(s.opening).toBe("");
   });
 });

@@ -13,6 +13,7 @@
 # against the previous version and will flag exactly that one key; QA updates the script.
 # v0.7 vs v0.6 (cycle 22; defect D-S3-03): every threshold, rule and event field is unchanged. v0.7 ADDS ONE engine-derived id,
 # `check_wrong_first_answer`, to transition_reasons.engine_derived (the exit 3 to 1 on a wrong first check answer). No existing key changes.
+# v0.9 cycle 45: ONE event added to logging.events (`free_input_routed`); no threshold, rule or existing event field changed. ladder_diff.py will flag the added key by design.
 # v0.8 vs v0.7 (cycle 29; ADR-0007 Amendment 3): every threshold and event field is unchanged. ONE key changes: teacher_view_row_types
 # artifact_interaction `detail` is now [template_id, result_label] (the teacher row shows the template display name and one result label only;
 # the in-memory artifact_event keeps the full allow-list). ADDS a `result_label_map` and a `worked_example_flag` note under artifact_events.rung_policy.
@@ -137,6 +138,10 @@ logging:
     artifact_shown:          [template_id, skill_id, problem_seq, source]                       # source: problem|inline
     artifact_event:          [template_id, kind, result, attempt_n, step_index, mc_id]          # mc_id only for a quiz distractor mapped to a misconception, else null
     artifact_failed:         [template_id, reason_code]
+    # v0.9 addition (cycle 45, free-try matcher, docs/pedagogy/free-try-matcher.md section 9; v0.9 is a draft, in-place addition). Coded fields only:
+    # route, reason_code, match_kind, topic_group, tie_break and the enumerations are in curriculum/v0.9/free-try-cues.yaml and the doc; skill_id is a
+    # curriculum id, score is an integer, the booleans are flags. NEVER the typed text, a math span, a matched cue or an echo of either.
+    free_input_routed:       [route, reason_code, match_kind, skill_id, topic_group, score, tie_break_used, help_cue_present, track_relaxed, offer_size]
 
 # ---------------------------------------------------------------------------------------------------------------------
 # v0.3 addition 1: mastery (PRD D-2, AC-06.3; architect proposal in docs/architecture.md section 7 adopted as config values).

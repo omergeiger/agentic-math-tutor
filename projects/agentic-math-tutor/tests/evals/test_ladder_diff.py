@@ -211,3 +211,39 @@ def test_worked_example_flag_must_not_become_a_blanket_exemption(v07: dict, v08:
     bad = copy.deepcopy(v08)
     bad["artifact_events"]["field_rules"]["attempt_n"] = "x"
     assert any("field_rules" in e for e in diff_ladder(bad, v07))
+
+
+# ---- v0.8 -> v0.9 (cycle 45, free-try matcher): exactly one added event, coded fields only --------------------------------------------
+@pytest.fixture
+def v09() -> dict:
+    return _load("v0.9")
+
+
+def test_v08_to_v09_passes_and_adds_only_free_input_routed(v08: dict, v09: dict) -> None:
+    assert diff_ladder(v09, v08) == []
+    assert set(v09["logging"]["events"]) - set(v08["logging"]["events"]) == {"free_input_routed"}
+    forbidden = set(v09["logging"].get("forbidden_fields", []))
+    assert not forbidden & set(v09["logging"]["events"]["free_input_routed"])  # no field that could hold typed text
+
+
+def test_v06_to_v09_chain_still_passes(v06: dict, v09: dict) -> None:
+    assert diff_ladder(v09, v06) == []
+
+
+def test_undeclared_added_event_fails(v08: dict, v09: dict) -> None:
+    bad = copy.deepcopy(v09)
+    bad["logging"]["events"]["typed_text_seen"] = ["text"]
+    assert any("undeclared event typed_text_seen" in e for e in diff_ladder(bad, v08))
+
+
+@pytest.mark.parametrize("field", ["typed_text", "math_span", "matched_cue"])
+def test_free_input_routed_with_an_extra_field_fails(v08: dict, v09: dict, field: str) -> None:
+    bad = copy.deepcopy(v09)
+    bad["logging"]["events"]["free_input_routed"].append(field)
+    assert any("free_input_routed fields differ" in e for e in diff_ladder(bad, v08))
+
+
+def test_free_input_routed_missing_a_field_fails(v08: dict, v09: dict) -> None:
+    bad = copy.deepcopy(v09)
+    bad["logging"]["events"]["free_input_routed"].remove("offer_size")
+    assert any("free_input_routed fields differ" in e for e in diff_ladder(bad, v08))

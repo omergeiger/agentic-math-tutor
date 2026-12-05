@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, Stri
 from amt.artifacts import equation_balancer, function_grapher, geometry_construction, number_line, quick_quiz
 from amt.artifacts.registry import ArtifactError
 from amt.curriculum.loader import Curriculum, CurriculumError
+from amt.freetry.planner import FreeTry
 from amt.llm.base import LLMProvider
 from amt.privacy.logging_filter import log_event
 from amt.session.store import Session, SessionStore
@@ -48,8 +49,11 @@ class SessionOut(BaseModel):
     track: str
     lang: str
     scripted: bool
-    opening: str
+    opening: str  # a persona's first problem; empty for free try, which starts in the lobby (see free_try)
     persona_id: str | None = None
+    free_try: list[dict[str, Any]] | None = (
+        None  # free-try lobby messages: string-table keys, bank data (no text)
+    )
 
 
 class TurnIn(BaseModel):
@@ -78,6 +82,11 @@ def _provider(request: Request) -> LLMProvider:
 def _agent(request: Request) -> TutorAgent:
     agent: TutorAgent = request.app.state.agent
     return agent
+
+
+def _freetry(request: Request) -> FreeTry:
+    ft: FreeTry = request.app.state.freetry
+    return ft
 
 
 def _curriculum(request: Request) -> Curriculum:
@@ -126,11 +135,12 @@ def create_session(body: CreateSession, request: Request, response: Response) ->
         p = _curriculum(request).personas[pid]
         grade, track, lang = p.grade, p.track, body.lang or p.language
     s = _store(request).create(grade, track, lang, pid)
+    lobby: list[dict[str, Any]] | None = None
     if pid is not None:
         opening = _agent(request).open(s.tutor, pid, s.grade, s.track, s.lang)
-    else:
-        s.tutor.grade, s.tutor.track = s.grade, s.track
-        opening = provider.opening(s.lang)
+    else:  # free try starts in the LOBBY (spec O-10): welcome and an offer, never the persona script
+        opening = ""
+        lobby = [m.to_json() for m in _freetry(request).start(s.tutor, s.free, s.grade, s.track, s.lang)]
     log_event("session_created", grade=s.grade, track=s.track, lang=s.lang, scripted_persona=pid is not None)
     return SessionOut(
         session_id=s.id,
@@ -140,6 +150,7 @@ def create_session(body: CreateSession, request: Request, response: Response) ->
         scripted=provider.is_scripted,
         opening=opening,
         persona_id=pid,
+        free_try=lobby,
     )
 
 
@@ -534,18 +545,22 @@ async def turn(sid: str, body: TurnIn, request: Request) -> StreamingResponse:
     session = _store(request).get(sid)
     if session is None:
         raise HTTPException(status_code=410, detail="session_gone")
-    index = session.turns
     session.turns += 1
     provider = _provider(request)
     log_event("turn", n=session.turns, lang=body.lang)  # the student's text is never logged or stored
     agent = _agent(request)
 
     async def default_stream() -> AsyncIterator[bytes]:
-        agent.observe(
-            session.tutor, body.text, body.trigger == "idle"
-        )  # coded signal events only; text discarded
-        async for tok in provider.stream_reply(index, body.lang):
-            yield _sse("token", {"t": tok})
+        if body.trigger == "idle":
+            agent.observe(
+                session.tutor, "", True
+            )  # the long-pause check-in carries no text; coded event only
+            return
+        # the matcher and planner are deterministic and call no model; the text is discarded inside this call
+        for m in _freetry(request).turn(session.tutor, session.free, body.text, body.lang):
+            if m.divider:
+                yield _sse("divider", {"key": "checkDividerLabel"})
+            yield _sse("free_try", m.to_json())
 
     async def persona_stream(s: Session, persona_id: str) -> AsyncIterator[bytes]:
         before = copy.deepcopy(

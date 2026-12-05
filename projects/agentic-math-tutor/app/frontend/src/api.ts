@@ -26,13 +26,29 @@ export type ArtifactSubmission =
 export type AnswerResult = "correct" | "incorrect" | "partial" | "reset" | "none";
 
 export type Track = "basic" | "standard" | "advanced";
+/** One row of a free-try offer: the ordinal the student can type or click, the skill name and a bank statement. */
+export interface OfferRow {
+  n: number;
+  skill: string;
+  problem: string;
+}
+/** One free-try tutor bubble: a string-table key (null = the bank statement alone), its parameters, an optional bank statement
+ * and an optional offer list. The server sends keys and bank data only, never composed text (AC-14.4). */
+export interface FreeTryMsg {
+  key: string | null;
+  params: Record<string, string>;
+  problem: string | null;
+  offer: OfferRow[];
+  divider: boolean;
+}
 export interface SessionInfo {
   sessionId: string;
   grade: 7 | 8 | 9;
   track: Track;
   lang: Lang;
   scripted: boolean;
-  opening: string;
+  opening: string; // a persona's first problem; empty for free try, which starts in the lobby
+  freeTry?: FreeTryMsg[]; // the free-try lobby messages (welcome and an offer)
 }
 
 export interface PersonaCard {
@@ -63,6 +79,7 @@ export type TurnMarker =
   | { marker: "message" }
   | { marker: "divider" }
   | { marker: "artifact"; payload: ArtifactPayload } // a quiz replaces the text bubble just streamed; a number line follows its text
+  | { marker: "free_try"; msg: FreeTryMsg } // a free-try tutor bubble built from a string key and bank data
   | { marker: "artifact_failed" }; // the build was refused (or the part was malformed): the text stays as the fallback
 
 /** A teacher-view text: plain catalog text, a string-table key with parameters, an LTR-isolated ID or number, or a joined list.
@@ -125,6 +142,32 @@ export interface TutorApi {
   getTeacherView(sessionId: string, lang: Lang): Promise<TeacherView>;
 }
 
+/** Shape check for a free-try message from the server; anything else is dropped (the turn then shows nothing, never invented text). */
+export function parseFreeTry(raw: unknown): FreeTryMsg | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const m = raw as Record<string, unknown>;
+  const offer = Array.isArray(m.offer) ? m.offer : [];
+  const rows = offer.filter(
+    (o): o is OfferRow =>
+      typeof o === "object" &&
+      o !== null &&
+      typeof (o as OfferRow).n === "number" &&
+      typeof (o as OfferRow).skill === "string" &&
+      typeof (o as OfferRow).problem === "string",
+  );
+  if ((m.key !== null && typeof m.key !== "string") || rows.length !== offer.length) return null;
+  const params: Record<string, string> = {};
+  if (typeof m.params === "object" && m.params !== null)
+    for (const [k, v] of Object.entries(m.params)) if (typeof v === "string") params[k] = v;
+  return {
+    key: m.key as string | null,
+    params,
+    problem: typeof m.problem === "string" ? m.problem : null,
+    offer: rows,
+    divider: m.divider === true,
+  };
+}
+
 export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi {
   const post = (url: string, body?: unknown) =>
     fetchFn(url, {
@@ -177,7 +220,9 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
         lang: Lang;
         scripted: boolean;
         opening: string;
+        free_try?: unknown[] | null;
       };
+      const freeTry = (j.free_try ?? []).map(parseFreeTry).filter((m): m is FreeTryMsg => m !== null);
       return {
         sessionId: j.session_id,
         grade: j.grade,
@@ -185,6 +230,7 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
         lang: j.lang,
         scripted: j.scripted,
         opening: j.opening,
+        ...(freeTry.length > 0 ? { freeTry } : {}),
       };
     },
     async *streamTurn(sessionId, text, lang) {
@@ -200,7 +246,15 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
         if (e.event === "token") yield (JSON.parse(e.data) as { t: string }).t;
         else if (e.event === "message_start") yield { marker: "message" };
         else if (e.event === "divider") yield { marker: "divider" };
-        else if (e.event === "artifact") {
+        else if (e.event === "free_try") {
+          let msg: FreeTryMsg | null = null;
+          try {
+            msg = parseFreeTry(JSON.parse(e.data));
+          } catch {
+            /* malformed part: nothing is shown for it */
+          }
+          if (msg) yield { marker: "free_try", msg };
+        } else if (e.event === "artifact") {
           let payload: unknown = null;
           try {
             payload = JSON.parse(e.data);

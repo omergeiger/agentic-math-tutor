@@ -16,6 +16,8 @@ from amt.api.loopback import LoopbackOnly
 from amt.api.routes import router
 from amt.config import Config, load_config
 from amt.curriculum.loader import Curriculum
+from amt.freetry.data import FreeTryData
+from amt.freetry.planner import FreeTry
 from amt.llm.mock import MockProvider
 from amt.session.store import SessionStore
 from amt.tutor.agent import TutorAgent
@@ -52,6 +54,8 @@ def create_app(config: Config | None = None, clock: Callable[[], float] = time.m
     app.state.teacher_names = {t: dict(names) for t, names in strings["templates"].items()}
     app.state.provider = provider
     app.state.agent = TutorAgent(provider.scenarios, curriculum)
+    # the free-try matcher data is validated here: an invalid cues file stops startup, it never degrades to "no match"
+    app.state.freetry = FreeTry(curriculum, FreeTryData.load(curriculum), app.state.agent)
     app.add_exception_handler(RequestValidationError, _validation_error)  # type: ignore[arg-type]
     app.add_middleware(LoopbackOnly)
     app.include_router(router)

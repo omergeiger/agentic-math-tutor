@@ -9,6 +9,16 @@ ALLOWED_EVENT_FIELD_ADDITIONS: dict[str, set[str]] = {'problem_closed': {'role'}
 # Deliberate additive ids per transition_reasons group (v0.7, D-S3-03): a group may gain exactly these ids and lose or change none.
 ALLOWED_TRANSITION_REASON_ADDITIONS: dict[str, set[str]] = {'engine_derived': {'check_wrong_first_answer'}}
 
+# v0.9 (cycle 45, free-try matcher, spec section 9): logging.events may gain exactly this event with exactly these fields (in this order).
+# Any other added event, or this one with other fields, is an undeclared change. Coded fields only: no text, span, cue or statement.
+# v0.4 (historical, in place): the three artifact events, so the v0.4 vs v0.3 pair keeps passing.
+ALLOWED_EVENT_ADDITIONS: dict[str, list[str]] = {
+    'artifact_event': ['template_id', 'kind', 'result', 'attempt_n', 'step_index', 'mc_id'],
+    'artifact_failed': ['template_id', 'reason_code'],
+    'artifact_shown': ['template_id', 'skill_id', 'problem_seq', 'source'],
+    'free_input_routed': ['route', 'reason_code', 'match_kind', 'skill_id', 'topic_group', 'score', 'tie_break_used', 'help_cue_present', 'track_relaxed', 'offer_size'],
+}
+
 # v0.8 (ADR-0007 Amendment 3), declared and exact; nothing else under these two keys may change:
 # artifact_events.rung_policy gains the key worked_example_flag only.
 ALLOWED_RUNG_POLICY_ADDITIONS: set[str] = {'worked_example_flag'}
@@ -118,6 +128,10 @@ def diff_ladder(lad: dict, lad2: dict | None) -> list[str]:
                         undeclared = gained - ALLOWED_EVENT_FIELD_ADDITIONS.get(en, set())
                         if lost: errs.append(f'ladder: logging.events.{en} lost fields {sorted(lost)} vs previous version')
                         if undeclared: errs.append(f'ladder: logging.events.{en} gained undeclared fields {sorted(undeclared)} vs previous version')
+                    added = set(lad['logging']['events']) - set(ev)
+                    for en in sorted(added):
+                        if en not in ALLOWED_EVENT_ADDITIONS: errs.append(f'ladder: logging.events gained undeclared event {en} vs previous version')
+                        elif lad['logging']['events'][en] != ALLOWED_EVENT_ADDITIONS[en]: errs.append(f'ladder: logging.events.{en} fields differ from the declared list {ALLOWED_EVENT_ADDITIONS[en]}')
                 elif lad['logging'].get(ek) != ev:
                     errs.append(f'ladder: logging.{ek} changed vs previous version')
         elif k == 'transition_reasons':

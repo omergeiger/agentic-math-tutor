@@ -16,12 +16,12 @@ import type { BalancerOutcome, BalancerSubmission } from "../artifacts/EquationB
 import { GeometryConstruction } from "../artifacts/GeometryConstruction";
 import type { GeometryResult, GeometrySubmission } from "../artifacts/GeometryConstruction";
 import type { AnswerResult, ArtifactSubmission } from "../api";
-import { t } from "../i18n";
+import { hasString, t } from "../i18n";
 import type { StringKey } from "../i18n";
 import { dirOf, detectStudentLang } from "../rendering/language";
 import type { Lang } from "../rendering/language";
 import { typedToMessage } from "../rendering/typedInput";
-import type { SessionInfo, StartParams, TutorApi } from "../api";
+import type { FreeTryMsg, SessionInfo, StartParams, TutorApi } from "../api";
 import { SessionGoneError } from "../api";
 
 interface Props {
@@ -32,6 +32,12 @@ interface Props {
   /** Back to the start screen, offered once the conversation has ended (its data is already dropped). */
   onBack?: () => void;
 }
+/** The text of a free-try bubble: its string-table entry (if any) and then the bank statement. No composed text comes from the server. */
+function freeTryText(m: FreeTryMsg, lang: Lang): string {
+  const head = m.key !== null && hasString(m.key) ? t(m.key as StringKey, lang, m.params) : "";
+  return [head, m.problem ?? ""].filter((x) => x !== "").join("\n\n");
+}
+
 type Phase = "starting" | "chat" | "confirm-end" | "ended" | "failed";
 
 export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
@@ -60,6 +66,17 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     document.documentElement.dir = dir;
   }, [lang, dir]);
 
+  const freeTryBubbles = (m: FreeTryMsg, msgLang: Lang): ChatMessage[] => [
+    ...(m.divider ? [{ id: nextId.current++, role: "divider" as const, text: "", lang: msgLang }] : []),
+    {
+      id: nextId.current++,
+      role: "tutor" as const,
+      text: freeTryText(m, msgLang),
+      lang: msgLang,
+      ...(m.offer.length > 0 ? { offer: m.offer } : {}),
+    },
+  ];
+
   const start = useCallback(async () => {
     setPhase("starting");
     setMessages([]);
@@ -75,7 +92,10 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
       });
       sessionRef.current = s;
       setSession(s);
-      setMessages([{ id: nextId.current++, role: "tutor", text: s.opening, lang: s.lang }]);
+      const lobby: ChatMessage[] = (s.freeTry ?? []).flatMap((m) => freeTryBubbles(m, s.lang));
+      setMessages(
+        s.freeTry ? lobby : [{ id: nextId.current++, role: "tutor", text: s.opening, lang: s.lang }],
+      );
       setPhase("chat");
     } catch {
       setPhase("failed");
@@ -131,7 +151,23 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
         for await (const part of api.streamTurn(s.sessionId, text, turnLang)) {
           if (typeof part !== "string") {
             if (part.marker === "message") current = null;
-            else if (part.marker === "artifact") {
+            else if (part.marker === "free_try") {
+              // the server's divider event (if any) already added the separator, so only the bubble is added here
+              const id = nextId.current++;
+              created.push(id);
+              current = null;
+              const msg = part.msg;
+              setMessages((m) => [
+                ...m,
+                {
+                  id,
+                  role: "tutor",
+                  text: freeTryText(msg, turnLang),
+                  lang: turnLang,
+                  ...(msg.offer.length > 0 ? { offer: msg.offer } : {}),
+                },
+              ]);
+            } else if (part.marker === "artifact") {
               // a quiz replaces the text just streamed (no duplicate); a number line keeps it (the inequality to solve is in
               // that text). On artifact_failed the text simply stays.
               const dup = part.payload.template_id === "quick-quiz" ? current : null;
@@ -210,15 +246,17 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     await answerArtifact(sub);
   const answerGrapher = async (sub: GrapherSubmission): Promise<GrapherResult> => await answerArtifact(sub);
 
-  const onSubmit = (ev: FormEvent) => {
-    ev.preventDefault();
-    const raw = input.trim();
+  const send = (raw: string) => {
     if (!raw || pending) return;
     const studentLang = detectStudentLang(raw, lang);
     const message = typedToMessage(raw);
     setMessages((m) => [...m, { id: nextId.current++, role: "student", text: message, lang: studentLang }]);
     setInput("");
     void runTurn(message, lang);
+  };
+  const onSubmit = (ev: FormEvent) => {
+    ev.preventDefault();
+    send(input.trim());
   };
 
   const endSession = async () => {
@@ -240,6 +278,7 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
       })
     : "";
 
+  const lastOfferId = [...messages].reverse().find((m) => m.offer && m.offer.length > 0)?.id;
   const showTeacher = teacherOpen && session !== null && phase !== "ended";
   return (
     <div className={`shell${showTeacher ? " with-panel" : ""}`} lang={lang} dir={dir}>
@@ -350,6 +389,8 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
                     key={m.id}
                     message={m}
                     who={L(m.role === "tutor" ? "tutorLabel" : "studentLabel")}
+                    onPick={m.id === lastOfferId && phase === "chat" ? (n) => send(String(n)) : undefined}
+                    pickDisabled={pending}
                   />
                 ),
               )}

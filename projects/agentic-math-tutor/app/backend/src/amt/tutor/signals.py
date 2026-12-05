@@ -223,15 +223,27 @@ class SignalEngine:
             else:
                 c.wrong_streak += 1
                 self._emit(state, "wrong_streak", c.wrong_streak)
-        elif cls == HELP_REQUEST:
+        elif cls in (HELP_REQUEST, NEGATIVE_REPLY):
+            self._count(state, cls)
+        return TurnResult(cls, correct, unaided)
+
+    def on_class(self, state: TutorState, cls: str) -> None:
+        """Count a `help_request` or `negative_reply` already classified by the caller (the free-try matcher routes first, so
+        the class is known and the text is not read again). Same counters and `signal` events as `on_text`."""
+        self.end_pause(state)
+        if cls in (HELP_REQUEST, NEGATIVE_REPLY):
+            self._count(state, cls)
+
+    def _count(self, state: TutorState, cls: str) -> None:
+        c = state.signals
+        if cls == HELP_REQUEST:
             c.help_request += 1
             c.aided_on_step = True
             self._emit(state, "help_request", c.help_request)
-        elif cls == NEGATIVE_REPLY:
+        else:
             c.negative_reply += 1
             c.aided_on_step = True
             self._emit(state, "negative_reply", c.negative_reply)
-        return TurnResult(cls, correct, unaided)
 
     def on_artifact_answer(self, state: TutorState, correct: bool) -> None:
         """An artifact `answer_submitted` counts toward wrong_streak like a typed answer."""

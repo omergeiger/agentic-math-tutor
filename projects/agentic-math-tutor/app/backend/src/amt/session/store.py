@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from amt.freetry.planner import FreeTryState
 from amt.tutor.state import TutorState
 
 if TYPE_CHECKING:
@@ -36,6 +37,9 @@ class Session:
     ended: bool = field(default=False)
     persona_id: str | None = None  # synthetic demo persona (a script id such as P05), never a real student
     tutor: TutorState = field(default_factory=TutorState)  # ladder position and coded events, no text
+    free: FreeTryState = field(
+        default_factory=FreeTryState
+    )  # free-try problem refs and counters, never typed text
     artifacts: dict[
         str,
         QuizArtifact

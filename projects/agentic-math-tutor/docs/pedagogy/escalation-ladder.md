@@ -226,3 +226,7 @@ Data, not code: all cues, limits and test strings are in config `student_text_si
 ## Geometry worked figure at rung 4 (D-S15-02)
 
 The geometry-construction `show_solution` figure is a rung 4 (or worked-example mode) element only. It draws language-neutral role tags (shape and one Latin letter `a`, `b`, `c`; no Hebrew or English word in the SVG) and an HTML legend with the glossary terms. Below rung 4 the figure shows tags and legend rows only for roles the student marked. Full rules: `docs/artifacts/geometry-construction.md`, section 7, rulings 10 and 11. The D9 check question still follows the worked figure; no ladder signal or log field changes.
+
+## Free-try routing (cycle 45)
+
+In a free-try session, typed text that names a topic or contains a problem is routed by the deterministic matcher in `docs/pedagogy/free-try-matcher.md` before the section 10 classes `help_request`, `negative_reply` and `other` (an `answer_attempt` and a stated preference still come first). The matcher opens every new problem at rung 1, never starts worked-example mode, never replaces the D9 check (a request made while a problem is open is queued until its check closes) and logs one coded event `free_input_routed`. No threshold or transition above changes.

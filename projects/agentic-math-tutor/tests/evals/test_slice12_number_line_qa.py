@@ -430,6 +430,8 @@ def test_p05_scripted_run_with_marks_teacher_view_and_ladder(lang: str) -> None:
 def test_p05_repeated_partial_never_builds_wrong_streak_and_other_signals_still_register(lang: str) -> None:
     with TestClient(create_app(CFG)) as c:
         sid = c.post("/api/sessions", json={"lang": lang}).json()["session_id"]
+        # free try starts in the lobby, where no counter exists (matcher spec R-3): open a problem so help and negative replies count
+        c.post(f"/api/sessions/{sid}/turns", json={"text": "3x + 2 > 11", "lang": lang})
         a = inject(c, sid, "prob-ie-02", lang)
         for _ in range(5):
             assert post(c, sid, a, boundary=-3, closed=False, direction="larger").json() == {"result": "partial"}

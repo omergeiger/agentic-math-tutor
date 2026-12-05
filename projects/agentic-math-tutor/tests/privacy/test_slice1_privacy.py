@@ -83,6 +83,7 @@ def test_store_holds_no_content_and_is_empty_after_end(client: TestClient) -> No
     s = store.create(8, "standard", "he")
     assert set(vars(s)) == {
         "id", "grade", "track", "lang", "last_seen", "turns", "ended", "persona_id", "tutor",
+        "free",  # cycle 45: free-try problem refs and counters, never typed text
         "artifacts",  # cycle 14: shown quizzes (server-side key, in memory, empty for an unscripted session)
     }
 

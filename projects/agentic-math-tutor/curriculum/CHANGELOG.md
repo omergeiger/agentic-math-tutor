@@ -25,6 +25,13 @@ Cycle 40 (slice 14 gate rulings D-S14-04 and D-S14-05; geometry-construction fir
 - Docs: `docs/artifacts/equation-balancer.md` (rulings section; answer row stays open after the step cap, new `eb.cap` wording, teacher name changed); `docs/artifacts/geometry-construction.md` ("First build scope" section).
 - No ladder-config key, skill map or problem change. Open: `prob-tc-s1` uses `mode: label_included_angle`, which is not in the geometry schema (see the geometry spec).
 
+Cycle 45 (gate defect D-G44-01, spec side: free-try input matcher and planner; v0.9 is still a draft, so these are in-place additions, nothing released):
+- New data file `v0.9/free-try-cues.yaml` (thresholds, weights, shapes, scope-limit topics, out-of-subset topic groups, per-skill cues by glossary id, request phrases). All lists unverified (`lists_verified: false`); no Hebrew math word is typed in it.
+- Glossary: 5 terms added for the scope-limit cues (`trigonometry`, `tangent`, `thales-theorem`, `proof`, `rhombus`), all `verified: false`, `source: unverified`. 192 terms, 0 verified.
+- Ladder config 0.9: ONE event added to `logging.events` (`free_input_routed`, coded fields only). No threshold, rule or existing event field changed; `tests/scripts/ladder_diff.py` will flag the added key by design and QA updates it.
+- Docs: `docs/pedagogy/free-try-matcher.md` v0.1 (pipeline, matching algorithm, planner, fallback, logging, 33 test rows, open issues).
+- Not done: rung 2 prompts per solution-outline goal for free-try problems (80 goals), banks for grades 7 and 9, teacher review of cues and Hebrew string drafts; the developer has not implemented anything.
+
 ## v0.8 - 2026-12-05 (draft)
 
 Cycle 29 (ADR-0007 Amendment 3, request item 2; D-S10-04, D-S10-06). Created `v0.8/` by copying v0.7 (all files, version fields set to "0.8"); v0.7 is untouched and still the served version (the app is pinned to 0.7 in `config.py`). Nothing is released.

@@ -1,0 +1,168 @@
+# Free-try input matcher data v0.9 - DATA for the deterministic matcher on the mock provider (PRD AC-14.4, AC-06.1, AC-06.4, AC-06.6, D-16).
+# Behavior rules: docs/pedagogy/free-try-matcher.md. Nothing here is prompt text; the matcher reads it, the LLM never does.
+# v0.9 is still a draft, so this is an in-place addition (precedent: cycles 35, 38, 40); logged in curriculum/CHANGELOG.md.
+#
+# STATUS: every list, weight and threshold below is a design default by the learning-designer. lists_verified: false means
+# unverified teen Hebrew and English usage; a teacher must review before any claim of coverage (PRD risk R-3).
+# Hebrew math words are NOT written here: a cue names a glossary term id (`terms:`) and the loader resolves he / en (plural,
+# he_forms) from glossary.yaml, so the glossary stays the only source of Hebrew math terms (hebrew-math-rtl rule 1).
+# The only Hebrew literals in this file are non-math request phrases (colloquial, unverified).
+version: "0.9"
+curriculum_version: "0.9"
+status: draft
+lists_verified: false
+verified: false
+
+input:
+  max_chars: 500                 # longer messages are cut to the first 500 characters BEFORE any matching (cost cap and privacy)
+  normalize_ref: "ladder-config.yaml student_text_signals.normalize (same steps, same order)"
+  normalize_extra:               # applied once, after nfkc_and_trim, to the text AND to every math span (all in memory only)
+    - map_hebrew_indic_and_arabic_indic_digits_to_ascii
+    - map_operators: {"×": "*", "·": "*", "÷": "/", "−": "-", "–": "-", "־": "-", "≤": "<=", "≥": ">=", "√": "sqrt", "π": "pi"}
+    - english_plural_strip       # a Latin token of 4+ letters ending in "s" also matches without the final "s"
+  math_spans: "extract before masking: $...$ spans, plus bare runs of [0-9a-z+*/^()=<>.,%-] that contain at least one digit or the letter x or y and at least one operator or relation (a lone number is not a span)"
+  canonical_math: "spaces removed; implicit multiplication made explicit (3x -> 3*x, 2(x+1) -> 2*(x+1)); unary minus kept; lowercase; relations as = < > <= >=; sqrt{n} and sqrt(n) both -> sqrt(n); % kept; a trailing period or comma dropped. Not algebra: no sorting, no solving, no sympy. Two spans match only if their canonical strings are equal."
+  tokenization: whitespace_split_after_normalize
+  hebrew_prefix_tolerance_ref: "ladder-config.yaml student_text_signals.hebrew_prefix_tolerance"
+
+thresholds:
+  skill_match_min_score: 3
+  weights: {phrase: 3, term: 3, weak_term: 1, shape: 4}
+  caps: {phrase: 6, term: 6, weak_term: 2, shape: 4}   # per skill; a skill's score is the sum of the capped parts
+  weak_terms: [graph, line, root, leg, area, number-line, side-of-equation, right-triangle]   # generic words: they add 1 and can never match a skill alone
+  dedupe: "one token span scores once per skill, at its highest weight (a phrase and a term that normalize to the same tokens are one hit)"
+  ambiguity_margin: 1                        # top score minus runner-up below this goes to the tie-break chain
+  offer_size: 3                              # problems in a fallback offer (one per distinct skill when possible)
+  offer_selection_ordinals:                  # a typed message that, after normalization, equals one of these selects an item of a pending offer
+    "1": 1
+    "2": 2
+    "3": 3
+    he: {"א": 1, "ב": 2, "ג": 3, "א'": 1, "ב'": 2, "ג'": 3}
+    en: {"a": 1, "b": 2, "c": 3, "first": 1, "second": 2, "third": 3, "one": 1, "two": 2, "three": 3}
+  tie_break_order:                           # applied in order until one skill remains
+    - higher_score
+    - has_shape_hit
+    - session_grade_in_skill_grades
+    - earlier_in_demo_subset_suggested_demo_order
+    - skill_id_ascending
+  difficulty_target_by_track: {basic: 1, standard: 2, advanced: 3}   # starting difficulty for an unscripted pick; nearest available, lower first
+  problem_pick_order: "exact problem match > main items of the matched skill with the session track in `tracks`, difficulty nearest the track target (lower first), then bank file order, never an id already used this session; if every such item was used, the lowest-difficulty unused main item of any track (log track_relaxed); if none are unused, the matched skill counts as `no_items_for_skill`"
+
+shapes:                          # tested on each canonical math span; regexes are over the canonical string; first listed skill is the preferred one
+  - id: inequality_one_var
+    test: "exactly one of < > <= >=, no '=' alone, one variable letter x, no '^', no 'y'"
+    skills: [alg-8-inequality-1var]
+  - id: system_two_relations
+    test: "two or more '=' relations in the message (split on ';' ',' 'and' newline '{' or two spans) whose letters include both x and y"
+    skills: [alg-8-system-linear-eq]
+  - id: line_function_form
+    test: "regex ^y=.*x.*$ with no second letter other than x and y, no '^'"
+    skills: [alg-8-linear-function, alg-8-line-equation]
+  - id: linear_equation_one_var
+    test: "exactly one '=', one variable letter x, no 'y', no '^', degree 1 (x not multiplied by x, not under sqrt, not in a denominator)"
+    skills: [alg-7-linear-eq-1var]
+  - id: quadratic_form
+    test: "regex x\\^2 present together with exactly one '='"
+    skills: [alg-9-quadratic-equation]
+  - id: square_root_expression
+    test: "contains sqrt( with a numeric argument or sqrt applied to a sum of numbers"
+    skills: [num-8-roots]
+  - id: percent_expression
+    test: "contains '%' next to a number"
+    skills: [num-8-percent-applications]
+  - id: bracket_expansion
+    test: "no relation, one variable x, contains a number or sign followed by '(' with x inside"
+    skills: [alg-7-expand-brackets]
+  - id: signed_integer_arithmetic
+    test: "only integers of at most 3 digits, only + and -, at least one '(-' or '--' or '+-'"
+    skills: [num-7-add-sub-integers]
+  - id: pure_arithmetic
+    test: "digits and the operators + - * / only, no letter, no relation, not signed_integer_arithmetic"
+    skills: []                   # NO skill: off-bank arithmetic (for example 123456*789) is a fallback, never a match
+
+# Scope-limit topics (PRD AC-06.6 and AC-06.5): never taught, in any grade, even when asked. They are checked BEFORE every skill cue.
+scope_limit_topics:
+  - id: trigonometry
+    terms: [trigonometry, sine, cosine, tangent]
+    latin_phrases: [sin, cos, tan, trig]
+    relates_to_skill: geo-9-trigonometry-intro
+  - id: thales
+    terms: [thales-theorem]
+    latin_phrases: [thales]
+  - id: quadrilateral_family_proof
+    all_of:                      # BOTH groups must hit anywhere in the message
+      - {terms: [proof], latin_phrases: [prove, proof]}
+      - {terms: [quadrilateral, parallelogram, rectangle, rhombus, trapezoid, square-shape], latin_phrases: [quadrilateral, parallelogram, rhombus, trapezoid]}
+
+# Map skills outside the demo subset that a student may name (PRD AC-06.4): the reply says it is outside the demo subset.
+# Only groups are listed (not all 70 skills); anything else unrecognised is plain no_match.
+out_of_subset_topics:
+  - {id: statistics_probability, terms: [probability, mean, median, mode, frequency, relative-frequency, bar-chart, pie-chart], skills: [num-8-frequency-data, num-8-central-tendency, num-8-probability-basic, num-8-probability-two-stage]}
+  - {id: cylinder_solids, terms: [cylinder, lateral-surface, volume, surface-area], skills: [geo-8-cylinder, geo-9-volume-surface]}
+  - {id: algebraic_fractions, terms: [algebraic-fraction], skills: [alg-8-algebraic-fractions-simplify, alg-8-fractional-equations, alg-9-algebraic-fractions]}
+  - {id: zero_product, terms: [zero-product-property], skills: [alg-8-zero-product]}
+  - {id: powers_rules, terms: [power, exponent], skills: [num-9-powers-rules, num-7-powers-intro]}
+  - {id: circle_geometry, terms: [circle, radius, diameter], skills: [geo-7-circle-basics, geo-9-circle-angles]}
+
+# Per-skill cues for the demo-subset skills (grade 8 plus the grade 7 and 9 persona skills). `terms` = glossary ids resolved to he / en
+# (and he_plural, he_forms); `phrases` = colloquial request wording, unverified. Shapes score through the `shapes` block above.
+skills:
+  num-8-roots:
+    terms: [square-root, root, perfect-square]
+    phrases: {he: [], en: ["square root", "sqrt"]}
+  geo-8-pythagoras:
+    terms: [pythagorean-theorem, hypotenuse, leg, right-triangle]
+    phrases: {he: [], en: ["pythagoras", "pythagorean"]}
+  alg-8-linear-function:
+    terms: [linear-function, slope, increasing-function, decreasing-function, graph]
+    phrases: {he: [], en: ["linear function", "slope", "y intercept"]}
+  alg-8-line-equation:
+    terms: [line]
+    phrases: {he: [], en: ["equation of a line", "equation of the line", "line through"]}
+  alg-8-system-linear-eq:
+    terms: [system-of-equations, intersection-point]
+    phrases: {he: [], en: ["system of equations", "two equations", "simultaneous"]}
+  alg-8-inequality-1var:
+    terms: [inequality, reverse-inequality-sign-verb, number-line]
+    phrases: {he: [], en: ["inequality", "inequalities"]}
+  num-8-percent-applications:
+    terms: [percent, percent-increase, percent-decrease]
+    phrases: {he: [], en: ["percent", "percentage", "discount", "vat"]}
+  geo-8-triangle-congruence:
+    terms: [triangle-congruence, congruent-triangles]
+    phrases: {he: [], en: ["congruent", "congruence"]}
+  alg-7-linear-eq-1var:
+    terms: [solution-of-equation, solving-equations, side-of-equation]
+    phrases: {he: [], en: ["solve for x", "linear equation"]}
+  num-7-add-sub-integers:
+    terms: [negative-number]
+    phrases: {he: [], en: ["negative numbers", "minus minus"]}
+  geo-7-perimeter-area-polygons:
+    terms: [perimeter, area]
+    phrases: {he: [], en: ["perimeter", "area of"]}
+  alg-7-expand-brackets:
+    terms: [expanding-brackets]
+    phrases: {he: [], en: ["expand", "brackets", "parentheses"]}
+  alg-9-quadratic-equation:
+    terms: [quadratic-equation]
+    phrases: {he: [], en: ["quadratic"]}
+  geo-8-triangle-similarity:
+    terms: [triangle-similarity, similarity-ratio, aa-similarity]
+    phrases: {he: [], en: ["similar triangles", "similarity"]}
+  # The `phrases.he` lists are intentionally empty in this draft: Hebrew topic names come from the glossary terms above, so no Hebrew
+  # math word is typed in this file. Colloquial Hebrew request phrases (not math) are in `request_phrases`. A teacher may add he phrases
+  # that are not glossary terms; each addition is a data change, no code change.
+
+# Non-math request wording. Used only to set coded flags in the event, never to select a skill.
+request_phrases:
+  answer_seeking:           # sets the coded flag help_cue_present in the event; it never changes routing by itself
+    source: "ladder-config.yaml student_text_signals.help_request.cues (he and en), used as-is; not copied here so the two lists cannot drift"
+  explicit_worked_example:       # D4 trigger: explicit statement only, handled by the ladder engine, listed here only so the matcher never claims the turn
+    he: ["תראה לי דוגמה", "תראי לי דוגמה", "אפשר דוגמה", "אני רוצה דוגמה", "אני לומד מדוגמאות", "אני לומדת מדוגמאות"]
+    en: ["show me an example", "i want an example", "can i see an example", "i learn from examples"]
+  ambiguous_worked_example:      # D4 ask_once_if_unsure
+    he: ["תראה לי איך", "תראי לי איך", "איך עושים"]
+    en: ["show me how", "how do you do this", "how do i do this"]
+  teach_request:                 # sets request_kind=teach in the event; same effect as a topic name alone
+    he: ["תלמד אותי", "תלמדי אותי", "אני רוצה ללמוד", "בוא נתרגל", "בואי נתרגל", "תן לי תרגיל", "תני לי תרגיל"]
+    en: ["teach me", "i want to learn", "let's practice", "lets practice", "give me a problem", "give me an exercise"]
