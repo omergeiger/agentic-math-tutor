@@ -6,6 +6,7 @@ import type { ChatMessage } from "../components/MessageBubble";
 import { FormulaPreview } from "../components/FormulaPreview";
 import { TeacherView } from "../components/TeacherView";
 import { QuickQuiz } from "../artifacts/QuickQuiz";
+import { presetFor } from "../artifacts/QuickQuiz";
 import type { QuizResult, QuizSubmission } from "../artifacts/QuickQuiz";
 import { NumberLine } from "../artifacts/NumberLine";
 import type { NumberLineResult, NumberLineSubmission } from "../artifacts/NumberLine";
@@ -22,7 +23,7 @@ import type { StringKey } from "../i18n";
 import { dirOf, detectStudentLang } from "../rendering/language";
 import type { Lang } from "../rendering/language";
 import { typedToMessage } from "../rendering/typedInput";
-import type { FreeTryMsg, SessionInfo, StartParams, TutorApi } from "../api";
+import type { FreeTryMsg, NextReply, SessionInfo, StartParams, TutorApi } from "../api";
 import { SessionGoneError } from "../api";
 
 interface Props {
@@ -48,6 +49,8 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
+  const [fill, setFill] = useState<NextReply | null>(null); // O13: the scripted next reply (autofill sessions only)
+  const [quizDone, setQuizDone] = useState<number[]>([]); // message ids of quizzes the presenter already submitted
   const [retry, setRetry] = useState<{ text: string; lang: Lang } | null>(null);
   const [teacherOpen, setTeacherOpen] = useState(false);
   const [teacherTick, setTeacherTick] = useState(0); // bumped after each turn and answer so an open view refreshes
@@ -58,6 +61,7 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
   const langRef = useRef(lang);
   langRef.current = lang;
   const dir = dirOf(lang);
+  const autofill = session?.autofill === true;
   const paramsRef = useRef(params);
   paramsRef.current = params;
 
@@ -66,6 +70,25 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
   }, [lang, dir]);
+
+  useEffect(() => setFill(null), [lang]); // a language switch drops the old-language reply until the new one arrives
+
+  // O13: after every tutor reply (and on a language switch) ask for the scripted next reply; it is shown, never stored or logged
+  useEffect(() => {
+    if (!autofill || !api.getNextReply || phase !== "chat" || pending || !session) return;
+    let live = true;
+    api
+      .getNextReply(session.sessionId, lang)
+      .then((r) => live && setFill(r))
+      .catch((e: unknown) => {
+        if (!live) return;
+        setFill(null);
+        if (e instanceof SessionGoneError) setPhase("ended");
+      });
+    return () => {
+      live = false;
+    };
+  }, [autofill, api, phase, pending, session, lang, messages.length]);
 
   const freeTryBubbles = (m: FreeTryMsg, msgLang: Lang): ChatMessage[] => [
     ...(m.divider ? [{ id: nextId.current++, role: "divider" as const, text: "", lang: msgLang }] : []),
@@ -83,6 +106,8 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     setMessages([]);
     setRetry(null);
     setInput("");
+    setFill(null);
+    setQuizDone([]);
     setTeacherOpen(false);
     try {
       const s = await api.createSession({
@@ -263,10 +288,15 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     const message = typedToMessage(raw);
     setMessages((m) => [...m, { id: nextId.current++, role: "student", text: message, lang: studentLang }]);
     setInput("");
+    setFill(null);
     void runTurn(message, lang);
   };
   const onSubmit = (ev: FormEvent) => {
     ev.preventDefault();
+    if (autofill) {
+      if (fill && !gated) send(fill.text.trim()); // the presenter only presses send: the text box is read-only
+      return;
+    }
     send(input.trim());
   };
 
@@ -288,6 +318,18 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
         track: L(`track_${session.track}` as StringKey),
       })
     : "";
+
+  // O13: the newest artifact is the one the scripted reply answers; a quiz gets that reply pre-selected and must be submitted first
+  const lastArtifact = [...messages].reverse().find((m) => m.role === "artifact");
+  const quizPreset =
+    autofill &&
+    fill &&
+    lastArtifact?.quiz?.template_id === "quick-quiz" &&
+    !quizDone.includes(lastArtifact.id)
+      ? presetFor(lastArtifact.quiz, fill.text)
+      : null;
+  const gated = quizPreset !== null;
+  const shownInput = autofill ? (fill?.text ?? "") : input;
 
   const lastOfferId = [...messages].reverse().find((m) => m.offer && m.offer.length > 0)?.id;
   const showTeacher = teacherOpen && session !== null && phase !== "ended";
@@ -379,24 +421,49 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
                     {L("checkDividerLabel")}
                   </div>
                 ) : m.role === "artifact" && m.quiz ? (
-                  <ArtifactBoundary key={m.id} payload={m.quiz} lang={m.lang} onFailed={reportFailed}>
-                    {m.quiz.template_id === "number-line" ? (
-                      <NumberLine key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerLine} />
-                    ) : m.quiz.template_id === "function-grapher" ? (
-                      <FunctionGrapher key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerGrapher} />
-                    ) : m.quiz.template_id === "equation-balancer" ? (
-                      <EquationBalancer key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerBalancer} />
-                    ) : m.quiz.template_id === "geometry-construction" ? (
-                      <GeometryConstruction
-                        key={m.id}
-                        payload={m.quiz}
-                        lang={m.lang}
-                        onSubmit={answerGeometry}
-                      />
-                    ) : (
-                      <QuickQuiz key={m.id} payload={m.quiz} lang={m.lang} once onSubmit={answerQuiz} />
-                    )}
-                  </ArtifactBoundary>
+                  <div
+                    key={m.id}
+                    className={
+                      autofill && m.quiz.template_id !== "quick-quiz" ? "artifact-locked" : undefined
+                    }
+                    inert={autofill && m.quiz.template_id !== "quick-quiz"}
+                    data-testid={
+                      autofill && m.quiz.template_id !== "quick-quiz" ? "artifact-locked" : undefined
+                    }
+                  >
+                    <ArtifactBoundary payload={m.quiz} lang={m.lang} onFailed={reportFailed}>
+                      {m.quiz.template_id === "number-line" ? (
+                        <NumberLine key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerLine} />
+                      ) : m.quiz.template_id === "function-grapher" ? (
+                        <FunctionGrapher key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerGrapher} />
+                      ) : m.quiz.template_id === "equation-balancer" ? (
+                        <EquationBalancer
+                          key={m.id}
+                          payload={m.quiz}
+                          lang={m.lang}
+                          onSubmit={answerBalancer}
+                        />
+                      ) : m.quiz.template_id === "geometry-construction" ? (
+                        <GeometryConstruction
+                          key={m.id}
+                          payload={m.quiz}
+                          lang={m.lang}
+                          onSubmit={answerGeometry}
+                        />
+                      ) : (
+                        <QuickQuiz
+                          key={m.id}
+                          payload={m.quiz}
+                          lang={m.lang}
+                          once
+                          onSubmit={answerQuiz}
+                          lockInputs={autofill}
+                          preset={m.id === lastArtifact?.id ? quizPreset : null}
+                          onDone={() => setQuizDone((d) => [...d, m.id])}
+                        />
+                      )}
+                    </ArtifactBoundary>
+                  </div>
                 ) : (
                   <MessageBubble
                     key={m.id}
@@ -423,23 +490,35 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
                 <input
                   type="text"
                   dir="auto"
-                  value={input}
+                  value={shownInput}
+                  readOnly={autofill}
+                  data-testid={autofill ? "scripted-input" : undefined}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={L("inputPlaceholder")}
                   aria-label={L("inputLabel")}
                   maxLength={2000}
                   autoComplete="off"
-                  disabled={phase !== "chat"}
+                  disabled={phase !== "chat" || (autofill && fill === null)}
                 />
                 <button
                   type="submit"
                   className="primary"
-                  disabled={phase !== "chat" || pending || input.trim() === ""}
+                  disabled={phase !== "chat" || pending || shownInput.trim() === "" || gated}
                 >
                   {L("send")}
                 </button>
               </div>
-              <FormulaPreview value={input} lang={lang} dir={dir} label={L("previewLabel")} />
+              {autofill && fill?.mistake && (
+                <p
+                  className="mistake-cue"
+                  data-testid="mistake-cue"
+                  title={fill.mistake.name}
+                  aria-label={`${L("deliberateMistake")}: ${fill.mistake.name}`}
+                >
+                  <span aria-hidden="true">⚠</span> {L("deliberateMistake")}
+                </p>
+              )}
+              <FormulaPreview value={shownInput} lang={lang} dir={dir} label={L("previewLabel")} />
             </div>
           </form>
         )}

@@ -32,7 +32,7 @@ def patched(session, cur, persona_id, lang, spec):  # noqa: ANN001
 
 
 routes._artifact_part = patched
-app = create_app(replace(Config(), port=port, frontend_dist=Path(dist), mock_delay_ms=5))
+app = create_app(replace(Config(), port=port, frontend_dist=Path(dist), mock_delay_ms=5, demo_autofill=False))
 
 
 @app.get("/__qa/set")

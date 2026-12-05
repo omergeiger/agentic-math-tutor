@@ -66,6 +66,11 @@
       "en": false,
       "ref": "W2"
     },
+    "deliberateMistake": {
+      "he": false,
+      "en": false,
+      "ref": "O13 presenter cue next to the scripted reply (not student-facing); the misconception name is the tooltip"
+    },
     "inputLabel": {
       "he": false,
       "en": false,

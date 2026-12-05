@@ -155,3 +155,7 @@ Cycle 56 (D-G44-08 item 4; v0.9 is still a draft, so these are in-place addition
 Cycle 57 (D-G44-08 item 5, last; v0.9 is still a draft, so these are in-place additions, nothing released):
 - Personas: P14 "Roni" added to `v0.9/personas.yaml` (grade 8, standard, he, `geo-8-triangle-congruence`, `MC-ssa-is-congruence`; opening `prob-tc-02`, check `prob-tc-c1` at easier level; wrong_streak 2, guided solve, no rung 4). Demo subset: `persona_ids: [P14]`, `persona_gap: false`. Roster row and outline added to `docs/pedagogy/personas.md`. Mock scenario `sc-P14` added to `app/backend/data/mock_replies.yaml` (14 scenarios). No glossary term added; scenario strings `verified: false`. All 8 grade 8 demo-subset skills now have a persona script.
 - Fix: `sc-P11` rung-1 message trimmed from 3 questions to 2.
+
+O13 demo autofill (v0.9 is still a draft, so these are in-place additions, nothing released):
+- Personas: `demo_reply: {he, en, verified: false}` added to the student turns whose reply is a word or sentence (P02-P09, P14); read by the demo autofill (`GET /api/sessions/{id}/next-reply`). Resolution: demo_reply[lang], utterance_<lang>, value.
+- Glossary: no term added (the demo replies reuse `sss`; "דוגמה פתורה" is pedagogical chrome wording, like the existing UI strings).

@@ -1,6 +1,6 @@
 // quick-quiz (docs/artifacts/quick-quiz.md, ADR-0007). Inline <figure>, no canvas, no storage: the selection and the typed
 // answer live only in component state and go to the parent once, on "Check". The payload carries no key (server side check).
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { MathText } from "../components/MathText";
 import { t } from "../i18n";
 import { dirOf } from "../rendering/language";
@@ -46,6 +46,19 @@ export function isQuizPayload(p: unknown): p is QuizPayload {
   return q.mode !== "reveal_answer" || typeof q.reveal === "string";
 }
 
+/** O13: the scripted answer for a quiz, matched on the option label (math delimiters and spaces ignored) or typed as is. */
+export interface QuizPreset {
+  choice?: string;
+  text?: string;
+}
+const norm = (x: string) => x.replace(/\$|\\,|\s/g, "");
+export function presetFor(payload: QuizPayload, reply: string): QuizPreset | null {
+  if (payload.mode === "short_answer") return { text: reply };
+  if (payload.mode !== "multiple_choice") return null;
+  const o = payload.options?.find((x) => norm(x.label) === norm(reply));
+  return o ? { choice: o.option_id } : null;
+}
+
 interface Props {
   payload: QuizPayload;
   lang: Lang;
@@ -53,9 +66,22 @@ interface Props {
   onSubmit: (s: QuizSubmission) => Promise<QuizResult>;
   /** Chat mode: the first verdict, right or wrong, ends the quiz (inputs and Check stay disabled). Default allows a retry. */
   once?: boolean;
+  /** O13 demo autofill: inputs are locked; a preset fills the scripted answer so only "Check" is pressed. */
+  lockInputs?: boolean;
+  preset?: QuizPreset | null;
+  /** Called after the verdict arrives (the chat then lets the presenter send the turn). */
+  onDone?: () => void;
 }
 
-export function QuickQuiz({ payload, lang, onSubmit, once = false }: Props) {
+export function QuickQuiz({
+  payload,
+  lang,
+  onSubmit,
+  once = false,
+  lockInputs = false,
+  preset,
+  onDone,
+}: Props) {
   const dir = dirOf(lang);
   const L = (k: Parameters<typeof t>[0]) => t(k, lang);
   const uid = useId();
@@ -65,6 +91,12 @@ export function QuickQuiz({ payload, lang, onSubmit, once = false }: Props) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const locked = result === "correct" || busy || (once && result !== null);
+  const inputsLocked = locked || lockInputs;
+  useEffect(() => {
+    if (!preset || result !== null) return;
+    if (preset.choice !== undefined) setChoice(preset.choice);
+    if (preset.text !== undefined) setText(preset.text);
+  }, [preset, result]);
   const ready = payload.mode === "multiple_choice" ? choice !== null : text.trim() !== "";
 
   const check = async () => {
@@ -76,6 +108,7 @@ export function QuickQuiz({ payload, lang, onSubmit, once = false }: Props) {
       if (payload.mode === "multiple_choice") s.option_id = choice!;
       else s.answer = text;
       setResult(await onSubmit(s));
+      onDone?.();
     } catch {
       setFailed(true); // nothing is lost: the selection stays
     } finally {
@@ -105,7 +138,7 @@ export function QuickQuiz({ payload, lang, onSubmit, once = false }: Props) {
                   name={`quiz-${uid}`}
                   value={o.option_id}
                   checked={choice === o.option_id}
-                  disabled={locked}
+                  disabled={inputsLocked}
                   onChange={() => {
                     setChoice(o.option_id);
                     setResult(null); // a new pick after a wrong answer clears the old verdict
@@ -124,6 +157,7 @@ export function QuickQuiz({ payload, lang, onSubmit, once = false }: Props) {
                 autoComplete="off"
                 maxLength={200}
                 value={text}
+                readOnly={lockInputs}
                 disabled={locked}
                 aria-describedby={`${uid}-hint`}
                 onChange={(e) => {

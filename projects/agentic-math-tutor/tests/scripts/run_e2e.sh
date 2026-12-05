@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the 9 e2e scripts in tests/e2e/ (D-G44-11), each against a fresh mock-provider server on 127.0.0.1.
+# Runs the 10 e2e scripts in tests/e2e/ (D-G44-11), each against a fresh mock-provider server on 127.0.0.1.
 # Run from projects/agentic-math-tutor/ via `make e2e`. Needs `make setup` done and a built SPA (the make target builds it).
 # Synthetic data only; screenshots and server logs go to a temp dir that is deleted on exit. No network, no API calls.
 set -u
@@ -22,6 +22,7 @@ SCRIPTS=(
   "slice13_function_grapher_browser|slice13_function_grapher_server|8777|node tests/e2e/slice13_function_grapher_browser.mjs"
   "slice14_equation_balancer_browser|slice14_equation_balancer_server|8778|node tests/e2e/slice14_equation_balancer_browser.mjs"
   "slice15_geometry_browser|slice15_geometry_server|8779|node tests/e2e/slice15_geometry_browser.mjs"
+  "o13_autofill_browser|o13_autofill_server|8780|node tests/e2e/o13_autofill_browser.mjs"
 )
 [ -f "$DIST/index.html" ] || { echo "MISSING: $DIST (run make setup, then make e2e builds it)"; exit 2; }
 

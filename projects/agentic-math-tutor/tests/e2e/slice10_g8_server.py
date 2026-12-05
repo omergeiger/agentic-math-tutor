@@ -12,5 +12,5 @@ port, dist, logfile = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 logging.basicConfig(filename=logfile, level=logging.DEBUG, force=True)
 from pathlib import Path  # noqa: E402
 
-cfg = replace(Config(), port=port, frontend_dist=Path(dist), mock_delay_ms=5)
+cfg = replace(Config(), port=port, frontend_dist=Path(dist), mock_delay_ms=5, demo_autofill=False)
 uvicorn.run(create_app(cfg), host="127.0.0.1", port=port, workers=1, access_log=False, log_level="debug")

@@ -52,6 +52,9 @@ class SessionOut(BaseModel):
     scripted: bool
     opening: str  # a persona's first problem; empty for free try, which starts in the lobby (see free_try)
     persona_id: str | None = None
+    autofill: bool = (
+        False  # O13: scripted persona session whose next reply is pre-filled and whose inputs are locked
+    )
     free_try: list[dict[str, Any]] | None = (
         None  # free-try lobby messages: string-table keys, bank data (no text)
     )
@@ -97,6 +100,15 @@ def _curriculum(request: Request) -> Curriculum:
 
 def _sse(event: str, data: dict[str, Any]) -> bytes:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
+
+
+def _autofill_on(request: Request, persona_id: str | None) -> bool:
+    """O13 applies to persona sessions of the scripted mock only, never free practice or a real provider."""
+    return (
+        persona_id is not None
+        and _provider(request).is_scripted
+        and bool(getattr(request.app.state.config, "demo_autofill", False))
+    )
 
 
 @router.get("/health")
@@ -151,8 +163,23 @@ def create_session(body: CreateSession, request: Request, response: Response) ->
         scripted=provider.is_scripted,
         opening=opening,
         persona_id=pid,
+        autofill=_autofill_on(request, pid),
         free_try=lobby,
     )
+
+
+@router.get("/sessions/{sid}/next-reply")
+def next_reply(sid: str, request: Request, lang: Lang | None = None) -> Response:
+    """O13: the persona's next scripted student reply for the presenter's read-only text box, plus the deliberate-mistake cue.
+    A read of script data (no cursor move, no event, no telemetry, no log); `reply` is null once the script is over. The text
+    reaches the transcript only when the presenter presses send, as an ordinary turn. 404 outside an autofill session."""
+    session = _store(request).get(sid)
+    if session is None:
+        raise HTTPException(status_code=410, detail="session_gone")
+    if not _autofill_on(request, session.persona_id) or session.persona_id is None:
+        raise HTTPException(status_code=404, detail="no_autofill")
+    reply = _agent(request).next_reply(session.tutor, session.persona_id, lang or session.lang)
+    return JSONResponse({"reply": reply}, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/sessions/{sid}/events")

@@ -93,6 +93,15 @@ class Curriculum:
         doc = _load(self._dir / "personas.yaml")
         return list(doc["personas"])
 
+    def persona_turn(self, persona_id: str, seq: int) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        """(persona entry, scenario turn) for a student turn seq of a persona, or None."""
+        for p in self._personas_doc:
+            if p["id"] == persona_id:
+                for t in p["scenario"]["turns"]:
+                    if int(t["seq"]) == seq:
+                        return dict(p), dict(t)
+        return None
+
     @cached_property
     def personas(self) -> dict[str, Persona]:
         return {

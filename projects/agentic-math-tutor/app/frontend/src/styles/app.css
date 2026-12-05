@@ -927,3 +927,18 @@ button:disabled {
 .geometry-construction .gc-feedback.incorrect {
   color: var(--danger-fg);
 }
+
+/* O13 demo autofill: a read-only scripted reply, locked artifacts and the presenter-only mistake cue */
+.composer-row input[readonly] {
+  cursor: default;
+}
+.artifact-locked {
+  opacity: 0.85;
+}
+.mistake-cue {
+  margin-block: 0.25rem 0;
+  margin-inline: 0;
+  font-size: 0.85rem;
+  color: #8a4b00;
+  cursor: help;
+}

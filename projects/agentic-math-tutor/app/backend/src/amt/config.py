@@ -33,6 +33,9 @@ class Config:
     cohort_learning: bool = False  # privacy.cohort_learning (AC-15.2); locked off in the demo build
     aggregate_min_group_size: int = 10  # privacy.aggregate_min_group_size (AC-15.3, ADR-0003)
     otel_exporter: str = "none"  # none (default), console or file; local only (ADR-0009 item 6, Q-OTEL a)
+    demo_autofill: bool = (
+        True  # O13: scripted persona sessions pre-fill and lock the student's next reply (mock provider only)
+    )
     otel_dir: Path = (
         Path(__file__).resolve().parents[2] / ".otel"
     )  # gitignored; the only place telemetry files go
@@ -81,6 +84,7 @@ def load_config(env: dict[str, str] | None = None) -> Config:
         cohort_learning=_flag(e.get("AMT_COHORT_LEARNING")),
         aggregate_min_group_size=_min_group_size(e.get("AMT_AGGREGATE_MIN_GROUP_SIZE")),
         otel_exporter=(e.get("AMT_OTEL_EXPORTER") or "none").strip().lower(),
+        demo_autofill=e.get("AMT_DEMO_AUTOFILL", "1").strip().lower() not in {"0", "false", "no", "off"},
     )
     check_locks(cfg)
     return cfg

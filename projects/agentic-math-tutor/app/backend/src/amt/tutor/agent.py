@@ -20,6 +20,7 @@ from typing import Any
 
 from amt.curriculum.loader import Curriculum
 from amt.telemetry import get_telemetry
+from amt.tutor.autofill import reply_for
 from amt.tutor.events import make_event, record
 from amt.tutor.mastery import CHECK, MAIN, counted_closed_problems
 from amt.tutor.results import check_results, is_non_final, is_wrong
@@ -92,6 +93,16 @@ class TutorAgent:
     def script_over(self, state: TutorState, persona_id: str) -> bool:
         """True when the persona's script has no further step to serve (the demo conversation is complete)."""
         return self._book.step(persona_id, state.cursor, "en") is None
+
+    def next_reply(self, state: TutorState, persona_id: str, lang: str) -> dict[str, Any] | None:
+        """O13: the student reply the script expects next (text and mistake flag), or None once the script is over. Read-only:
+        it moves no cursor and logs nothing; an idle check-in step is skipped exactly as `respond` skips it."""
+        cursor = state.cursor
+        step = self._book.step(persona_id, cursor, lang)
+        while step is not None and step.trigger == "idle":
+            cursor += 1
+            step = self._book.step(persona_id, cursor, lang)
+        return None if step is None else reply_for(self._cur, persona_id, cursor, lang)
 
     def open(self, state: TutorState, persona_id: str, grade: int, track: str, lang: str) -> str:
         """Start the persona's session: log problem_started and return the opening problem text."""

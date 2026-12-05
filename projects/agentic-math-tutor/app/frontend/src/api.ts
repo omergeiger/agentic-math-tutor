@@ -49,6 +49,14 @@ export interface SessionInfo {
   scripted: boolean;
   opening: string; // a persona's first problem; empty for free try, which starts in the lobby
   freeTry?: FreeTryMsg[]; // the free-try lobby messages (welcome and an offer)
+  /** O13: a scripted persona session of the mock: the next student reply is pre-filled and every student input is locked. */
+  autofill?: boolean;
+}
+/** O13: the persona's next scripted reply and, for a deliberate mistake, the misconception name (tooltip). Presenter-facing only:
+ * it is shown in the read-only text box and never stored, logged or sent anywhere except as the turn the presenter sends. */
+export interface NextReply {
+  text: string;
+  mistake: { name: string } | null;
 }
 
 export interface PersonaCard {
@@ -140,6 +148,8 @@ export interface TutorApi {
   reportArtifactFailed?(sessionId: string, artifactId: string): Promise<void>;
   /** The equation balancer: the same endpoint, but the reply also carries the new line of an applied step. */
   answerBalancer(sessionId: string, s: BalancerSubmission): Promise<BalancerOutcome>;
+  /** O13 autofill sessions only: the next scripted reply, or null once the script is over. */
+  getNextReply?(sessionId: string, lang: Lang): Promise<NextReply | null>;
   /** Throws SessionGoneError once the session has ended (HTTP 410): nothing is shown then. */
   getTeacherView(sessionId: string, lang: Lang): Promise<TeacherView>;
 }
@@ -223,6 +233,7 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
         scripted: boolean;
         opening: string;
         free_try?: unknown[] | null;
+        autofill?: boolean;
       };
       const freeTry = (j.free_try ?? []).map(parseFreeTry).filter((m): m is FreeTryMsg => m !== null);
       return {
@@ -232,6 +243,7 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
         lang: j.lang,
         scripted: j.scripted,
         opening: j.opening,
+        ...(j.autofill ? { autofill: true } : {}),
         ...(freeTry.length > 0 ? { freeTry } : {}),
       };
     },
@@ -307,6 +319,21 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
             ? { n: line.n, text: line.text }
             : null,
         locked: j.locked === true,
+      };
+    },
+    async getNextReply(sessionId, lang) {
+      const r = await fetchFn(`/api/sessions/${sessionId}/next-reply?lang=${lang}`, {
+        cache: "no-store",
+        credentials: "omit",
+      });
+      if (r.status === 410) throw new SessionGoneError("gone");
+      if (!r.ok) throw new ProviderError("next_reply_failed");
+      const j = (await r.json()) as { reply: { text?: unknown; mistake?: { name?: unknown } | null } | null };
+      if (!j.reply || typeof j.reply.text !== "string") return null;
+      const name = j.reply.mistake?.name;
+      return {
+        text: j.reply.text,
+        mistake: j.reply.mistake ? { name: typeof name === "string" ? name : "" } : null,
       };
     },
     async getTeacherView(sessionId, lang) {
