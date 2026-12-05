@@ -53,6 +53,10 @@ FINAL_ANSWER = {
     "P07": r"4x\s*\+\s*4",
     "P08": r"(?<![\d.])12(?!\d)",
     "P09": r"(?<![\d.])40(?!\d)",
+    # v0.9 personas (not in the v0.7 file this module replays today; kept so the map is complete when the pin moves)
+    "P10": r"(?<![\d.])150(?!\d)",
+    "P11": r"3\s*x\s*\+\s*12",
+    "P12": r"3\s*x\s*-\s*1(?!\d)",
 }
 D4_PERSONAS = {"P07", "P08"}
 D4_EVENTS = {

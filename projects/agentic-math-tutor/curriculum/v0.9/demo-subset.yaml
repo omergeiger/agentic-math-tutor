@@ -37,8 +37,8 @@ grades:
         rationale: "Spec canonical example A(2,5) B(4,11). Two linked misconceptions (inverted slope, swapped axes) yield distinct wrong equations, so each quiz item has two direct distractors."
         artifact_templates: {primary: function-grapher, also: [quick-quiz]}
         problems_file: problems/alg-8-line-equation.yaml
-        persona_ids: []
-        persona_gap: true
+        persona_ids: [P12]
+        persona_gap: false
       - id: alg-8-inequality-1var
         domain: algebra
         rationale: "The sign flip is the clearest ladder demonstration (P05: rung 1 to 4 with a stepping stone). Number-line artifact with open/closed circle."

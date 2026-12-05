@@ -7,6 +7,7 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 from amt.config import Config
@@ -26,6 +27,13 @@ from amt.tutor.signals import (
 from amt.tutor.state import TutorState
 
 CFG = replace(Config(), mock_delay_ms=0)
+# derived from the pinned curriculum's persona data, so a new persona is covered without editing this file
+PERSONA_IDS = [
+    p["id"]
+    for p in yaml.safe_load(
+        (CFG.curriculum_dir / f"v{CFG.curriculum_version}" / "personas.yaml").read_text(encoding="utf-8")
+    )["personas"]
+]
 
 
 @pytest.fixture(scope="module")
@@ -97,7 +105,7 @@ def _play(persona: str) -> tuple[Any, TutorState]:
     return app, sess.tutor
 
 
-@pytest.mark.parametrize("persona", [f"P0{i}" for i in range(1, 10)])
+@pytest.mark.parametrize("persona", PERSONA_IDS)
 def test_every_logged_transition_has_valid_triggers_and_problem_closed_has_a_role(
     persona: str, cur: Curriculum
 ) -> None:
