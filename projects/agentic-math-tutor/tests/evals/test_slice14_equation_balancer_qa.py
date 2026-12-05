@@ -607,7 +607,8 @@ def test_logs_carry_no_equations_operands_values_ids_or_hebrew(caplog: pytest.Lo
         c.post(f"/api/sessions/{sid}/end")
     recs = [r for r in caplog.records if r.name.split(".")[0] not in ("httpx", "httpcore", "asyncio")]
     msgs = "\n".join(r.getMessage() for r in recs)
-    text = msgs + "\n".join(str(r.__dict__) for r in recs)
+    _NOISE = ("created", "msecs", "relativeCreated", "process", "thread")  # clock and pid digits can match a probe by chance
+    text = msgs + "\n".join(str({k: v for k, v in r.__dict__.items() if k not in _NOISE}) for r in recs)
     assert recs
     # Root cause of F-QA-47-03: random hex session and artifact ids can contain short numeric probes ("9876", "5432").
     # Check the full ids first, then strip every hex-id-shaped token so only real content leaks can match the short probes.

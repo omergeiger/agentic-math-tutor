@@ -28,6 +28,11 @@ from amt.tutor.state import TutorState
 NUDGE_KEYS = frozenset({"freeTryNudgeRung1", "freeTryNudgeRung2"})  # the planner messages the model may word
 
 
+def _escape_tag(text: str) -> str:
+    """Neutralise angle brackets so student text can never close or open the <student_message> delimiter."""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 @dataclass(frozen=True)
 class LiveResult:
     kind: str  # model | fallback | session_cap | global_cap
@@ -87,7 +92,7 @@ class LiveTutor:
                 f"RUNG: {rung} ({rung_name})",
                 f"VERDICT: {verdict}",
                 f"PROBLEM: {statement}",
-                f"<student_message>{text}</student_message>",
+                f"<student_message>{_escape_tag(text)}</student_message>",
             ]
         )
         canonical = str(item.answer.get("canonical", ""))

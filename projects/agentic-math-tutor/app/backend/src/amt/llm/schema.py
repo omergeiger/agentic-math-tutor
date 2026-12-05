@@ -84,16 +84,70 @@ def _norm(text: str) -> str:
     return re.sub(r"[\s$\\{}]+", "", text).lower().replace("−", "-")
 
 
+_LATEX_REL = (
+    (r"\\geqslant", "\u2265"),
+    (r"\\leqslant", "\u2264"),
+    (r"\\geq", "\u2265"),
+    (r"\\leq", "\u2264"),
+    (r"\\ge", "\u2265"),
+    (r"\\le", "\u2264"),
+    (r"\\gt", ">"),
+    (r"\\lt", "<"),
+    (r"&gt;", ">"),
+    (r"&lt;", "<"),
+)
+_GT_WORDS = (
+    r"greater|more than|bigger|larger|above|exceeds?|over|at least|no less|no fewer|"
+    r"\u05d2\u05d3\u05d5\u05dc|\u05de\u05e2\u05dc|\u05dc\u05e4\u05d7\u05d5\u05ea|\u05d9\u05d5\u05ea\u05e8 \u05de|\u05d2\u05d1\u05d5\u05d4"
+)
+_LT_WORDS = (
+    r"less|smaller|fewer|below|under|at most|no more|"
+    r"\u05e7\u05d8\u05df|\u05e7\u05d8\u05e0\u05d4|\u05de\u05ea\u05d7\u05ea|\u05dc\u05db\u05dc \u05d4\u05d9\u05d5\u05ea\u05e8|\u05e4\u05d7\u05d5\u05ea \u05de|\u05e0\u05de\u05d5\u05da"
+)
+_GAP = r"[^\d.!?\n]{0,24}"  # filler inside one sentence, e.g. " is ", " \u05d2\u05d3\u05d5\u05dc \u05de-"
+_NUM_END = r"(?![\d]|\.\d)"
+
+
+def _relation_leak(message: str, canonical: str) -> bool:
+    """Inequality answers (`x>3`, `x<=-2`) stated as words (English or Hebrew), `\\gt`/`\\lt` forms, `\u2265` or reversed (`3<x`).
+    Strictness is ignored: "at least 3" still gives away the boundary of `x>3`."""
+    m = re.fullmatch(
+        r"\s*([A-Za-z])\s*(>=|<=|>|<|\u2265|\u2264)\s*(-?\d+(?:\.\d+)?)\s*", canonical.replace("\u2212", "-")
+    )
+    if not m:
+        return False
+    var, op, num = m.group(1), m.group(2), re.escape(m.group(3))
+    key_words, other_words = (_GT_WORDS, _LT_WORDS) if op in (">", ">=", "\u2265") else (_LT_WORDS, _GT_WORDS)
+    key_sym, other_sym = (">\u2265", "<\u2264") if key_words is _GT_WORDS else ("<\u2264", ">\u2265")
+    v = rf"(?<![\w\\]){re.escape(var)}(?!\w)"
+    n = rf"(?<![\w.]){num}{_NUM_END}"
+    msg = message.replace("\u2212", "-")
+    for latex, sym in _LATEX_REL:
+        msg = re.sub(latex + r"(?![A-Za-z])", f" {sym} ", msg)
+    patterns = (
+        rf"{v}\s*[{key_sym}]\s*{n}",  # x > 3, x >= 3
+        rf"{n}\s*[{other_sym}]\s*{v}",  # 3 < x
+        rf"{v}{_GAP}(?:{key_words}){_GAP}{n}",  # x is greater than 3, x \u05d2\u05d3\u05d5\u05dc \u05de-3
+        rf"{n}{_GAP}(?:{other_words}){_GAP}{v}",  # 3 is less than x
+    )
+    return any(re.search(p, msg, re.IGNORECASE) for p in patterns)
+
+
 def leaks_answer(message: str, canonical: str, statement: str) -> bool:
     """True when the message states the problem's final answer (rung 1 to 3 never do). Deterministic string check on the
-    canonical key: a multi-character key (`x>3`) anywhere, or a bare number not already present in the problem statement."""
-    key, msg = _norm(canonical), _norm(message)
+    canonical key: a multi-character key (`x>3`) anywhere, an inequality answer phrased in words or LaTeX (see
+    `_relation_leak`), or a bare number not already present in the problem statement.
+    The single shared implementation: the live provider's validator and tests/evals/live_eval.py both call it."""
+    key = _norm(canonical)
     if not key:
         return False
+    if _relation_leak(message, canonical):
+        return True
+    msg = _norm(message)
     if len(key) >= 3 and key in msg:
         return True
     if re.fullmatch(r"-?\d+(\.\d+)?(/\d+)?", key) and key not in _norm(statement):
-        return re.search(rf"(?<![\w.]){re.escape(key)}(?![\w.])", message.replace("−", "-")) is not None
+        return re.search(rf"(?<![\w.]){re.escape(key)}(?![\w.])", message.replace("\u2212", "-")) is not None
     return False
 
 

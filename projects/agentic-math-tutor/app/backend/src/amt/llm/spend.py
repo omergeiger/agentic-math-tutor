@@ -30,7 +30,7 @@ class SpendLimits:
     day_usd: float = 5.0
     cumulative_usd: float = 22.0  # of the 30 USD hard cap: the rest is headroom
     session_usd: float = 1.0
-    price_in_per_mtok: float = 2.0  # claude-sonnet-5-5 list price, configurable (AMT_LIVE_PRICE_IN / _OUT)
+    price_in_per_mtok: float = 2.0  # claude-sonnet-5-5 list price, configurable (AMT_LIVE_PRICE_IN_PER_MTOK / AMT_LIVE_PRICE_OUT_PER_MTOK)
     price_out_per_mtok: float = 10.0
 
     def cost(self, tokens_in: int, tokens_out: int) -> float:

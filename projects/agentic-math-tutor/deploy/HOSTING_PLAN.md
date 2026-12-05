@@ -49,3 +49,6 @@ Recommendation: a single free container on Render or Hugging Face Spaces, privat
 
 ## Free fallback
 The local run on the presenter's laptop (ADR-0008, `deploy/RUNBOOK.md`) remains the supported path. Staff who want to try it can do so on the presenter's laptop.
+
+## Note (2026-12-05, cycle 67): live-provider wording
+Wording only; the plan above is not rewritten. In the hosted-link item (b), the app-side guard named `AMT_LIVE_BUDGET_USD` does not exist in the implementation. The implemented guards are `AMT_LIVE_DAY_CAP_USD` (5), `AMT_LIVE_CUMULATIVE_CAP_USD` (22) and `AMT_LIVE_SESSION_CAP_USD` (1), as in `deploy/RUNBOOK.md` section 5a and ADR-0008 Amendment 1. The model key comes from the human's shell as `ANTHROPIC_API_KEY` (never in the repository or config files); the code also has a fallback to a human-owned file outside the repo, flagged in ADR-0008 Amendment 1 for the human's decision. Hosting itself stays unapproved and not started.

@@ -1,0 +1,2 @@
+# Developer turn: O15 live-mode fixes
+Fixed D-O14-01 (shared leaks_answer: English/Hebrew words, \gt, \lt, \ge, \le, reversed forms), D-O14-02 (total response deadline via watchdog timer), D-O14-03 (Makefile forces mock), D-O14-04 (student_message tag escaped), D-O14-05 (comment names). 77 tests in test_live.py pass; ruff and mypy clean. Gaps reported: deadline covers response phase only; word guard covers single-variable inequalities only.

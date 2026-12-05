@@ -10,6 +10,8 @@ HAS_BE := $(wildcard $(BACKEND)/pyproject.toml)
 HAS_FE := $(wildcard $(FRONTEND)/package.json)
 UV := uv run --project $(BACKEND)
 export AMT_PROVIDER ?= mock
+# test and check targets force mock even when the shell has AMT_PROVIDER=live exported (command-line override).
+MOCK_ENV := AMT_PROVIDER=mock
 
 .PHONY: help setup check test qa-suites e2e precommit lint format-check typecheck demo audit
 
@@ -49,7 +51,7 @@ ifeq ($(HAS_BE),)
 	@echo "SKIP backend tests: no $(BACKEND)/pyproject.toml yet"
 else
 	$(need_uv)
-	cd $(BACKEND) && uv run pytest --cov
+	cd $(BACKEND) && $(MOCK_ENV) uv run pytest --cov
 endif
 ifeq ($(HAS_FE),)
 	@echo "SKIP frontend tests: no $(FRONTEND)/package.json yet"
@@ -64,7 +66,7 @@ ifeq ($(HAS_BE),)
 	@echo "SKIP QA suites: no $(BACKEND)/pyproject.toml yet"
 else
 	$(need_uv)
-	$(UV) pytest -c $(BACKEND)/pyproject.toml tests/evals tests/terminology tests/privacy --no-cov
+	$(MOCK_ENV) $(UV) pytest -c $(BACKEND)/pyproject.toml tests/evals tests/terminology tests/privacy --no-cov
 endif
 
 # The 10 e2e scripts (D-G44-11). Not part of `make check` (needs Chromium via playwright-core and takes minutes).
