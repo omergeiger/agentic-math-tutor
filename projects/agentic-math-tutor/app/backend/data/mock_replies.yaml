@@ -253,14 +253,14 @@ scenarios:
         tags: [rung_2_guided, guided_step_1, one_step_per_turn, no_final_answer]
         messages:
           - kind: tutor
-            he: "נעבוד צעד אחד בכל פעם. צעד ראשון: כדי שיישאר רק $x$ ב{term:side-of-equation} אחד, מבצעים את אותה פעולה בכל {term:side-of-equation}, ומחלקים במספר שמוכפל ב-$x$. איזה מספר זה?"
+            he: "נעבוד צעד אחד בכל פעם. צעד ראשון: כדי שיישאר רק $x$ ב{term:side-of-equation} אחד, מחלקים כל {term:side-of-equation} ב{term:coefficient} של $x$. מהו ה{term:coefficient}?"
             en: "Let's go one step at a time. Step 1: to get $x$ alone, do the same operation to each {term:side-of-equation} and divide by the number that multiplies $x$. Which number is that?"
       - after_turn: 3
         rung_after: 2
         tags: [rung_2_guided, guided_step_2, one_step_per_turn, no_final_answer]
         messages:
           - kind: tutor
-            he: "נכון, $-2$. צעד שני: מחלקים בכל {term:side-of-equation} ב-$-2$. מה קורה לכיוון של {term:sign} ה{term:inequality}? כתבו מה לדעתכם קורה."
+            he: "נכון, $-2$. צעד שני: מחלקים כל {term:side-of-equation} ב-$-2$. כתבו מה קורה לכיוון של {term:sign} ה{term:inequality}."
             en: "Right, $-2$. Step 2: divide each {term:side-of-equation} by $-2$. What happens to the direction of the {term:sign} of the {term:inequality}? Write what you think happens."
       - after_turn: 4
         rung_after: 2
@@ -297,7 +297,7 @@ scenarios:
         messages:
           - kind: tutor
             he: |-
-              הנה הפתרון המלא. כשמחלקים או מכפילים ב{term:negative-number}, כיוון {term:sign} ה{term:inequality} מתהפך:
+              הנה הפתרון המלא. כשמחלקים או מכפילים את {term:both-sides} באותו {term:negative-number}, כיוון {term:sign} ה{term:inequality} מתהפך:
               $$-2x > 6 \Rightarrow x < -3$$
               לבדיקה: $x = -4$ נותן $-2 \cdot (-4) = 8 > 6$, ולכן $x = -4$ מקיים את ה{term:inequality}. הפתרון מוצג גם על {term:number-line}.
             en: |-
