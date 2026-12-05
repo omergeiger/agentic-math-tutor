@@ -33,3 +33,37 @@ No real API call was made, no key or secrets file was read, no key was set in an
 - Added tests/evals/test_o15_live_fixes_qa.py (13 pass, 6 xfail = the two gaps above).
 - Edited tests/evals/test_slice14_equation_balancer_qa.py (noise exclusion, 2 lines).
 - No app code, steering, .claude, src, loop.py, config.yaml or .github touched; nothing pushed.
+
+---
+
+# Cycle 69 re-verification (D-O15-01, D-O15-02)
+
+Verdict: **PASS** for both defects. Two new minor gaps (D-O15-04, D-O15-05) noted, not blocking. No real API call, no key or secrets file read; all probes synthetic text and a loopback socket (loop-plugin:minors-privacy: nothing logged or persisted).
+
+## make check (mock, cycle 69)
+
+`check: OK`. ruff lint + format, mypy (49 files), tsc: pass. Backend 974 passed. Frontend 23 files, 601 passed. qa-suites (evals, terminology, privacy): 795 passed, 0 failed (was 769 + 6 xfail; the 6 xfails now run as passes, plus the developer's new tests). pre-commit hooks all passed/skipped. Total 2370 passed, 0 failed.
+
+## D-O15-01 total deadline: PASS
+
+`UrllibClient.post` (app/backend/src/amt/llm/http.py) now computes one monotonic deadline; connect, request, header read and each 8 KB body chunk get `left()` as the socket timeout; a daemon `threading.Timer` shuts the socket down at the deadline to unblock a stalled read; deadline overrun raises `HttpError("transport")`. QA's original real-socket repro (`test_total_deadline_against_real_slow_drip_socket`, no longer xfail) passes in about 1 s against the 1-byte-per-0.4 s drip with timeout_s=1.0 (was 15.97 s plus AttributeError). Never-answers server also passes. Residual gap (info): `getresponse()` header parse and `conn.request` rely on the socket timeout plus the watchdog, not on chunking; the watchdog covers it and the never-answers test confirms.
+
+## D-O15-02 shared leak guard: PASS
+
+- Single definition `leaks_answer` in llm/schema.py; imported by tests/evals/live_eval.py (line 38, used line 166) and the provider's `validate_reply`. No second copy.
+- `tests/evals/test_o15_live_fixes_qa.py`: 26 passed, 0 xfail (the 6 former xfails pass).
+- My adversarial probes against canonical `x>3`, all flagged: `x>=3`, `x ≥ 3`, "x is three or more", bidi-wrapped `x‏>‏3` and `x‏≥‏3`, "at least 3", "exceeds 3", "strictly above 3", "3 is less than x", "three is smaller than x", "above three", `&gt;`, `\geq`, "greater than or equal to 3", "x is greater than 3, so x = 4", Hebrew "x גדול או שווה ל-3", inline-dash filler.
+- Benign, none flagged (no false positives): "Try x=4. Is 2x+1 greater than 7?", "x is greater than 30?", "x is greater than 3.5?", "Is x less than 3?", "greater than 13", "Compare 2x+1 with 7: which is greater than the other?", "you have 3 steps to go", "Think about 2x being more than 6", subtract-1 hint.
+
+## Q-O14-2 doc note: PASS
+
+ADR-0008 "Amendment 1 (2026-12-05, cycle 67)" and deploy/HOSTING_PLAN.md "Note (2026-12-05, cycle 67)" both exist, state that `AMT_LIVE_BUDGET_USD` does not exist, name the three real caps, and flag the file-based key fallback for the human's decision. Open item for the human (not a defect): the keys.py file fallback vs "shell env only".
+
+## New minor gaps (not blocking, live mode is opt-in)
+
+- **D-O15-04 [minor]** Guard misses interval notation `x ∈ (3, ∞)` and `x is bigger than 3.0` (trailing `.0`, number-end rule treats it as a different number). Suggested: normalize `N.0` to `N`, add `∈ (N,` pattern.
+- **D-O15-05 [minor]** Guard misses non-ASCII digits (Arabic-Indic `x>۳`). Unlikely in Hebrew-language output; normalize via `unicodedata.normalize("NFKC")` or `str.isdigit` mapping if cheap.
+
+## Defect status
+
+D-O15-01 closed, D-O15-02 closed, D-O15-03 closed (test fix held, no flake in this run), D-O15-04 and D-O15-05 open (minor). No blocking or major defects remain.
