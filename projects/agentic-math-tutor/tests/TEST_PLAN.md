@@ -142,3 +142,24 @@ Report: `tests/reports/slice12-number-line-gate.md`. D-S12-01..03 closed and D-S
 | Privacy: events hold ids, enums, counts only; logs carry no coordinates, equations, ids, Hebrew; teacher rows labels only | eval section 6, browser script (storage, same origin, body shape) |
 Browser run needs `tests/e2e/slice13_function_grapher_server.py` (no persona script attaches a grapher yet; the launcher substitutes P05's first artifact through the app's own builder and SSE path). Report: `tests/reports/slice13-function-grapher-gate.md`; screenshots `tests/reports/slice13-screenshots/`.
 Not covered (carried): Escape-reverts-uncommitted-move (arrow moves commit on key release in Playwright, so no uncommitted state is observable), `explore` (not built), real-model run (not approved).
+
+## Slice 14: equation-balancer template, Tier 2 (cycle 39, 2026-12-05)
+| Item (spec "Tests" 1-7 and "Additional tests" 8-13 in `docs/artifacts/equation-balancer.md`) | Test |
+| --- | --- |
+| 1 Schema: 3 bank items validate; 20 invalid-param cases (three equations, product, no/infinite solution, one-equation elimination, denominator, power, inequality, coefficient over 99, decimals, Hebrew variable, code injection) give `params_invalid` | `tests/evals/test_slice14_equation_balancer_qa.py` section 1, dev suite `app/backend/tests/test_equation_balancer.py` |
+| 2 and 9 Step semantics: section-4 fixture table (8x = 24 correct, subtract partial, one-sided divide incorrect and not applied, prob-sy-04 double correct, prob-sy-02 substitute then simplify), one-variable fixtures, 120-case seeded sweep against a sympy equivalence oracle, 15 malformed or forbidden steps give 422 and no event | eval section 2 |
+| 3 Server state is the source of truth: replay equals sympy replay, forged fields never move the state | eval section 2 |
+| 4 No auto-solve before rung 4: payload at rungs 2 and 3 has no forbidden key or canonical string, leak guard trips, show_solution refused at rungs 1 to 3, accepted at rung 4 and in worked-example state, worked lines each hold at the oracle solution; worked-example flag is not a request field | eval section 3, browser script (DOM and SSE) |
+| 5 Hebrew fixtures: equation lines LTR and Latin-only in he and en, parentheses and minus in order, no overflow at 1280 and 360 px | `tests/e2e/slice14_equation_balancer_browser.mjs` |
+| 5 (equal sign alignment) | browser script; 6 FAILs, defect D-S14-02 |
+| 6 Keyboard: add the equations then the final answer, keyboard only | browser script |
+| 7 Step cap and event cap 60 | eval section 6 (plus browser cap screenshot) |
+| 8 Answer row: swapped pair gives incorrect with `MC-ordered-pair-reversed`, one value partial with null mc, equal fractions correct, locked after correct | eval section 4 |
+| 10 One-sided: not applied, index unchanged, no wrong_streak change; MC only when the skill links it | eval sections 4 and 5 |
+| 11 Rung floor, de-escalation survival, show_solution refused at rungs 1 to 3 | eval section 3 |
+| 13 Strings: 30 `eb.*` keys he and en, `verified: false`, `{term:}` resolve, no hard-typed Hebrew term, no digits or "!" , teacher name = glossary term | eval section 8 |
+| Ladder (spec section 6): wrong_streak, long_pause registers again after every committed event, malformed step is not an attempt, scripted session not double-signalled | eval section 5 |
+| Privacy: events ids, enums, counts only; DEBUG logs carry no equations, operands, values, ids, Hebrew; teacher rows labels only; session end drops the record; browser run: no storage, same origin, body shape | eval sections 7, browser script, `/tmp` DEBUG log scan |
+| D9 check after artifact success (D-S13-02 follow-up) and D4 worked example at rung 4 for the balancer; script validator refuses show_solution before rung 4 | eval section 9 |
+| D-S13-01 closure (grapher reset after correct refused), no `xfail` marker left in the repo except the one for D-S14-01 | eval last section |
+Browser run needs `tests/e2e/slice14_equation_balancer_server.py` (no persona script attaches a balancer; the launcher substitutes P05's first artifact through the app's own builder and SSE path). Report: `tests/reports/slice14-equation-balancer-gate.md`; screenshots in `tests/reports/slice14-screenshots/`.
