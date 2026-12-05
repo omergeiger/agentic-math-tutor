@@ -334,3 +334,22 @@ def test_teacher_names_match_the_frontend_string_table() -> None:
     for lang in ("he", "en"):
         table = json.loads((fe / f"{lang}.json").read_text(encoding="utf-8"))
         assert names["quick-quiz"][lang] == table["quickQuizName"]
+
+
+def test_render_failed_logs_one_content_free_event_and_a_failed_row(
+    quiz: tuple[TestClient, str, dict[str, Any]],
+) -> None:
+    """AC-20.4: the client's text fallback is reported without a body; the teacher view shows 'failed to render'."""
+    c, sid, payload = quiz
+    url = f"/api/sessions/{sid}/artifacts/{payload['artifact_id']}/render-failed"
+    assert c.post(url).status_code == 204
+    assert c.post(url).status_code == 204  # idempotent: one event per artifact
+    body = c.get(f"/api/sessions/{sid}/events").json()
+    failed = [e for e in body["events"] if e["event"] == "artifact_failed"]
+    assert len(failed) == 1
+    assert failed[0]["template_id"] == "quick-quiz" and failed[0]["reason_code"] == "render_error"
+    assert body["teacher_rows"] == [
+        {"row": "artifact_interaction", "template": "Quick question", "result_label": LABELS["failed"]}
+    ]
+    assert c.post(f"/api/sessions/{sid}/artifacts/nope/render-failed").status_code == 404
+    assert c.post("/api/sessions/zzzz/artifacts/x/render-failed").status_code == 410

@@ -50,6 +50,9 @@ class Session:
     ] = field(
         default_factory=dict
     )  # shown artifacts by id: server-side answer key, in memory, gone with the session
+    render_failed: set[str] = field(
+        default_factory=set
+    )  # artifact ids whose client render failure is logged (once each)
 
     def add_artifact(
         self,

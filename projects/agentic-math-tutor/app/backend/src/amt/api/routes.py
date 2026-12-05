@@ -254,6 +254,40 @@ def _ends_pause(session: Session, agent: TutorAgent) -> None:
         agent.engine(session.tutor.track).end_pause(session.tutor)
 
 
+@router.post("/sessions/{sid}/artifacts/{artifact_id}/render-failed")
+def artifact_render_failed(sid: str, artifact_id: str, request: Request) -> Response:
+    """The client could not draw a shown artifact and fell back to text (AC-20.4). No body: the template id comes from the
+    server's own record of the artifact, so the event carries the template name and a reason code and never any content.
+    Logged once per artifact; the teacher view shows one 'failed to render' row."""
+    session = _store(request).get(sid)
+    if session is None:
+        raise HTTPException(status_code=410, detail="session_gone")
+    art = session.artifacts.get(artifact_id)
+    if art is None:
+        raise HTTPException(status_code=404, detail="artifact_gone")
+    if artifact_id not in session.render_failed:
+        session.render_failed.add(artifact_id)
+        template = next(m.TEMPLATE_ID for m, c in _ARTIFACT_CLASSES if isinstance(art, c))
+        record(
+            session.tutor.events,
+            make_event(
+                _curriculum(request).event_allow_list,
+                "artifact_failed",
+                {"template_id": template, "reason_code": "render_error"},
+            ),
+        )
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+
+_ARTIFACT_CLASSES = (
+    (quick_quiz, quick_quiz.QuizArtifact),
+    (number_line, number_line.NumberLineArtifact),
+    (function_grapher, function_grapher.FunctionGrapherArtifact),
+    (equation_balancer, equation_balancer.EquationBalancerArtifact),
+    (geometry_construction, geometry_construction.GeometryConstructionArtifact),
+)
+
+
 @router.post("/sessions/{sid}/artifacts/{artifact_id}/answer")
 def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Request) -> Response:
     """Check one committed answer on the server (the key never reaches the client). Records the content-free artifact_event;

@@ -297,7 +297,7 @@ E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PRO
 | AC-20.1 | P | frontend retry/state tests, slice 1 e2e, `test_validation_privacy.py`, string-table tests |
 | AC-20.2 | P | frontend retry/state tests, slice 1 e2e, `test_validation_privacy.py`, string-table tests |
 | AC-20.3 | NA | voice is Next |
-| AC-20.4 | GAP | no render-fault fallback or injected-fault test; only an i18n label (D-G44-04) |
+| AC-20.4 | P (component level) | `frontend/tests/artifacts/ArtifactFallback.test.tsx` (5 templates x he/en, in-chat continue), `test_quiz_wiring.py::test_render_failed_*`; no browser run (fault is dev-only), see `reports/artifact-render-fallback-slice.md` |
 | AC-20.5 | P | frontend retry/state tests, slice 1 e2e, `test_validation_privacy.py`, string-table tests |
 | AC-20.6 | P | frontend retry/state tests, slice 1 e2e, `test_validation_privacy.py`, string-table tests |
 | AC-21.1 | P | probe this run (picker, chat, teacher view at 1280x720 and 1920x1080), artifact e2e 1280 and 360 |

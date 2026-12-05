@@ -15,6 +15,7 @@ import { EquationBalancer } from "../artifacts/EquationBalancer";
 import type { BalancerOutcome, BalancerSubmission } from "../artifacts/EquationBalancer";
 import { GeometryConstruction } from "../artifacts/GeometryConstruction";
 import type { GeometryResult, GeometrySubmission } from "../artifacts/GeometryConstruction";
+import { ArtifactBoundary } from "../artifacts/ArtifactBoundary";
 import type { AnswerResult, ArtifactSubmission } from "../api";
 import { hasString, t } from "../i18n";
 import type { StringKey } from "../i18n";
@@ -210,6 +211,16 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     [api],
   );
 
+  // best effort: the fallback text is already on screen, so a failed report changes nothing
+  const reportFailed = (artifactId: string) => {
+    const s = sessionRef.current;
+    if (!s || !api.reportArtifactFailed) return;
+    api
+      .reportArtifactFailed(s.sessionId, artifactId)
+      .then(() => setTeacherTick((n) => n + 1))
+      .catch(() => undefined);
+  };
+
   const answerArtifact = async (sub: ArtifactSubmission): Promise<AnswerResult> => {
     const s = sessionRef.current;
     if (!s) throw new SessionGoneError("gone");
@@ -368,22 +379,24 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
                     {L("checkDividerLabel")}
                   </div>
                 ) : m.role === "artifact" && m.quiz ? (
-                  m.quiz.template_id === "number-line" ? (
-                    <NumberLine key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerLine} />
-                  ) : m.quiz.template_id === "function-grapher" ? (
-                    <FunctionGrapher key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerGrapher} />
-                  ) : m.quiz.template_id === "equation-balancer" ? (
-                    <EquationBalancer key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerBalancer} />
-                  ) : m.quiz.template_id === "geometry-construction" ? (
-                    <GeometryConstruction
-                      key={m.id}
-                      payload={m.quiz}
-                      lang={m.lang}
-                      onSubmit={answerGeometry}
-                    />
-                  ) : (
-                    <QuickQuiz key={m.id} payload={m.quiz} lang={m.lang} once onSubmit={answerQuiz} />
-                  )
+                  <ArtifactBoundary key={m.id} payload={m.quiz} lang={m.lang} onFailed={reportFailed}>
+                    {m.quiz.template_id === "number-line" ? (
+                      <NumberLine key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerLine} />
+                    ) : m.quiz.template_id === "function-grapher" ? (
+                      <FunctionGrapher key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerGrapher} />
+                    ) : m.quiz.template_id === "equation-balancer" ? (
+                      <EquationBalancer key={m.id} payload={m.quiz} lang={m.lang} onSubmit={answerBalancer} />
+                    ) : m.quiz.template_id === "geometry-construction" ? (
+                      <GeometryConstruction
+                        key={m.id}
+                        payload={m.quiz}
+                        lang={m.lang}
+                        onSubmit={answerGeometry}
+                      />
+                    ) : (
+                      <QuickQuiz key={m.id} payload={m.quiz} lang={m.lang} once onSubmit={answerQuiz} />
+                    )}
+                  </ArtifactBoundary>
                 ) : (
                   <MessageBubble
                     key={m.id}

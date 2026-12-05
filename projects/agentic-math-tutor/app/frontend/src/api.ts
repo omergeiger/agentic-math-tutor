@@ -136,6 +136,8 @@ export interface TutorApi {
   endSession(sessionId: string): Promise<void>;
   /** Sends one committed artifact answer (or a reset); the server checks it and returns only the verdict. */
   answerArtifact(sessionId: string, s: ArtifactSubmission): Promise<AnswerResult>;
+  /** Best effort: tells the server an artifact fell back to text (no body, no detail), for the teacher-view row (AC-20.4). */
+  reportArtifactFailed?(sessionId: string, artifactId: string): Promise<void>;
   /** The equation balancer: the same endpoint, but the reply also carries the new line of an applied step. */
   answerBalancer(sessionId: string, s: BalancerSubmission): Promise<BalancerOutcome>;
   /** Throws SessionGoneError once the session has ended (HTTP 410): nothing is shown then. */
@@ -287,6 +289,9 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
       )
         throw new ProviderError("answer_failed");
       return j.result;
+    },
+    async reportArtifactFailed(sessionId, artifactId) {
+      await post(`/api/sessions/${sessionId}/artifacts/${encodeURIComponent(artifactId)}/render-failed`);
     },
     async answerBalancer(sessionId, s) {
       const j = await postAnswer(sessionId, s);

@@ -85,6 +85,7 @@ def test_store_holds_no_content_and_is_empty_after_end(client: TestClient) -> No
         "id", "grade", "track", "lang", "last_seen", "turns", "ended", "persona_id", "tutor",
         "free",  # cycle 45: free-try problem refs and counters, never typed text
         "artifacts",  # cycle 14: shown quizzes (server-side key, in memory, empty for an unscripted session)
+        "render_failed",  # cycle 47: ids of artifacts that fell back to text (AC-20.4), ids only, no content
     }
 
 

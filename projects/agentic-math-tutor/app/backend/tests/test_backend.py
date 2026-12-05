@@ -122,6 +122,7 @@ def test_no_message_content_in_logs_or_session_state(caplog: pytest.LogCaptureFi
         "tutor",
         "free",
         "artifacts",
+        "render_failed",  # artifact ids only (AC-20.4), no content
     }
     s = app.state.store.create(8, "standard", "he")
     assert set(vars(s)) == session_fields  # no transcript or text field exists

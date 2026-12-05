@@ -406,6 +406,31 @@
       "en": false,
       "ref": "W6b (AC-20.4, AC-20.5)"
     },
+    "artifactFallbackNumberLine": {
+      "he": false,
+      "en": false,
+      "ref": "AC-20.4 text fallback (cycle 47); terms by glossary id; teacher review pending"
+    },
+    "artifactFallbackGrapher": {
+      "he": false,
+      "en": false,
+      "ref": "AC-20.4 text fallback (cycle 47); terms by glossary id; teacher review pending"
+    },
+    "artifactFallbackBalancer": {
+      "he": false,
+      "en": false,
+      "ref": "AC-20.4 text fallback (cycle 47); terms by glossary id; teacher review pending"
+    },
+    "artifactFallbackGeometryRoles": {
+      "he": false,
+      "en": false,
+      "ref": "AC-20.4 text fallback (cycle 47); terms by glossary id; teacher review pending"
+    },
+    "artifactFallbackGeometryPairs": {
+      "he": false,
+      "en": false,
+      "ref": "AC-20.4 text fallback (cycle 47); terms by glossary id; teacher review pending"
+    },
     "numberLineCaption": {
       "he": false,
       "en": false,
