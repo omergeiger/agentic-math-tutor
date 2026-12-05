@@ -43,6 +43,9 @@ def test_no_answer_value_in_any_client_payload_below_rung_4() -> None:
                 continue
             payload = json.dumps(art.render(), ensure_ascii=False)
             assert "reveal" not in payload
+            # Opaque random tokens (a_<hex8>, o_<hex6>) can contain a short numeric canonical by chance (e.g. "100"):
+            # they carry no answer, so strip them before the substring check (flaky false positive otherwise).
+            payload = re.sub(r"\b[ao]_[0-9a-f]+\b", "", payload)
             if (
                 art.mode == "short_answer" and len(canon) >= 3 and canon not in stem
             ):  # MC options legitimately contain the key text

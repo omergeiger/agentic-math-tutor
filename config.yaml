@@ -13,7 +13,7 @@ squad: [product-manager, learning-designer, architect, developer, qa-engineer, d
 
 model: claude-sonnet-5-5
 
-cycle_timeout_seconds: 1800
+cycle_timeout_seconds: 3600
 
 # Usage/rate limits (e.g. the plan's credits ran out): wait, then retry the cycle.
 # Consecutive limit failures do not count toward the circuit breaker; after

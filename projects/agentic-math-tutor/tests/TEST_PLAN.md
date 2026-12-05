@@ -121,6 +121,24 @@ Report: `tests/reports/slice11-teacher-view-gate.md`. Open: mobile width of the 
 | RTL/LTR: canvas LTR in he and en, true minus, no overlap, 360 px | `slice12_number_line_browser.mjs` (he, en at 1280 and 360), math order check in Hebrew chat (28 spans) |
 | Keyboard-only mark_solution flow, repeated partial | `slice12_number_line_browser.mjs` |
 | D-S11-02..04 rulings: stone outcome, check_question partial/none rows, mastery precedence and not_secured invariant | `test_slice12_number_line_qa.py` (exhaustive mastery, invariant over roles) |
-| Repeated partial: no wrong_streak, other signals still register; long_pause after a partial | `test_slice12_number_line_qa.py` (the long_pause test is a strict xfail, D-S12-01) |
+| Repeated partial: no wrong_streak, other signals still register; long_pause after a partial | `test_slice12_number_line_qa.py` (the long_pause test was a strict xfail for D-S12-01; the marker is removed, fixed in cycle 35) |
 | Privacy: logs, requests, storage | `test_slice12_number_line_qa.py` (log capture), browser script, live DEBUG log grep |
-Report: `tests/reports/slice12-number-line-gate.md`. Stale: `tests/e2e/slice1_chat_e2e.mjs` fails at the grade/track screen (D-S12-04).
+Report: `tests/reports/slice12-number-line-gate.md`. D-S12-01..03 closed and D-S12-04 fixed in cycle 36 (`slice1_chat_e2e.mjs` now starts through the persona picker's free-try block, 34/34 pass).
+
+## Slice 13: function-grapher template, Tier 1 (cycle 36, 2026-12-05)
+| Item (spec "Tests" list in `docs/artifacts/function-grapher.md`) | Test |
+| --- | --- |
+| 1 Schema: 9 bank items validate and build; 26 invalid-param cases give `params_invalid`; explore not built | `tests/evals/test_slice13_function_grapher_qa.py` (sections 1), dev suite `app/backend/tests/test_function_grapher.py` |
+| 2 Resolved ranges and handle/marker start positions per item (oracle from the spec text), thinned grid for `prob-lf-03` | same (section 2), browser script (grid line counts <= 40, labelled ticks <= 12) |
+| 3 Not mirrored: ticks increase left to right in he and en, y axis left, no Hebrew in SVG text, U+2212, KaTeX LTR | `tests/e2e/slice13_function_grapher_browser.mjs` (he, en at 1280x720 and 360x740, 9 scenarios each) |
+| 4 Leak: no forbidden key, canonical equation, pair or point-set in any payload at rungs 1 to 3 (all 9 items, every student mode), DOM and SSE; show_solution refused at rungs 1 to 3, accepted at 4 and worked example, tex and axis points correct | eval section 3, browser script (DOM scan before rung 4) |
+| 5 Grading table (spec list verbatim, plus seeded sweeps against an independent oracle: build_line, fit_line, full 0.5 lattice for `prob-sy-01`) and `mc_id` rules | eval section 4 |
+| 6 Properties: no mc_id on correct, 422 and no event for out-of-range, off-lattice, wrong count, bool, NaN; determinism; attempts and lock; cap 60 | eval section 4 |
+| 7 Ladder: wrong_streak (incorrect +1, partial 0, correct reset), interaction/reset neutral, long_pause registers again after partial, incorrect, correct, interaction, reset (D-S12-01 class) | eval section 5 |
+| 8 Keyboard, nudge pad, pointer drag, clamp, reset, throttle (one interaction per second) | browser script |
+| 9 Read modes: no Check, readout position only, interaction events only | eval section 4, browser script |
+| 10 Range edges, 360 px fit, no overflow, 44 px hit area, nudge 40 px | browser script |
+| 11 Strings: 22 `gr.*` keys he and en, `verified: false`, `{term:}` resolve, no hard-typed Hebrew term, no left/right or values, teacher name = glossary term | eval section 7 |
+| Privacy: events hold ids, enums, counts only; logs carry no coordinates, equations, ids, Hebrew; teacher rows labels only | eval section 6, browser script (storage, same origin, body shape) |
+Browser run needs `tests/e2e/slice13_function_grapher_server.py` (no persona script attaches a grapher yet; the launcher substitutes P05's first artifact through the app's own builder and SSE path). Report: `tests/reports/slice13-function-grapher-gate.md`; screenshots `tests/reports/slice13-screenshots/`.
+Not covered (carried): Escape-reverts-uncommitted-move (arrow moves commit on key release in Playwright, so no uncommitted state is observable), `explore` (not built), real-model run (not approved).
