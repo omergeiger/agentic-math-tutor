@@ -177,3 +177,141 @@ Report: `tests/reports/slice15-geometry-construction-gate.md`.
 
 ### Slice 15 re-gate (2026-12-05): PASS
 Rulings 10 and 11 mapped to `tests/e2e/slice15_geometry_browser.mjs` (394 PASS, 0 FAIL): letter-only role tags (a, b, c), strict no-Hebrew SVG text, SVG text-set check, tag size at least 22 px, HTML legend (absent before a mark, three rows at `show_solution`), 41st-interaction test (label and pair, he/en, 1280/360). D-S15-01, -02, -03 closed. See `tests/reports/slice15-geometry-construction-gate.md`.
+
+## Build exit traceability (cycle 44, 2026-12-05, build fad1244 plus 2 test edits)
+
+Status key: P = passing automated test, M = documented manual check or probe from this run, PART = partly implemented or tested, GAP = no implementation or no test, NA = not applicable in this build (PRD-conditional).
+Totals over the 126 PRD acceptance criteria: P 95, M 8, PART 7, GAP 9, NA 7. Gate report: `tests/reports/release-gate-2026-12-05-fad1244.md`.
+
+Suites run this cycle: `make check` (backend 751, frontend 566, QA suites 692, lint, format, types, pre-commit all OK); `npm run test:geometry` (7); e2e scripts slices 1, 10 (api and browser), 11, 12, 13, 14, 15 (not part of `make check`); privacy suite re-run at the served curriculum v0.9 (24); `tests/scripts` problem_bank_check, mock_scenarios_check and ui_strings_check (all PASS).
+
+E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PROVIDER=mock uv run --project app/backend python tests/e2e/slice10_g8_server.py 8731 app/frontend/dist /tmp/log.txt` serves slices 1, 10, 11, 12; slices 13, 14, 15 use their own `*_server.py` launchers on 8763, 8764, 8765. Then `BASE=http://127.0.0.1:<port> node tests/e2e/<script>.mjs` (slice 10 api: `python3 tests/e2e/slice10_g8_api.py http://127.0.0.1:8731`).
+
+| AC | Status | Test or evidence |
+| --- | --- | --- |
+| AC-01.1 | P | slice1 e2e (thinking <= 200 ms), backend stream tests; mock provider only (OQ-01 cap unset) |
+| AC-01.2 | P | `test_tutor` P05 walk, problem_seq tests, `tests/evals/test_slice2_pedagogy_eval.py` |
+| AC-01.3 | P | `PersonaPickerQA.test.tsx`, `tests/privacy/test_slice9_picker.py`, slice 1 e2e |
+| AC-01.4 | NA | report-produced check, needs real provider; not verifiable on mock (PRD text) |
+| AC-02.1 | P | slice 1 e2e, `i18n.test.ts`, `test_turn_language_follows_the_request` |
+| AC-02.2 | P | `tests/terminology` (consistency only: 0 of 187 terms verified) |
+| AC-02.3 | P | slice 1 e2e, `i18n.test.ts`, `test_turn_language_follows_the_request` |
+| AC-03.1 | P | R-1 fixtures (39 vitest), `npm run test:geometry` (7, Chromium), slice 10-15 e2e he/en |
+| AC-03.2 | P | R-1 fixtures (39 vitest), `npm run test:geometry` (7, Chromium), slice 10-15 e2e he/en |
+| AC-03.3 | P | R-1 fixtures (39 vitest), `npm run test:geometry` (7, Chromium), slice 10-15 e2e he/en |
+| AC-04.1 | P | `test_slice2_pedagogy_eval.py` (9 personas x he/en, QA oracle), `test_p05_rung_four_entry_conditions_hold` |
+| AC-04.2 | P | `test_signals.py` (17 vectors), allow-list tests, eval `test_events_are_coded_...` |
+| AC-04.3 | P | eval stepping-stone/check tests, `test_slice6_rulings_6b.py`, `test_check_exit.py`, P05-V1 replay (synthetic: mock reads no student text, D-S2-09) |
+| AC-04.4 | P | `test_slice2_pedagogy_eval.py` (9 personas x he/en, QA oracle), `test_p05_rung_four_entry_conditions_hold` |
+| AC-04.5 | P | `test_signals.py` (17 vectors), allow-list tests, eval `test_events_are_coded_...` |
+| AC-04.6 | P | `test_slice2_pedagogy_eval.py` (9 personas x he/en, QA oracle), `test_p05_rung_four_entry_conditions_hold` |
+| AC-04.7 | P | eval stepping-stone/check tests, `test_slice6_rulings_6b.py`, `test_check_exit.py`, P05-V1 replay (synthetic: mock reads no student text, D-S2-09) |
+| AC-04.8 | P | eval stepping-stone/check tests, `test_slice6_rulings_6b.py`, `test_check_exit.py`, P05-V1 replay (synthetic: mock reads no student text, D-S2-09) |
+| AC-04.9 | P | eval stepping-stone/check tests, `test_slice6_rulings_6b.py`, `test_check_exit.py`, P05-V1 replay (synthetic: mock reads no student text, D-S2-09) |
+| AC-05.1 | P | `test_signals.py`, `test_turn_signals.py`, `test_slice3_signal_engine.py` (fake clock, heartbeat) |
+| AC-05.2 | P | `test_slice3_signal_engine.py`, `test_slice7/8_*adversarial.py` |
+| AC-05.3 | P | `test_slice3_signal_engine.py`, `test_slice7/8_*adversarial.py` |
+| AC-05.4 | P | `test_signals.py`, `test_turn_signals.py`, `test_slice3_signal_engine.py` (fake clock, heartbeat) |
+| AC-05.5 | P | `test_signals.py`, `test_turn_signals.py`, `test_slice3_signal_engine.py` (fake clock, heartbeat) |
+| AC-06.1 | PART | persona sessions pass; FREE TRY ignores grade and track (D-G44-01) |
+| AC-06.2 | M | manual: P01 vs P06 differ in skill and scaffolds, not same skill (D-4); see G4/DS-5 |
+| AC-06.3 | PART | mastery state computed (`mastery.py`) and shown in teacher view; no tutor move to easier/harder skill (D-G44-07) |
+| AC-06.4 | GAP | no planner or scope probe: free-try 'teach me trigonometry' gets the scripted step, no 'later topic' reply (D-G44-01) |
+| AC-06.5 | P | `tests/scripts/problem_bank_check.py`, demo-subset validation in `tests/evals`, `tests/terminology` |
+| AC-06.6 | GAP | no planner or scope probe: free-try 'teach me trigonometry' gets the scripted step, no 'later topic' reply (D-G44-01) |
+| AC-06.7 | P | `tests/scripts/problem_bank_check.py`, demo-subset validation in `tests/evals`, `tests/terminology` |
+| AC-07.1 | GAP | no preference-to-behavior config or code (D-G44-02) |
+| AC-07.2 | GAP | no thumbs control or event, only two i18n strings (D-G44-02) |
+| AC-07.3 | P | P07/P08 evals, `test_tutor` D4 tests, slice 11 teacher view e2e |
+| AC-07.4 | P | P07/P08 evals, `test_tutor` D4 tests, slice 11 teacher view e2e |
+| AC-07.5 | P | P07/P08 evals, `test_tutor` D4 tests, slice 11 teacher view e2e |
+| AC-07.6 | PART | P04 script emits `threshold_adjusted` (eval); engine never derives it from a typed statement |
+| AC-07.7 | PART | no test names `restart_after_return`; only P07/P08 paths run (D-G44-07) |
+| AC-08.1 | P | slice 10-15 gates and e2e (he/en), `test_quick_quiz*.py`, `test_number_line.py`, `test_function_grapher*.py`, `test_equation_balancer.py`, `test_geometry_construction.py` |
+| AC-08.2 | P | slice 10-15 gates and e2e (he/en), `test_quick_quiz*.py`, `test_number_line.py`, `test_function_grapher*.py`, `test_equation_balancer.py`, `test_geometry_construction.py` |
+| AC-08.3 | P | slice 10-15 gates and e2e (he/en), `test_quick_quiz*.py`, `test_number_line.py`, `test_function_grapher*.py`, `test_equation_balancer.py`, `test_geometry_construction.py` |
+| AC-08.4 | P | 5 templates built; persona scripts attach 3 (geometry P03, number line P05, quick quiz P08) |
+| AC-08.5 | P | slice 10-15 gates and e2e (he/en), `test_quick_quiz*.py`, `test_number_line.py`, `test_function_grapher*.py`, `test_equation_balancer.py`, `test_geometry_construction.py` |
+| AC-09.1 | NA | voice is Next (ADR-0006 Amendment 1); control absent, verified by slice 1 e2e and source scan |
+| AC-09.2 | NA | voice is Next (ADR-0006 Amendment 1); control absent, verified by slice 1 e2e and source scan |
+| AC-09.3 | NA | voice is Next (ADR-0006 Amendment 1); control absent, verified by slice 1 e2e and source scan |
+| AC-09.4 | NA | voice is Next (ADR-0006 Amendment 1); control absent, verified by slice 1 e2e and source scan |
+| AC-09.5 | NA | voice is Next (ADR-0006 Amendment 1); control absent, verified by slice 1 e2e and source scan |
+| AC-10.1 | P | `test_teacher_view.py`, `test_slice11_teacher_view_qa.py`, `slice11_teacher_view_browser.mjs` (147 PASS) |
+| AC-10.2 | P | `test_teacher_view.py`, `test_slice11_teacher_view_qa.py`, `slice11_teacher_view_browser.mjs` (147 PASS) |
+| AC-10.3 | P | `test_teacher_view.py`, `test_slice11_teacher_view_qa.py`, `slice11_teacher_view_browser.mjs` (147 PASS) |
+| AC-10.4 | P | `test_teacher_view.py`, `test_slice11_teacher_view_qa.py`, `slice11_teacher_view_browser.mjs` (147 PASS) |
+| AC-10.5 | P | `test_teacher_view.py`, `test_slice11_teacher_view_qa.py`, `slice11_teacher_view_browser.mjs` (147 PASS) |
+| AC-10.6 | P | `test_teacher_view.py`, `test_slice11_teacher_view_qa.py`, `slice11_teacher_view_browser.mjs` (147 PASS) |
+| AC-10.7 | P | `test_teacher_view.py`, `test_slice11_teacher_view_qa.py`, `slice11_teacher_view_browser.mjs` (147 PASS) |
+| AC-10.8 | P | `test_teacher_view.py`, `test_slice11_teacher_view_qa.py`, `slice11_teacher_view_browser.mjs` (147 PASS) |
+| AC-10.9 | P | `test_teacher_view.py`, `test_slice11_teacher_view_qa.py`, `slice11_teacher_view_browser.mjs` (147 PASS) |
+| AC-11.1 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
+| AC-11.2 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
+| AC-11.3 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
+| AC-11.4 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
+| AC-11.5 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
+| AC-11.6 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
+| AC-11.7 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
+| AC-11.8 | PART | `problem_bank_check.py` reports 5 grade 8 demo-subset skills with no persona script (alg-8-linear-function, alg-8-line-equation, alg-8-system-linear-eq, num-8-percent-applications, geo-8-triangle-congruence); AC says it fails until D-14 personas exist (D-G44-08) |
+| AC-11.9 | P | `curriculum/loader` tests, `test_slice3_signal_engine.py` (version drop-in, missing ladder version), `tests/scripts/problem_bank_check.py`, teacher view header tests |
+| AC-12.1 | P | `tests/terminology` (6 tests); forbidden_variants: 0 defined, so that part is vacuous |
+| AC-12.2 | P | `tests/terminology` (6 tests); forbidden_variants: 0 defined, so that part is vacuous |
+| AC-13.1 | P | `tests/privacy` (24), `test_backend.py` (TTL, ids, locks), slice 1 e2e (storage, network), DEBUG log scan this run |
+| AC-13.2 | P | `tests/privacy` (24), `test_backend.py` (TTL, ids, locks), slice 1 e2e (storage, network), DEBUG log scan this run |
+| AC-13.3 | P | `tests/privacy` (24), `test_backend.py` (TTL, ids, locks), slice 1 e2e (storage, network), DEBUG log scan this run |
+| AC-13.4 | P | `tests/privacy` (24), `test_backend.py` (TTL, ids, locks), slice 1 e2e (storage, network), DEBUG log scan this run |
+| AC-13.5 | P | `tests/privacy` (24), `test_backend.py` (TTL, ids, locks), slice 1 e2e (storage, network), DEBUG log scan this run |
+| AC-13.6 | P | `tests/privacy` (24), `test_backend.py` (TTL, ids, locks), slice 1 e2e (storage, network), DEBUG log scan this run |
+| AC-13.7 | P | `tests/privacy` (24), `test_backend.py` (TTL, ids, locks), slice 1 e2e (storage, network), DEBUG log scan this run |
+| AC-14.1 | PART | every scriptable DS runs from the picker; `deploy/RUNBOOK.md` does not exist yet |
+| AC-14.2 | P | `test_provider_failure_becomes_a_content_free_error_event`, frontend retry tests, mock reply < 1 s |
+| AC-14.3 | P | `css-logical.test.ts` (18 px), probe this run: 18 px, formulas 19.8 px, contrast 14.2:1, no overflow at 1280x720 and 1920x1080 |
+| AC-14.4 | GAP | free-try typed text gets a scripted reply; `freeInputNeedsLiveModel` is never used (D-G44-01) |
+| AC-14.5 | GAP | no readiness report or DS-10 status statement exists (D-G44-05) |
+| AC-15.1 | M | ADR-0003 reviewed in Architecture (document check) |
+| AC-15.2 | GAP | no `privacy.cohort_learning` key, no aggregator interface, no startup check, no test (D-G44-03) |
+| AC-15.3 | GAP | no `privacy.cohort_learning` key, no aggregator interface, no startup check, no test (D-G44-03) |
+| AC-16.1 | P | `slice1_chat_e2e.mjs` (34/34), `TutorChat.test.tsx`, `typedInput` tests |
+| AC-16.2 | P | artifact e2e scripts (inline, chat column, scroll kept) |
+| AC-16.3 | P | `slice1_chat_e2e.mjs` (34/34), `TutorChat.test.tsx`, `typedInput` tests |
+| AC-16.4 | P | `slice1_chat_e2e.mjs` (34/34), `TutorChat.test.tsx`, `typedInput` tests |
+| AC-16.5 | P | `slice1_chat_e2e.mjs` (34/34), `TutorChat.test.tsx`, `typedInput` tests |
+| AC-16.6 | P | `slice1_chat_e2e.mjs` (34/34), `TutorChat.test.tsx`, `typedInput` tests |
+| AC-16.7 | P | `slice1_chat_e2e.mjs` (34/34), `TutorChat.test.tsx`, `typedInput` tests |
+| AC-17.1 | P | slice 1 e2e, `i18n.test.ts`, artifact e2e he/en |
+| AC-17.2 | P | slice 1 e2e, `i18n.test.ts`, artifact e2e he/en |
+| AC-17.3 | P | slice 1 e2e, `i18n.test.ts`, artifact e2e he/en |
+| AC-18.1 | P | `PersonaPicker*.test.tsx`, `test_slice9_picker.py`, `test_tutor.py` persona validation, picker probe (9 cards in 1280x720 and 1920x1080) |
+| AC-18.2 | P | `PersonaPicker*.test.tsx`, `test_slice9_picker.py`, `test_tutor.py` persona validation, picker probe (9 cards in 1280x720 and 1920x1080) |
+| AC-18.3 | P | `PersonaPicker*.test.tsx`, `test_slice9_picker.py`, `test_tutor.py` persona validation, picker probe (9 cards in 1280x720 and 1920x1080) |
+| AC-18.4 | P | slice 11 e2e (one action to open, one to return) |
+| AC-18.5 | P | `PersonaPicker*.test.tsx`, `test_slice9_picker.py`, `test_tutor.py` persona validation, picker probe (9 cards in 1280x720 and 1920x1080) |
+| AC-18.6 | P | `PersonaPicker*.test.tsx`, `test_slice9_picker.py`, `test_tutor.py` persona validation, picker probe (9 cards in 1280x720 and 1920x1080) |
+| AC-19.1 | P | slice 11 e2e + `test_teacher_view.py` (410 after end, in-progress notice) |
+| AC-19.2 | P | slice 11 e2e + `test_teacher_view.py` (410 after end, in-progress notice) |
+| AC-19.3 | P | slice 11 e2e + `test_teacher_view.py` (410 after end, in-progress notice) |
+| AC-19.4 | P | slice 11 e2e + `test_teacher_view.py` (410 after end, in-progress notice) |
+| AC-19.5 | P | slice 11 e2e + `test_teacher_view.py` (410 after end, in-progress notice) |
+| AC-19.6 | P | slice 11 e2e + `test_teacher_view.py` (410 after end, in-progress notice) |
+| AC-20.1 | P | frontend retry/state tests, slice 1 e2e, `test_validation_privacy.py`, string-table tests |
+| AC-20.2 | P | frontend retry/state tests, slice 1 e2e, `test_validation_privacy.py`, string-table tests |
+| AC-20.3 | NA | voice is Next |
+| AC-20.4 | GAP | no render-fault fallback or injected-fault test; only an i18n label (D-G44-04) |
+| AC-20.5 | P | frontend retry/state tests, slice 1 e2e, `test_validation_privacy.py`, string-table tests |
+| AC-20.6 | P | frontend retry/state tests, slice 1 e2e, `test_validation_privacy.py`, string-table tests |
+| AC-21.1 | P | probe this run (picker, chat, teacher view at 1280x720 and 1920x1080), artifact e2e 1280 and 360 |
+| AC-21.2 | M | probe this run (computed sizes and contrast); `css-logical.test.ts` checks CSS text only |
+| AC-21.3 | P | probe this run (picker, chat, teacher view at 1280x720 and 1920x1080), artifact e2e 1280 and 360 |
+| AC-22.1 | M | `docs/ui/wireframes.md` checked this run: UI-1..UI-8 present, 87 cited US/AC ids all exist in the PRD, learning-designer review note present |
+| AC-22.2 | M | `docs/ui/wireframes.md` checked this run: UI-1..UI-8 present, 87 cited US/AC ids all exist in the PRD, learning-designer review note present |
+| AC-22.3 | M | `docs/ui/wireframes.md` checked this run: UI-1..UI-8 present, 87 cited US/AC ids all exist in the PRD, learning-designer review note present |
+| AC-22.4 | M | `docs/ui/wireframes.md` checked this run: UI-1..UI-8 present, 87 cited US/AC ids all exist in the PRD, learning-designer review note present |
+| AC-22.5 | M | `docs/ui/wireframes.md` checked this run: UI-1..UI-8 present, 87 cited US/AC ids all exist in the PRD, learning-designer review note present |
+| AC-23.1 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
+| AC-23.2 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
+| AC-23.3 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
+| AC-23.4 | PART | checker returns correct/wrong/unparsed only; `3 < x` vs `x > 3` false negative (D-G44-06) |
+| AC-23.5 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
+| AC-23.6 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
+| AC-23.7 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |

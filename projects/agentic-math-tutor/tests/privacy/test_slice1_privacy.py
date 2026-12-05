@@ -34,7 +34,7 @@ def _snapshot(*dirs: Path) -> dict[str, float]:
 
 @pytest.fixture()
 def client() -> TestClient:
-    return TestClient(create_app(load_config({"AMT_MOCK_DELAY_MS": "0", "AMT_CURRICULUM_VERSION": "0.7"})))
+    return TestClient(create_app(load_config({"AMT_MOCK_DELAY_MS": "0", "AMT_CURRICULUM_VERSION": "0.9"})))
 
 
 def _run_session(c: TestClient, lang: str = "he") -> tuple[str, str]:

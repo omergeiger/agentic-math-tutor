@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def client() -> TestClient:
     return TestClient(
         create_app(
-            load_config({"AMT_MOCK_DELAY_MS": "0", "AMT_CURRICULUM_VERSION": "0.7"})
+            load_config({"AMT_MOCK_DELAY_MS": "0", "AMT_CURRICULUM_VERSION": "0.9"})
         )
     )
 
@@ -41,7 +41,7 @@ def test_payload_shape_is_closed_and_has_no_content(client: TestClient) -> None:
     # no scenario content: opening problems, turn text, assertions or intents from personas.yaml
     raw = r.text
     doc = yaml.safe_load(
-        (ROOT / "curriculum" / "v0.7" / "personas.yaml").read_text(encoding="utf-8")
+        (ROOT / "curriculum" / "v0.9" / "personas.yaml").read_text(encoding="utf-8")
     )
     for key in (
         "turns",
@@ -71,7 +71,7 @@ def test_headers_no_store_and_no_cookie(client: TestClient) -> None:
 
 def test_labels_are_the_synthetic_labels_from_the_file_only(client: TestClient) -> None:
     doc = yaml.safe_load(
-        (ROOT / "curriculum" / "v0.7" / "personas.yaml").read_text(encoding="utf-8")
+        (ROOT / "curriculum" / "v0.9" / "personas.yaml").read_text(encoding="utf-8")
     )
     synthetic = {
         p["id"]: p["label"] for p in doc["personas"] if p.get("synthetic") is True
@@ -89,7 +89,7 @@ def test_every_scripted_persona_in_the_file_is_listed_in_file_order(
     client: TestClient,
 ) -> None:
     doc = yaml.safe_load(
-        (ROOT / "curriculum" / "v0.7" / "personas.yaml").read_text(encoding="utf-8")
+        (ROOT / "curriculum" / "v0.9" / "personas.yaml").read_text(encoding="utf-8")
     )
     ids = [p["id"] for p in client.get("/api/personas").json()["personas"]]
     assert ids == [p["id"] for p in doc["personas"] if p["id"] in ids]
