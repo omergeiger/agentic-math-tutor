@@ -44,12 +44,50 @@ export type TurnMarker =
   | { marker: "artifact"; payload: QuizPayload } // an interactive artifact replaces the text bubble just streamed
   | { marker: "artifact_failed" }; // the build was refused (or the part was malformed): the text stays as the fallback
 
-/** One artifact row of the teacher view: coded label only, never a value or a message (ADR-0007 Amendments 3 and 4). */
-export interface TeacherRow {
-  row: string;
-  template: string;
-  result_label?: string;
-  count?: number;
+/** A teacher-view text: plain catalog text, a string-table key with parameters, an LTR-isolated ID or number, or a joined list.
+ * The server never sends message content; every cell is a count, a key or a catalog name (ADR-0011). */
+export type Msg =
+  string | { s: string; p?: Record<string, Msg> } | { ltr: string } | { join: Msg[]; sep: string };
+
+export interface TeacherHeader {
+  status: "completed" | "in_progress";
+  persona: string | null;
+  grade: 7 | 8 | 9;
+  track: Track;
+  lang: Lang;
+  curriculum_version: string;
+  ladder_version: string;
+  worked_example_badge: boolean;
+}
+export interface SummaryRow {
+  skill: string;
+  grade: number;
+  solved_alone: number;
+  solved_guided: number;
+  solution_shown: number;
+  not_secured: boolean;
+  mastery: Msg;
+  source: Msg;
+}
+export interface MisconceptionEntry {
+  id: string;
+  name: string;
+  skill: string;
+  count: number;
+}
+export interface PathRow {
+  n: number;
+  type: string;
+  label: Msg;
+  detail: Msg;
+}
+/** The teacher view of a live session (GET /teacher-view). `notice` set means nothing else is shown (W8a). */
+export interface TeacherView {
+  header: TeacherHeader;
+  notice: string | null;
+  summary?: SummaryRow[];
+  misconceptions?: MisconceptionEntry[];
+  path?: PathRow[];
 }
 export type TurnPart = string | TurnMarker;
 
@@ -60,7 +98,8 @@ export interface TutorApi {
   endSession(sessionId: string): Promise<void>;
   /** Sends one committed quiz answer; the server checks it and returns only the verdict. */
   answerArtifact(sessionId: string, s: QuizSubmission): Promise<QuizResult>;
-  getTeacherRows(sessionId: string, lang: Lang): Promise<TeacherRow[]>;
+  /** Throws SessionGoneError once the session has ended (HTTP 410): nothing is shown then. */
+  getTeacherView(sessionId: string, lang: Lang): Promise<TeacherView>;
 }
 
 export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi {
@@ -143,15 +182,14 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
       if (j.result !== "correct" && j.result !== "incorrect") throw new ProviderError("answer_failed");
       return j.result;
     },
-    async getTeacherRows(sessionId, lang) {
-      const r = await fetchFn(`/api/sessions/${sessionId}/events?lang=${lang}`, {
+    async getTeacherView(sessionId, lang) {
+      const r = await fetchFn(`/api/sessions/${sessionId}/teacher-view?lang=${lang}`, {
         cache: "no-store",
         credentials: "omit",
       });
       if (r.status === 410) throw new SessionGoneError("gone");
-      if (!r.ok) throw new ProviderError("events_failed");
-      const j = (await r.json()) as { teacher_rows?: TeacherRow[] };
-      return Array.isArray(j.teacher_rows) ? j.teacher_rows : [];
+      if (!r.ok) throw new ProviderError("teacher_view_failed");
+      return (await r.json()) as TeacherView;
     },
   };
 }

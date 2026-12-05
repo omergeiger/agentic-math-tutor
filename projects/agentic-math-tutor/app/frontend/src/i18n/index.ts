@@ -15,12 +15,15 @@ export function term(id: string, lang: Lang, plural = false): string {
   return lang === "he" ? (plural && t.hePlural ? t.hePlural : t.he) : t.en;
 }
 
-export function t(key: StringKey, lang: Lang, params: Record<string, string> = {}): string {
+/** The string with its glossary terms resolved and its `{param}` placeholders left in place (for rich rendering). */
+export function template(key: string, lang: Lang): string {
   const raw = tables[lang][key];
   if (raw === undefined) throw new Error(`missing string key: ${key}`);
-  return raw
-    .replace(/\{term:([a-z0-9-]+)\}/g, (_m, id: string) => term(id, lang))
-    .replace(/\{(\w+)\}/g, (m, name: string) => params[name] ?? m);
+  return raw.replace(/\{term:([a-z0-9-]+)\}/g, (_m, id: string) => term(id, lang));
+}
+
+export function t(key: StringKey, lang: Lang, params: Record<string, string> = {}): string {
+  return template(key, lang).replace(/\{(\w+)\}/g, (m, name: string) => params[name] ?? m);
 }
 
 export function stringKeys(lang: Lang): string[] {

@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { MessageBubble } from "../components/MessageBubble";
 import type { ChatMessage } from "../components/MessageBubble";
 import { FormulaPreview } from "../components/FormulaPreview";
-import { TeacherArtifactRows } from "../components/TeacherArtifactRows";
+import { TeacherView } from "../components/TeacherView";
 import { QuickQuiz } from "../artifacts/QuickQuiz";
 import type { QuizResult, QuizSubmission } from "../artifacts/QuickQuiz";
 import { t } from "../i18n";
@@ -12,7 +12,7 @@ import type { StringKey } from "../i18n";
 import { dirOf, detectStudentLang } from "../rendering/language";
 import type { Lang } from "../rendering/language";
 import { typedToMessage } from "../rendering/typedInput";
-import type { SessionInfo, StartParams, TeacherRow, TutorApi } from "../api";
+import type { SessionInfo, StartParams, TutorApi } from "../api";
 import { SessionGoneError } from "../api";
 
 interface Props {
@@ -34,9 +34,8 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
   const [pending, setPending] = useState(false);
   const [retry, setRetry] = useState<{ text: string; lang: Lang } | null>(null);
   const [teacherOpen, setTeacherOpen] = useState(false);
-  const [teacherRows, setTeacherRows] = useState<TeacherRow[] | null>(null); // null: not loaded, [] loaded and empty
-  const [teacherFailed, setTeacherFailed] = useState(false);
   const [teacherTick, setTeacherTick] = useState(0); // bumped after each turn and answer so an open view refreshes
+  const onTeacherGone = useCallback(() => setPhase("ended"), []);
   const nextId = useRef(1);
   const listRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<SessionInfo | null>(null);
@@ -58,7 +57,6 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     setRetry(null);
     setInput("");
     setTeacherOpen(false);
-    setTeacherRows(null);
     try {
       const s = await api.createSession({
         grade: paramsRef.current?.grade ?? 8,
@@ -106,24 +104,6 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     window.addEventListener("pagehide", onHide);
     return () => window.removeEventListener("pagehide", onHide);
   }, []);
-
-  // the teacher view reads only the coded artifact rows (no text); it is fetched while open and refreshed after each turn or answer
-  useEffect(() => {
-    const s = sessionRef.current;
-    if (!teacherOpen || !s) return;
-    let live = true;
-    api
-      .getTeacherRows(s.sessionId, lang)
-      .then((rows) => {
-        if (!live) return;
-        setTeacherRows(rows);
-        setTeacherFailed(false);
-      })
-      .catch(() => live && setTeacherFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [api, teacherOpen, teacherTick, lang, session]);
 
   useEffect(() => {
     const el = listRef.current;
@@ -214,7 +194,6 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
     setSession(null);
     setMessages([]); // conversation data is dropped from memory (AC-16.6)
     setTeacherOpen(false);
-    setTeacherRows(null);
     setInput("");
     setPhase("ended");
     if (s) await api.endSession(s.sessionId).catch(() => undefined);
@@ -228,163 +207,166 @@ export function TutorChat({ api, initialLang = "he", params, onBack }: Props) {
       })
     : "";
 
+  const showTeacher = teacherOpen && session !== null && phase !== "ended";
   return (
-    <div className="chat" lang={lang} dir={dir}>
-      <header className="topbar">
-        <span className="indicator" data-testid="grade-track">
-          {gradeTrack}
-        </span>
-        {session?.scripted && (
-          <span className="badge" data-testid="scripted-badge">
-            {L("scriptedBadge")}
+    <div className={`shell${showTeacher ? " with-panel" : ""}`} lang={lang} dir={dir}>
+      <div className="chat">
+        <header className="topbar">
+          <span className="indicator" data-testid="grade-track">
+            {gradeTrack}
           </span>
-        )}
-        <span className="spacer" />
-        <div className="lang-switch" role="group" aria-label={L("langSwitchLabel")}>
-          <button
-            type="button"
-            lang="en"
-            dir="ltr"
-            aria-pressed={lang === "en"}
-            onClick={() => setLang("en")}
-          >
-            EN
-          </button>
-          <button
-            type="button"
-            lang="he"
-            dir="rtl"
-            aria-pressed={lang === "he"}
-            onClick={() => setLang("he")}
-          >
-            עב
-          </button>
-        </div>
-        <button
-          type="button"
-          aria-pressed={teacherOpen}
-          onClick={() => setTeacherOpen((o) => !o)}
-          disabled={phase !== "chat" && phase !== "confirm-end"}
-          data-testid="teacher-toggle"
-        >
-          {L(teacherOpen ? "teacherViewClose" : "teacherViewOpen")}
-        </button>
-        <button type="button" onClick={() => setPhase("confirm-end")} disabled={phase !== "chat"}>
-          {L("endSession")}
-        </button>
-      </header>
-
-      {session && (
-        <div className="disclosure" data-testid="ai-disclosure">
-          <p>{L("aiDisclosure")}</p>
-          {session.scripted && <p data-testid="ai-disclosure-scripted">{L("aiDisclosureScripted")}</p>}
-        </div>
-      )}
-
-      <div className="status-slot">
-        {teacherOpen && phase !== "ended" && (
-          <>
-            {teacherFailed && (
-              <p role="alert" className="banner" data-testid="teacher-failed">
-                {L("teacherRowsFailed")}
-              </p>
-            )}
-            {teacherRows !== null && <TeacherArtifactRows rows={teacherRows} lang={lang} />}
-          </>
-        )}
-        {retry ? (
-          <div className="banner" role="alert" data-testid="error-banner">
-            <span>{L("errorBanner")}</span>
-            <button type="button" onClick={() => void runTurn(retry.text, retry.lang)}>
-              {L("retry")}
+          {session?.scripted && (
+            <span className="badge" data-testid="scripted-badge">
+              {L("scriptedBadge")}
+            </span>
+          )}
+          <span className="spacer" />
+          <div className="lang-switch" role="group" aria-label={L("langSwitchLabel")}>
+            <button
+              type="button"
+              lang="en"
+              dir="ltr"
+              aria-pressed={lang === "en"}
+              onClick={() => setLang("en")}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              lang="he"
+              dir="rtl"
+              aria-pressed={lang === "he"}
+              onClick={() => setLang("he")}
+            >
+              עב
             </button>
           </div>
-        ) : (
-          <></>
-        )}
-      </div>
-
-      {phase === "ended" ? (
-        <div className="ended" data-testid="ended">
-          <p role="status">{L("endedNotice")}</p>
-          <button type="button" className="primary" onClick={() => void start()}>
-            {L("newSession")}
+          <button
+            type="button"
+            aria-pressed={teacherOpen}
+            onClick={() => setTeacherOpen((o) => !o)}
+            disabled={phase !== "chat" && phase !== "confirm-end"}
+            data-testid="teacher-toggle"
+          >
+            {L(teacherOpen ? "teacherViewClose" : "teacherViewOpen")}
           </button>
-          {onBack && (
-            <button type="button" onClick={onBack} data-testid="to-picker">
-              {L("toPicker")}
-            </button>
+          <button type="button" onClick={() => setPhase("confirm-end")} disabled={phase !== "chat"}>
+            {L("endSession")}
+          </button>
+        </header>
+
+        {session && (
+          <div className="disclosure" data-testid="ai-disclosure">
+            <p>{L("aiDisclosure")}</p>
+            {session.scripted && <p data-testid="ai-disclosure-scripted">{L("aiDisclosureScripted")}</p>}
+          </div>
+        )}
+
+        <div className="status-slot">
+          {retry ? (
+            <div className="banner" role="alert" data-testid="error-banner">
+              <span>{L("errorBanner")}</span>
+              <button type="button" onClick={() => void runTurn(retry.text, retry.lang)}>
+                {L("retry")}
+              </button>
+            </div>
+          ) : (
+            <></>
           )}
         </div>
-      ) : (
-        <div className="messages" ref={listRef} role="log" aria-live="polite">
-          <div className="messages-inner">
-            {messages.map((m) =>
-              m.role === "divider" ? (
-                <div key={m.id} className="check-divider" role="separator" data-testid="check-divider">
-                  {L("checkDividerLabel")}
+
+        {phase === "ended" ? (
+          <div className="ended" data-testid="ended">
+            <p role="status">{L("endedNotice")}</p>
+            <button type="button" className="primary" onClick={() => void start()}>
+              {L("newSession")}
+            </button>
+            {onBack && (
+              <button type="button" onClick={onBack} data-testid="to-picker">
+                {L("toPicker")}
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="messages" ref={listRef} role="log" aria-live="polite">
+            <div className="messages-inner">
+              {messages.map((m) =>
+                m.role === "divider" ? (
+                  <div key={m.id} className="check-divider" role="separator" data-testid="check-divider">
+                    {L("checkDividerLabel")}
+                  </div>
+                ) : m.role === "artifact" && m.quiz ? (
+                  <QuickQuiz key={m.id} payload={m.quiz} lang={m.lang} once onSubmit={answerQuiz} />
+                ) : (
+                  <MessageBubble
+                    key={m.id}
+                    message={m}
+                    who={L(m.role === "tutor" ? "tutorLabel" : "studentLabel")}
+                  />
+                ),
+              )}
+              {pending && (
+                <div className="thinking" role="status" data-testid="thinking">
+                  {L("thinking")}
                 </div>
-              ) : m.role === "artifact" && m.quiz ? (
-                <QuickQuiz key={m.id} payload={m.quiz} lang={m.lang} once onSubmit={answerQuiz} />
-              ) : (
-                <MessageBubble
-                  key={m.id}
-                  message={m}
-                  who={L(m.role === "tutor" ? "tutorLabel" : "studentLabel")}
+              )}
+            </div>
+          </div>
+        )}
+
+        {phase !== "ended" && (
+          <form className="composer" onSubmit={onSubmit}>
+            <div className="composer-inner">
+              <div className="composer-row">
+                <input
+                  type="text"
+                  dir="auto"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={L("inputPlaceholder")}
+                  aria-label={L("inputLabel")}
+                  maxLength={2000}
+                  autoComplete="off"
+                  disabled={phase !== "chat"}
                 />
-              ),
-            )}
-            {pending && (
-              <div className="thinking" role="status" data-testid="thinking">
-                {L("thinking")}
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={phase !== "chat" || pending || input.trim() === ""}
+                >
+                  {L("send")}
+                </button>
               </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {phase !== "ended" && (
-        <form className="composer" onSubmit={onSubmit}>
-          <div className="composer-inner">
-            <div className="composer-row">
-              <input
-                type="text"
-                dir="auto"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={L("inputPlaceholder")}
-                aria-label={L("inputLabel")}
-                maxLength={2000}
-                autoComplete="off"
-                disabled={phase !== "chat"}
-              />
-              <button
-                type="submit"
-                className="primary"
-                disabled={phase !== "chat" || pending || input.trim() === ""}
-              >
-                {L("send")}
-              </button>
+              <FormulaPreview value={input} lang={lang} dir={dir} label={L("previewLabel")} />
             </div>
-            <FormulaPreview value={input} lang={lang} dir={dir} label={L("previewLabel")} />
-          </div>
-        </form>
-      )}
+          </form>
+        )}
 
-      {phase === "confirm-end" && (
-        <div className="dialog" role="dialog" aria-modal="true" aria-label={L("endSession")}>
-          <div>
-            <p>{L("endConfirmText")}</p>
-            <div className="actions">
-              <button type="button" className="primary" onClick={() => void endSession()}>
-                {L("endConfirmYes")}
-              </button>
-              <button type="button" onClick={() => setPhase("chat")}>
-                {L("endConfirmNo")}
-              </button>
+        {phase === "confirm-end" && (
+          <div className="dialog" role="dialog" aria-modal="true" aria-label={L("endSession")}>
+            <div>
+              <p>{L("endConfirmText")}</p>
+              <div className="actions">
+                <button type="button" className="primary" onClick={() => void endSession()}>
+                  {L("endConfirmYes")}
+                </button>
+                <button type="button" onClick={() => setPhase("chat")}>
+                  {L("endConfirmNo")}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
+      </div>
+      {showTeacher && (
+        <TeacherView
+          api={api}
+          sessionId={session.sessionId}
+          lang={lang}
+          refreshKey={teacherTick}
+          onClose={() => setTeacherOpen(false)}
+          onGone={onTeacherGone}
+        />
       )}
     </div>
   );

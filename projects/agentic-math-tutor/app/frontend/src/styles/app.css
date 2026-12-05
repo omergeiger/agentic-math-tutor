@@ -57,8 +57,22 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* the shell holds the chat and, when open, the teacher side panel (D-S10-11): the chat column keeps its size, the panel scrolls on its own */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  block-size: 100vh;
+  block-size: 100dvh;
+  max-inline-size: 100%;
+  overflow: hidden;
+}
+.shell.with-panel {
+  grid-template-columns: minmax(0, 1fr) minmax(26rem, 38%);
+}
 .chat {
   display: grid;
+  min-block-size: 0;
+  min-inline-size: 0;
   grid-template-rows: auto auto auto 1fr auto;
   block-size: 100vh;
   block-size: 100dvh;
@@ -399,14 +413,105 @@ button:disabled {
   color: var(--danger-fg);
 }
 
-/* teacher view artifact rows: logical properties only */
-.teacher-rows {
-  margin-block: 0.5rem;
-  padding-inline: 1rem;
-  max-block-size: 25dvh;
-  overflow-y: auto;
+/* teacher view side panel: logical properties only; at the demo size (1280x720) the chat keeps about two thirds of the width */
+.teacher-panel {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  block-size: 100dvh;
+  background: var(--surface);
+  border-inline-start: 1px solid var(--border);
+  font-size: 0.85rem;
 }
-.teacher-rows ul {
+.tv-head {
+  padding: 8px 12px 4px;
+  border-block-end: 1px solid var(--border);
+}
+.tv-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.tv-head p {
+  margin-block: 2px;
+}
+.tv-head-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--fg-muted);
+}
+.tv-body {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 4px 12px 12px;
+}
+.tv-region h3 {
+  margin-block: 8px 4px;
+  font-size: 1rem;
+}
+.tv-region ul {
   margin: 0;
   padding-inline-start: 1.25rem;
+}
+.tv-path {
+  flex: 1;
+  min-block-size: 8rem;
+  display: flex;
+  flex-direction: column;
+}
+.tv-scroll {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.teacher-panel table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.teacher-panel th,
+.teacher-panel td {
+  padding: 3px 6px;
+  text-align: start;
+  vertical-align: top;
+  border-block-end: 1px solid var(--border);
+  overflow-wrap: break-word;
+}
+.teacher-panel table {
+  font-size: 0.8rem;
+}
+.teacher-panel thead th {
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.tv-note {
+  display: block;
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+.tv-label {
+  font-weight: 600;
+}
+.teacher-panel .badge {
+  background: var(--tutor-bg);
+  border-radius: 6px;
+}
+@media (max-inline-size: 900px) {
+  .shell.with-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .teacher-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+  }
 }

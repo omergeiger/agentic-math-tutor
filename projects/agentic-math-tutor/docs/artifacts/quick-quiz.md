@@ -55,7 +55,7 @@ Client `render` for `multiple_choice`: `{stem, options: [{option_id, label}]}` w
 - `short_answer`: one input using the chat-input component with the ADR-0005 formula preview and the typing syntax of OQ-25; "Check" or Enter emits `answer_submitted {answer}`. Equivalent forms are accepted by the server (sympy canonical compare).
 - `reveal_answer`: shows the answer as a labelled "worked answer" with the item's `solution_outline` steps only when sent by the tutor at rung 4; no input.
 - Reset is not offered in a quiz (a quiz is one attempt); the control row has only "Check".
-- Server result mapping: `correct` or `incorrect`; for `multiple_choice` with a distractor the stored event carries `mc_id` of the chosen distractor, taken from the curriculum choice and never from the client. `result: partial` is used for short answers that match a `common_errors` entry (with its `mc_id`), still `incorrect` for the ladder.
+- Server result mapping: `correct` or `incorrect`; for `multiple_choice` with a distractor the stored event carries `mc_id` of the chosen distractor, taken from the curriculum choice and never from the client. A `short_answer` that matches a `common_errors` entry is `incorrect` with that entry's `mc_id`, exactly like a matching distractor; this template never emits `partial` (single-answer item; ruling D-S10-12, `docs/pedagogy/escalation-ladder.md` 6c).
 
 ## Tutor feedback hooks
 
@@ -84,7 +84,7 @@ Shared S7, plus:
 1. Distractor rule: every `choices` item in v0.3 has exactly one `correct: true` and every distractor has an `mc_id` linked to the skill (the validator and this template refuse an item with an unmapped distractor, `quiz_distractor_rule`).
 2. Server-only fields: the SSE payload and the DOM never contain `correct`, `mc_id`, `why` or the key (string search over the serialized payload and `document.body.innerHTML` for each of the 27 v0.3 items).
 3. Event mapping: selecting each distractor of a fixture item stores one event with the right `mc_id` and `result: incorrect`; the correct option stores `correct` and no `mc_id`.
-4. `short_answer` accepts equivalent forms (`y = 2x + 1` and `y = 1 + 2x`) and flags a `common_errors` wrong answer as `partial` with its `mc_id`.
+4. `short_answer` accepts equivalent forms (`y = 2x + 1` and `y = 1 + 2x`) and flags a `common_errors` wrong answer as `incorrect` with its `mc_id` (never `partial`; same result as the matching distractor).
 5. Inline source: rejected with `schema_invalid` on the mock provider and when `stem` has markup; `correct_index` is never in the client payload.
 6. Shuffle: option order differs across two renders with the same seed removed, the mapping stays correct.
 7. he and en fixtures with a negative number and a fraction inside a Hebrew option (hebrew-math-rtl rule 2 and 5): no reordering of the formula, minus sign intact.

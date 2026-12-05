@@ -29,7 +29,7 @@ Assumptions (assumed, human may override):
  +------------------------------------------v------------------------------------------------------+
  | FastAPI process (single worker, access log off)                                                  |
  |                                                                                                  |
- |  API layer: sessions, turns (stream), artifact-events, end, teacher-view, personas, health       |
+ |  API layer: sessions, turns (stream), artifact answers, events (QA, coded), end, teacher-view, personas, health       |
  |        |                                                                                         |
  |        v                                                                                         |
  |  SessionStore (in-memory dict + TTL sweeper) -- Session{id, grade, track, lang, student model,   |
@@ -66,7 +66,7 @@ Student turn (typed):
 6. Artifact tool calls are validated against the template schema; failure falls back to a text description (AC-20.4). Artifact interactions return as events (`answer_submitted`, `step_completed`, ...) that reset the long-pause counter.
 7. Nothing is written to disk. The transcript buffer exists only to build the next prompt.
 
-Teacher view: `GET /api/sessions/{id}/teacher-view` builds a view model from the event record and curriculum, in the selected language, from string tables (no raw event ids). HTTP 410 after the session is ended (AC-19.6).
+Teacher view: `GET /api/sessions/{id}/teacher-view` builds a view model from the event record and curriculum, in the selected language, from string tables (no raw event ids). HTTP 410 after the session is ended (AC-19.6). Implemented in slice 11 (`amt/teacher/view_model.py`): a pure function of the ordered event list, the curriculum catalog and coded session attributes (persona code, grade, track, language, completed flag), returning language-neutral messages (string-table keys, catalog names, LTR-isolated ids and numbers) that the SPA renders in a side panel beside the chat. Other real endpoints: `POST /api/sessions/{id}/artifacts/{artifact_id}/answer` (the artifact answer; the server returns only `correct` or `incorrect`) and `GET /api/sessions/{id}/events` (coded events and the artifact rows, kept for QA; the SPA no longer reads it).
 
 End of session: `POST .../end` (or `pagehide` beacon, or TTL) deletes the session object; subsequent calls fail with a string-table key.
 

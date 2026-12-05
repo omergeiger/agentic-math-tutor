@@ -301,12 +301,13 @@ class QuizArtifact:
         else:
             if answer is None or not answer.strip() or len(answer) > 200:
                 raise ArtifactError("params_invalid")
+            # D-S10-12 (ladder doc 6c): a single answer is correct or incorrect, never partial; the misconception is
+            # carried in mc_id and never changes the result label.
             result, mc_id = "incorrect", None
             if answers_match(answer, self.canonical):
                 result = "correct"
             else:
                 mc_id = next((mc for wrong, mc in self.common_errors if answers_match(answer, wrong)), None)
-                result = "partial" if mc_id else "incorrect"
         self.attempts += 1
         self.locked = result == "correct"
         fields = {

@@ -140,6 +140,22 @@ class Curriculum:
         return dict(found)
 
     @cached_property
+    def skills(self) -> dict[str, dict[str, Any]]:
+        """Skill-map entries by id (display names, grades, source label) for the teacher view; never student data."""
+        doc = _load(self._dir / "skill-map.yaml")
+        return {str(sk["id"]): dict(sk) for sk in doc["skills"]}
+
+    @cached_property
+    def misconceptions(self) -> dict[str, dict[str, Any]]:
+        """Misconception catalog by id (`name_he`, `name_en`, `skill_ids`), the authority for names (teacher view region M)."""
+        doc = _load(self._dir / "misconceptions.yaml")
+        return {str(m["id"]): dict(m) for m in doc["misconceptions"]}
+
+    @property
+    def ladder_version(self) -> str:
+        return str(self.ladder.get("ladder_config_version", ""))
+
+    @cached_property
     def artifact_label_map(self) -> dict[str, str]:
         """`result_label_map` of the `artifact_interaction` teacher row (ladder-config `teacher_view_row_types`)."""
         for row in self.ladder.get("teacher_view_row_types", {}).get("rows", []):

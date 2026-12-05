@@ -21,6 +21,7 @@ from amt.curriculum.loader import Curriculum, CurriculumError
 from amt.llm.base import LLMProvider
 from amt.privacy.logging_filter import log_event
 from amt.session.store import Session, SessionStore
+from amt.teacher.view_model import ViewCatalog, ViewContext, build_teacher_view
 from amt.tutor.agent import TutorAgent
 from amt.tutor.events import make_event, record
 from amt.tutor.state import WORKED_EXAMPLE
@@ -155,6 +156,25 @@ def session_events(sid: str, request: Request, lang: Lang | None = None) -> Resp
     return JSONResponse(
         {"events": session.tutor.events, "teacher_rows": rows}, headers={"Cache-Control": "no-store"}
     )
+
+
+@router.get("/sessions/{sid}/teacher-view")
+def teacher_view(sid: str, request: Request, lang: Lang | None = None) -> Response:
+    """The teacher view model for a live session (ADR-0011): built per request from the coded event record and the curriculum,
+    never stored or cached. HTTP 410 once the session has ended (AC-19.6); nothing about it is shown then."""
+    session = _store(request).get(sid)
+    if session is None:
+        raise HTTPException(status_code=410, detail="session_gone")
+    pid = session.persona_id
+    completed = pid is not None and _agent(request).script_over(session.tutor, pid)
+    ctx = ViewContext(pid, session.grade, session.track, session.lang, completed)
+    view = build_teacher_view(
+        session.tutor.events,
+        ctx,
+        ViewCatalog.from_curriculum(_curriculum(request), request.app.state.teacher_names),
+        lang or session.lang,
+    )
+    return JSONResponse(view, headers={"Cache-Control": "no-store"})
 
 
 class QuizAnswer(BaseModel):

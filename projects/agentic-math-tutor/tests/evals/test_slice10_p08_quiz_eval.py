@@ -138,7 +138,7 @@ def test_events_and_teacher_rows_hold_codes_only(lang: str, caplog: pytest.LogCa
         assert e["kind"] in ENUM["kind"] and e["result"] in ENUM["result"]
         assert isinstance(e["attempt_n"], int) and e["step_index"] is None
         assert e["mc_id"] is None or e["mc_id"].startswith("MC-")
-    assert [e["result"] for e in ae] == ["incorrect", "partial"]  # MC distractor 7 is a plain wrong; typed 21 maps to the misconception
+    assert [e["result"] for e in ae] == ["incorrect", "incorrect"]  # D-S10-12: distractor and typed 21 are both wrong; mc_id is a separate field
     for art in (d for s in steps for e, d in s if e == "artifact"):
         assert art["artifact_id"] not in body
         for o in art.get("options", []):
@@ -146,7 +146,7 @@ def test_events_and_teacher_rows_hold_codes_only(lang: str, caplog: pytest.LogCa
     assert SENT not in body and SENT not in caplog.text
     assert '"answer"' not in body and "option_id" not in body and '"21"' not in body
     rows = c.get(f"/api/sessions/{sid}/events?lang={lang}").json()["teacher_rows"]
-    assert [r["result_label"] for r in rows] == ["wrong", "partial"]
+    assert [r["result_label"] for r in rows] == ["wrong", "wrong"]  # D-S10-12: equal labels for the distractor step and the typed-21 step
     assert all(set(r) == {"row", "template", "result_label"} for r in rows)
     logged = [r.getMessage() for r in caplog.records if r.name.startswith("amt")]
     assert all(("21" not in m and "SENTINEL" not in m) for m in logged)

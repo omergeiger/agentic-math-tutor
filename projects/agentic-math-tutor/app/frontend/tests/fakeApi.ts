@@ -1,5 +1,5 @@
 import type { QuizResult, QuizSubmission } from "../src/artifacts/QuickQuiz";
-import type { PickerData, SessionInfo, TeacherRow, TurnPart, TutorApi } from "../src/api";
+import type { PickerData, SessionInfo, TeacherView, TurnPart, TutorApi } from "../src/api";
 import type { Lang } from "../src/rendering/language";
 
 export interface FakeApi extends TutorApi {
@@ -11,7 +11,8 @@ export interface FakeApi extends TutorApi {
   script: (TurnPart[] | Error)[]; // one entry per turn; an Error rejects the turn
   answers: QuizSubmission[];
   answerResult: QuizResult | Error;
-  teacherRows: TeacherRow[];
+  teacherView: TeacherView | Error;
+  teacherViewCalls: { sessionId: string; lang: Lang }[];
   gate?: Promise<void>; // when set, the stream waits for it after the first token
 }
 
@@ -21,7 +22,20 @@ export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשוב�
     ended: [],
     answers: [],
     answerResult: "correct",
-    teacherRows: [],
+    teacherView: {
+      header: {
+        status: "in_progress",
+        persona: null,
+        grade: 8,
+        track: "standard",
+        lang: "he",
+        curriculum_version: "0.8",
+        ladder_version: "0.8",
+        worked_example_badge: false,
+      },
+      notice: "inProgressNoProblem",
+    },
+    teacherViewCalls: [],
     created: 0,
     created_params: [],
     picker: {
@@ -67,8 +81,10 @@ export function fakeApi(script: (TurnPart[] | Error)[] = [["הנה ", "תשוב�
       if (api.answerResult instanceof Error) throw api.answerResult;
       return api.answerResult;
     },
-    async getTeacherRows() {
-      return api.teacherRows;
+    async getTeacherView(sessionId, lang) {
+      api.teacherViewCalls.push({ sessionId, lang });
+      if (api.teacherView instanceof Error) throw api.teacherView;
+      return api.teacherView;
     },
   };
   return api;

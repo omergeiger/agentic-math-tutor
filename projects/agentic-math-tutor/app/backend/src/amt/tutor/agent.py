@@ -83,6 +83,10 @@ class TutorAgent:
     def knows(self, persona_id: str) -> bool:
         return self._book.has(persona_id)
 
+    def script_over(self, state: TutorState, persona_id: str) -> bool:
+        """True when the persona's script has no further step to serve (the demo conversation is complete)."""
+        return self._book.step(persona_id, state.cursor, "en") is None
+
     def open(self, state: TutorState, persona_id: str, grade: int, track: str, lang: str) -> str:
         """Start the persona's session: log problem_started and return the opening problem text."""
         state.grade, state.track = grade, track

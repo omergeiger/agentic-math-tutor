@@ -669,7 +669,7 @@
     "rowArtifactDetail": {
       "he": false,
       "en": false,
-      "ref": "W7 row 4 (AC-10.4: no values)"
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
     },
     "rowSteppingStoneDetail": {
       "he": false,
@@ -845,6 +845,126 @@
       "he": false,
       "en": false,
       "ref": "slice 10 wiring (cycle 31): teacher view artifact rows; Hebrew new, teacher review pending"
+    },
+    "reason_followup_fail": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "reason_unaided_correct_step": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "reason_full_solution_shown": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "reason_check_wrong_first_answer": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "reasonAfterGuidedSteps": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "stoneReason_step_failing": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "stoneReason_prerequisite_gap": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "stoneReason_low_confidence_pattern": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "rowSteppingStoneOutcome": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "rowThresholdDetail": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "cause_track": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "cause_stated_preference": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "thresholdParam_wrong_streak": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec 6; wording proposed by the developer from config `ranges` (open item: learning-designer to word)"
+    },
+    "thresholdParam_long_pause_s": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec 6; wording proposed by the developer from config `ranges` (open item: learning-designer to word)"
+    },
+    "thresholdParam_min_guided_steps": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec 6; wording proposed by the developer from config `ranges` (open item: learning-designer to word)"
+    },
+    "thresholdParam_worked_example_return_fails": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec 6; wording proposed by the developer from config `ranges` (open item: learning-designer to word)"
+    },
+    "prefRow_try_alone": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "prefRow_hints_sooner": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "rowModeSwitchDetail": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "rowExampleShownDetail": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "rowFollowupDetail": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "rowFollowupFailCount": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "rowModeReturnDetail": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
+    },
+    "summaryFootnoteHeading": {
+      "he": false,
+      "en": false,
+      "ref": "teacher-view-spec section 6 (slice 11, cycle 32), unverified"
     }
   }
 }

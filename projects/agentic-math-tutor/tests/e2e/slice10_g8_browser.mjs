@@ -63,15 +63,19 @@ async function run(lang) {
   check(T("step1 quiz locked after first verdict (chat mode)"), locked);
   const noLeak = !/5\b.*(correct|נכון)/i.test(fb1) && !fb1.includes("15");
   check(T("step1 feedback does not reveal the answer"), noLeak, fb1);
-  // teacher view
+  // teacher view (slice 11 full view, ADR-0011): mid-session the panel shows only the in-progress notice (W8a); rows appear once a problem closed
   await page.locator('[data-testid="teacher-toggle"]').click();
-  await page.waitForSelector('[data-testid="teacher-row"]');
-  const rows1 = await page.locator('[data-testid="teacher-row"]').allInnerTexts();
-  check(T("teacher view shows 1 coded row"), rows1.length === 1 && rows1[0].includes(lang === "he" ? "שאלה קצרה" : "Quick question") && rows1[0].includes(lang === "he" ? "שגוי" : "Wrong"), JSON.stringify(rows1));
-  const tdir = await page.locator('[data-testid="teacher-rows"]').evaluate((e) => [e.dir, e.lang]);
-  check(T("teacher rows panel dir/lang"), tdir[0] === (lang === "he" ? "rtl" : "ltr") && tdir[1] === lang, tdir.join("/"));
-  const tallText = await page.locator('[data-testid="teacher-rows"]').innerText();
-  check(T("teacher rows carry no answer text or option"), !/\b7\b|\b5\b|21/.test(tallText), tallText.replace(/\n/g, " | "));
+  await page.waitForSelector('[data-testid="teacher-view"]');
+  await page.waitForSelector('[data-testid="teacher-notice"]');
+  check(T("teacher view mid-session shows the in-progress notice, no regions"),
+    (await page.locator('[data-testid="path-row"]').count()) === 0 && (await page.locator('[data-testid="region-s"]').count()) === 0);
+  const tdir = await page.locator('[data-testid="teacher-view"]').evaluate((e) => [e.dir, e.lang]);
+  check(T("teacher panel dir/lang"), tdir[0] === (lang === "he" ? "rtl" : "ltr") && tdir[1] === lang, tdir.join("/"));
+  const chatW = await page.locator(".bubble").first().evaluate((b) => b.closest("main, section, .chat, .chat-column, div")?.getBoundingClientRect().width ?? 0);
+  const panelW = await page.locator('[data-testid="teacher-view"]').evaluate((e) => e.getBoundingClientRect().width);
+  check(T("chat column not squeezed (D-S10-11): panel <= 40% of viewport"), panelW <= 1280 * 0.4 + 1, `panel=${Math.round(panelW)} chat=${Math.round(chatW)}`);
+  const composerBox = await page.locator(".composer").evaluate((e) => { const r = e.getBoundingClientRect(); return r.width; });
+  check(T("composer keeps at least 600px with the panel open"), composerBox >= 600, String(Math.round(composerBox)));
   await page.screenshot({ path: `${SHOTS}/${lang}-2-teacher-after-step1.png` });
   // step 2
   await send(SENT + " b");
@@ -85,14 +89,21 @@ async function run(lang) {
   const fb2 = await fig2.locator('[data-testid="quiz-feedback"]').innerText();
   check(T("step2 verdict shown, no answer revealed"), /✗/.test(fb2) && !fb2.includes("15"), fb2);
   await page.screenshot({ path: `${SHOTS}/${lang}-3-quiz-short-answer.png` });
-  await page.waitForFunction(() => document.querySelectorAll('[data-testid="teacher-row"]').length === 2, null, { timeout: 5000 }).catch(() => {});
-  const rows2 = await page.locator('[data-testid="teacher-row"]').allInnerTexts();
-  check(T("teacher view refreshed to 2 rows after the answer"), rows2.length === 2, JSON.stringify(rows2));
   // steps 3 and 4
   await send("a"); await send("b");
   const finalBubbles = await page.locator(".bubble").allInnerTexts();
   check(T("no bubble states the 15 as a final answer before the student does"), !finalBubbles.some((t) => /=\s*15\b/.test(t) && !/Correct|נכון/.test(t)));
   await page.screenshot({ path: `${SHOTS}/${lang}-4-end-of-script.png` });
+  // full view after the script ends: artifact rows for both quiz steps, label "Wrong" for both (D-S10-12), never "Partial"
+  await page.waitForSelector('[data-testid="path-row"]', { timeout: 8000 });
+  const artRows = await page.locator('[data-testid="path-row"][data-row-type="artifact_interaction"]').allInnerTexts();
+  const wrong = lang === "he" ? "שגוי" : "Wrong", partial = lang === "he" ? "חלקי" : "Partial";
+  check(T("teacher path has 2 quiz rows, both 'wrong' (D-S10-12)"), artRows.length === 2 && artRows.every((r) => r.includes(wrong)), JSON.stringify(artRows));
+  const regionText = await page.locator('[data-testid="teacher-view"]').innerText();
+  check(T("no quiz 'partial' anywhere in the teacher view"), !regionText.includes(partial));
+  check(T("teacher view carries no answer text, sentinel or option"), !regionText.includes("SENTINEL") && !/\b21\b|\b7\b/.test(artRows.join(" ")), "");
+  check(T("teacher view has summary, misconception and path regions"), (await page.locator('[data-testid="region-s"]').count()) === 1 && (await page.locator('[data-testid="mc-entry"]').count()) >= 1);
+  await page.screenshot({ path: `${SHOTS}/${lang}-5-teacher-full.png` });
   // privacy in the browser
   const origin = new URL(BASE).origin;
   check(T("only same-origin requests (no third party)"), reqs.every((r) => r.url.startsWith(origin) || r.url.startsWith("data:") || r.url.startsWith("blob:")), reqs.filter((r) => !r.url.startsWith(origin)).map((r) => r.url).join(","));

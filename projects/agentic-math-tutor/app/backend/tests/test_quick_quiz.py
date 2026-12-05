@@ -262,15 +262,84 @@ def test_event_allow_list_has_only_coded_fields() -> None:
     assert {"template_id", "result"} <= ALLOW["artifact_event"]
 
 
-def test_common_error_is_partial_with_its_mc_id() -> None:
+def test_common_error_is_incorrect_with_its_mc_id() -> None:
+    """D-S10-12 (ladder doc 6c): a short-answer common error is `incorrect` and still carries its mc_id."""
     item = {
         **SA_ITEM,
         "common_errors": [{"mc_id": "MC-swap", "wrong_answer": "y = 3x - 13", "derivation": "d"}],
     }
     art = qq.build({**item, "answer": {"type": "equation", "canonical": "y = 3x + 1"}}, "en", 2)
     result, ev = art.submit(ALLOW, answer="y = 3*x - 13")
-    assert result == "partial" and ev["result"] == "partial" and ev["mc_id"] == "MC-swap" and not art.locked
+    assert result == "incorrect" and ev["result"] == "incorrect" and ev["mc_id"] == "MC-swap"
+    assert not art.locked
     assert art.submit(ALLOW, answer="y = 1 + 3x")[0] == "correct"
+
+
+def test_same_misconception_gives_same_result_and_mc_id_in_both_modes() -> None:
+    """6c test (a): the same misconception through multiple_choice and short_answer is identical in result and mc_id."""
+    mc = qq.build(MC_ITEM, "en", 1)
+    wrong = next(o for o in mc.options if o[1].startswith("negative"))
+    r_mc, e_mc = mc.submit(ALLOW, option_id=wrong[0])
+    sa_item = {
+        **SA_ITEM,
+        "answer": {"type": "number", "canonical": "2"},
+        "common_errors": [{"mc_id": "MC-one", "wrong_answer": "-2", "derivation": "d"}],
+    }
+    r_sa, e_sa = qq.build(sa_item, "en", 2).submit(ALLOW, answer="-2")
+    assert (r_mc, e_mc["result"], e_mc["mc_id"]) == (r_sa, e_sa["result"], e_sa["mc_id"])
+    assert r_sa == "incorrect" and e_sa["mc_id"] == "MC-one"
+
+
+def test_unmatched_wrong_short_answer_is_incorrect_without_mc_id() -> None:
+    sa_item = {**SA_ITEM, "common_errors": [{"mc_id": "MC-one", "wrong_answer": "-2", "derivation": "d"}]}
+    result, ev = qq.build(sa_item, "en", 2).submit(ALLOW, answer="999")
+    assert (result, ev["result"], ev["mc_id"]) == ("incorrect", "incorrect", None)
+
+
+def test_no_quick_quiz_event_is_ever_partial_over_all_bank_items() -> None:
+    """6c test (b): single-answer items yield only correct or incorrect, whatever is typed or picked."""
+    seen = 0
+    for item in _bank():
+        try:
+            probe = qq.build(item, "en", 4)
+        except ArtifactError:
+            continue
+        if probe.mode == "reveal_answer":
+            continue
+        if probe.mode == "multiple_choice":
+            tries: list[tuple[int, str]] = [(i, "") for i in range(len(probe.options))]
+        else:
+            guesses = ["0", "-1", "x", "1/2", "banana", probe.canonical] + [w for w, _ in probe.common_errors]
+            tries = [(-1, g) for g in guesses if g.strip()]
+        for idx, guess in tries:
+            art = qq.build(item, "en", 4)  # fresh each time: a correct answer locks the artifact
+            if idx >= 0:
+                _, ev = art.submit(ALLOW, option_id=art.options[idx][0])
+            else:
+                _, ev = art.submit(ALLOW, answer=guess)
+            assert ev["result"] in {"correct", "incorrect"}
+            seen += 1
+    assert seen > 0
+
+
+def test_short_answer_common_error_advances_wrong_streak_by_one() -> None:
+    """6c test (c): the route feeds `result == correct` to the engine, so a common error counts as one wrong answer."""
+    from amt.tutor.agent import TutorAgent
+    from amt.tutor.state import TutorState
+
+    agent = TutorAgent(_NoBook(), CUR)  # type: ignore[arg-type]
+    sa_item = {**SA_ITEM, "common_errors": [{"mc_id": "MC-one", "wrong_answer": "-2", "derivation": "d"}]}
+    art = qq.build(sa_item, "en", 2)
+    st = TutorState()
+    result, _ = art.submit(ALLOW, answer="-2")
+    agent.engine("standard").on_artifact_answer(st, result == "correct")
+    assert st.signals.wrong_streak == 1
+    assert [e["counter_value"] for e in st.events if e["event"] == "signal"] == [1]
+
+
+class _NoBook:
+    def has(self, _: str) -> bool:
+        return False
 
 
 def test_teacher_row_is_name_plus_result_only() -> None:

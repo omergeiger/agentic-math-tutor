@@ -101,3 +101,13 @@ Report: `tests/reports/slice9-persona-picker-gate.md`.
 | P08 quiz steps: ladder compliance, post-worked-example attempt, codes-only events | `tests/evals/test_slice10_p08_quiz_eval.py` (11 tests, he and en) |
 | D-S10-10: 422 body never echoes input | `tests/evals/test_slice10_wiring_qa.py`, `app/backend/tests/test_validation_privacy.py`, `tests/privacy/test_slice1_privacy.py`, live check in `slice10_g8_api.py` |
 Reports: `tests/reports/slice10-quick-quiz-wiring-gate.md`, `tests/reports/slice10-g8-close-gate.md`.
+
+## Slice 11: full teacher view (cycle 32, 2026-12-05)
+| Item | Test |
+| --- | --- |
+| G9: summary, misconceptions, teaching path with escalations for P05, P07, P08 (he, en) | `tests/evals/test_slice11_teacher_view_qa.py`, `tests/e2e/slice11_teacher_view_browser.mjs` (147 checks), `app/backend/tests/test_teacher_view.py` |
+| AC-10.5 / ADR-0011: no content, identity, clock, rung numbers or signal IDs in the view or the logs | same suites plus live DEBUG log grep (report section 4) |
+| D-S10-12 quiz label follows correctness (no `partial`); D-S10-11 chat not squeezed | `tests/e2e/slice10_g8_browser.mjs` (52 checks), slice 11 browser script |
+| AC-19.6 ended session: view gone, 410 | slice 11 browser script, `test_slice11_teacher_view_qa.py` |
+| Developer-reported gaps D-S11-01..04 | strict xfails in `test_slice11_teacher_view_qa.py` (remove the marker when fixed) |
+Report: `tests/reports/slice11-teacher-view-gate.md`. Open: mobile width of the teacher view; vitest for `TeacherView.tsx` (D-S11-06).

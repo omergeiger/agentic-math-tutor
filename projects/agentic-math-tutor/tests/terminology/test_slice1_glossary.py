@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from amt.config import load_config
+from amt.config import PINNED_CURRICULUM_VERSION, load_config
 from amt.curriculum.loader import Curriculum
 from amt.llm.mock import MockProvider
 
@@ -23,11 +23,11 @@ CHECKED_WORDS = {"אגפים", "לבודד", "מחסרים"}
 
 
 def _cur() -> Curriculum:
-    return Curriculum(ROOT / "curriculum", "0.7")  # pinned to the served curriculum version
+    return Curriculum(ROOT / "curriculum", PINNED_CURRICULUM_VERSION)  # pinned to the served curriculum version
 
 
-def test_glossary_is_v07_terms_all_unverified() -> None:
-    doc = yaml.safe_load((ROOT / "curriculum" / "v0.7" / "glossary.yaml").read_text(encoding="utf-8"))
+def test_glossary_of_the_served_version_terms_all_unverified() -> None:
+    doc = yaml.safe_load((ROOT / "curriculum" / f"v{PINNED_CURRICULUM_VERSION}" / "glossary.yaml").read_text(encoding="utf-8"))
     assert len(doc["terms"]) == 177
     assert sum(1 for t in doc["terms"] if t["verified"]) == 0  # agents never flip verified
 
@@ -45,7 +45,7 @@ def test_every_term_placeholder_in_scripts_and_ui_resolves() -> None:
 
 
 def test_forbidden_variants_never_shown() -> None:
-    cur_doc = yaml.safe_load((ROOT / "curriculum" / "v0.7" / "glossary.yaml").read_text(encoding="utf-8"))
+    cur_doc = yaml.safe_load((ROOT / "curriculum" / f"v{PINNED_CURRICULUM_VERSION}" / "glossary.yaml").read_text(encoding="utf-8"))
     forb = [v for t in cur_doc["terms"] for v in (t.get("forbidden_variants") or [])]
     shown = " ".join(
         [
