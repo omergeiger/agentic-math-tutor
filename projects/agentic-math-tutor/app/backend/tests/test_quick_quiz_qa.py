@@ -284,3 +284,54 @@ def test_stem_rejects_www_and_other_link_forms() -> None:
                 "stem": "see www.evil.example",
             },
         )
+
+
+# ---- D-G44-06 / AC-23.4: inequality equivalence (alg-8-inequality-1var) -------------------------------------------------
+@pytest.mark.parametrize(
+    "given,canonical",
+    [
+        ("3 < x", "x > 3"),
+        ("x > 3", "3 < x"),
+        ("x > 3", "x > 3"),
+        ("3<=x", "x>=3"),
+        ("x >= 3", "3 <= x"),
+        ("-3 > x", "x < -3"),
+        ("x < -3", "-3 > x"),
+        ("3 ≤ x", "x >= 3"),  # typographic <= from paste
+        ("x ≥ 3", "x >= 3"),
+        ("2x > 6", "x > 3"),  # scaled, same solution set
+        ("-x < -3", "x > 3"),  # negative scale flips the relation
+        ("x + 1 > 4", "x > 3"),
+    ],
+)
+def test_equivalent_inequalities_match(given: str, canonical: str) -> None:
+    assert qq.answers_match(given, canonical), (given, canonical)
+
+
+@pytest.mark.parametrize(
+    "given,canonical",
+    [
+        ("x < 3", "x > 3"),  # wrong direction
+        ("3 > x", "x > 3"),  # reordered without flipping the sign
+        ("x >= 3", "x > 3"),  # strictness differs
+        ("3 <= x", "x > 3"),
+        ("x > 4", "x > 3"),  # wrong bound
+        ("3 < x", "x > 4"),
+        ("x > -3", "x > 3"),
+        ("-x > -3", "x > 3"),  # negative scale without the flip
+        ("x > 3 > 1", "x > 3"),  # two relations
+        ("x = 3", "x > 3"),  # an equation is not an inequality
+        ("x >", "x > 3"),
+        ("3 < x", "3"),
+    ],
+)
+def test_inequalities_with_wrong_bound_or_direction_do_not_match(given: str, canonical: str) -> None:
+    assert not qq.answers_match(given, canonical), (given, canonical)
+
+
+def test_inequality_check_marks_the_reordered_answer_correct_in_a_quiz() -> None:
+    art = qq.QuizArtifact("a1", "short_answer", "en", "stem", canonical="x > 3")
+    result, _ = art.submit(ALLOW, answer="3 < x")
+    assert result == "correct"
+    art = qq.QuizArtifact("a2", "short_answer", "en", "stem", canonical="x > 3")
+    assert art.submit(ALLOW, answer="3 > x")[0] == "incorrect"

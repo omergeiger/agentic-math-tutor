@@ -41,7 +41,7 @@ from amt.tutor.agent import TutorAgent
 from amt.tutor.events import make_event, record
 from amt.tutor.signals import HELP_REQUEST as SIG_HELP
 from amt.tutor.signals import NEGATIVE_REPLY as SIG_NEG
-from amt.tutor.state import WORKED_EXAMPLE, TutorState
+from amt.tutor.state import TutorState
 
 CHECK_ROLE = "check"
 MAX_CHECK_ATTEMPTS_KEY = "max_attempts_per_problem"
@@ -296,11 +296,14 @@ class FreeTry:
                 return self._nudge(tutor, free, self._agent.engine(tutor.track))
             free.asked_example = True
             return [Msg("freeTryAskExample")]
+        if not self._agent.enter_worked_example(
+            tutor
+        ):  # returned to the ladder: one restart after a later success only
+            return self._nudge(tutor, free, self._agent.engine(tutor.track))
         record(
             tutor.events, make_event(self._allow, "preference_stated", {"preference_type": "worked_examples"})
         )
         record(tutor.events, make_event(self._allow, "mode_switch", {"worked_example_on": True}))
-        tutor.mode = WORKED_EXAMPLE
         return [Msg("freeTryExampleLater"), self._back(tutor, free, ctx)]
 
     def _answer(self, tutor: TutorState, free: FreeTryState, text: str, ctx: Ctx) -> list[Msg]:

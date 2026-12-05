@@ -39,6 +39,11 @@ class TutorState:
     after_solution: bool = (
         False  # a full solution was just given: logged rung is 3 (3b) until the check is answered
     )
+    thresholds: dict[str, int] = field(
+        default_factory=dict
+    )  # session overrides of ladder-config thresholds (D-G44-07); empty means the defaults apply
+    returned_at: int | None = None  # len(closed_problems) when worked-example mode returned to the ladder
+    restart_used: bool = False  # the one allowed restart_after_return has been spent
     closed_problems: list[dict[str, str]] = field(
         default_factory=list
     )  # {"outcome", "role"}; never message content

@@ -73,6 +73,7 @@ If port 8000 is busy: `AMT_PORT=8001 make demo`, then open port 8001 (the `make 
 - [ ] Switch Wi-Fi off and repeat one persona: it must still work.
 - [ ] `End conversation`, then confirm the teacher view shows nothing.
 - [ ] Stop the server (Ctrl-C) and start it fresh just before the audience arrives.
+- [ ] **DS-10 (teacher types their own Hebrew problem and gets a live, unscripted reply): not verifiable on the mock provider.** Leave this box unticked and say so if asked; never describe DS-10 as passed (AC-14.5). It can be ticked and signed by the presenter only after all four are true: the human has recorded "Console retention check: done" in ADR-0010; the budget cap is confirmed in writing; `ANTHROPIC_API_KEY` is present in the process environment only (never in a file); and `llm.allow_remote_content=true` is set. Until live calls are allowed (section 5), the tutor stays scripted.
 
 ## 9. Testing the artifact fallback (AC-20.4)
 

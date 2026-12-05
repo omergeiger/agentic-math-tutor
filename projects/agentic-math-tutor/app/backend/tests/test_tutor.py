@@ -661,3 +661,91 @@ def test_english_display_drops_glossary_notes_and_unit_powers_sit_in_math(cur: C
     stmt = cur.item_statement("pinline-p09-a", "en", "P09")
     assert "cm$^2$" in stmt and "cm^2" not in stmt.replace("cm$^2$", "")
     assert cur.term("height", "he") == cur.terms["height"].he  # Hebrew is untouched
+
+
+# ---- D-G44-07: restart_after_return and derived threshold_adjusted ------------------------------------------------------------
+def _p08_returned(client: TestClient) -> tuple[Any, Any]:
+    sid = start(client, "P08")
+    sess = client.app.state.store.get(sid)  # type: ignore[attr-defined]
+    for _ in range(3):
+        turn(client, sid)
+    assert sess.tutor.mode == "ladder"  # mode_return after the second consecutive failed follow-up
+    return sess.tutor, client.app.state.agent  # type: ignore[attr-defined]
+
+
+def test_return_is_for_the_rest_of_the_session_without_a_later_success(client: TestClient) -> None:
+    state, agent = _p08_returned(client)
+    assert state.returned_at is not None
+    assert agent.worked_example_allowed(state) is False
+    assert (
+        agent.enter_worked_example(state) is False and state.mode == "ladder"
+    )  # restatement alone is not enough
+    assert state.restart_used is False
+
+
+def test_restart_after_return_is_allowed_once_after_a_later_success(client: TestClient) -> None:
+    state, agent = _p08_returned(client)
+    state.closed_problems.append({"outcome": "solved_alone", "role": "main"})
+    assert agent.enter_worked_example(state) is True and state.mode == "worked_example"
+    assert state.restart_used is True and state.returned_at is None
+    # the mode returns a second time: a later success does not buy a second restart
+    state.mode, state.returned_at = "ladder", len(state.closed_problems)
+    state.closed_problems.append({"outcome": "solved_alone", "role": "main"})
+    assert agent.enter_worked_example(state) is False and state.mode == "ladder"
+
+
+@pytest.mark.parametrize(
+    "later", [{"outcome": "solved_alone", "role": "check"}, {"outcome": "not_solved", "role": "main"}]
+)
+def test_only_a_solved_main_problem_counts_as_the_later_success(
+    client: TestClient, later: dict[str, str]
+) -> None:
+    state, agent = _p08_returned(client)
+    state.closed_problems.append(later)
+    assert agent.worked_example_allowed(state) is False
+
+
+def test_free_try_restatement_after_return_needs_a_later_success(client: TestClient) -> None:
+    state, agent = _p08_returned(client)
+    assert agent.enter_worked_example(state) is False
+    state.closed_problems.append({"outcome": "solved_guided", "role": "main"})
+    assert agent.enter_worked_example(state) is True
+
+
+def test_threshold_adjusted_is_derived_from_state_not_the_script(client: TestClient) -> None:
+    sid = start(client, "P04")
+    sess = client.app.state.store.get(sid)  # type: ignore[attr-defined]
+    agent = client.app.state.agent  # type: ignore[attr-defined]
+    state = sess.tutor
+    turn(client, sid)
+    adj = [e for e in events_of(client, sid) if e["event"] == "threshold_adjusted"]
+    assert [(e["parameter"], e["old"], e["new"], e["cause"]) for e in adj] == [
+        ("long_pause_s", 90, 150, "stated_preference"),
+        ("wrong_streak", 2, 3, "stated_preference"),
+    ]
+    assert state.thresholds == {"long_pause_s": 150, "wrong_streak": 3}
+    assert agent.threshold(state, "wrong_streak") == 3 and agent.threshold(state, "min_guided_steps") == 3
+
+
+def test_threshold_adjusted_ignores_scripted_old_and_clamps_to_ranges(client: TestClient) -> None:
+    agent = client.app.state.agent  # type: ignore[attr-defined]
+    state = client.app.state.store.get(start(client, "P01")).tutor  # type: ignore[attr-defined]
+    state.thresholds["wrong_streak"] = 3
+    ev = {"event": "threshold_adjusted", "parameter": "wrong_streak", "old": 99, "new": 99, "cause": "track"}
+    out = agent.adjust_threshold(state, ev)
+    assert (out["old"], out["new"]) == (3, 3)  # old from state; new clamped to ranges [2, 3]
+    hints = agent.adjust_threshold(state, ev, preference="hints_sooner")
+    assert (hints["old"], hints["new"]) == (3, 2)  # hints_sooner target, then state follows
+    assert state.thresholds["wrong_streak"] == 2
+    with pytest.raises(ValueError):
+        agent.adjust_threshold(state, {**ev, "new": "soon"})
+
+
+def test_a_lowered_wrong_streak_threshold_escalates_sooner(client: TestClient) -> None:
+    agent = client.app.state.agent  # type: ignore[attr-defined]
+    state = client.app.state.store.get(start(client, "P01")).tutor  # type: ignore[attr-defined]
+    eng = agent.engine(state.track)
+    state.signals.wrong_streak = 2
+    assert eng.to_rung_2_triggers(state) == ["wrong_streak"]
+    state.thresholds["wrong_streak"] = 3  # try_alone raised it
+    assert eng.to_rung_2_triggers(state) == []

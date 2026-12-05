@@ -225,12 +225,59 @@ def _equations_equivalent(given: str, canonical: str) -> bool | None:
     return ratio is not None  # both identically zero is not a usable equation
 
 
+_REL_SPLIT = re.compile(r"(<=|>=|<|>)")
+_FLIP = {"<": ">", ">": "<", "<=": ">=", ">=": "<="}
+
+
+def _ineq_parts(text: str) -> tuple[str, str, str] | None:
+    """(lhs, relation, rhs) of a one-relation inequality, whitespace removed; None when it is not one (D-G44-06)."""
+    if len(text) > 200:
+        return None
+    folded = _fold(text).replace(",", ".").replace("\u2264", "<=").replace("\u2265", ">=")
+    if re.search(r"[\d.]\s+[\d.]", folded):
+        return None
+    parts = _REL_SPLIT.split(re.sub(r"\s+", "", folded))
+    return (parts[0], parts[1], parts[2]) if len(parts) == 3 and parts[0] and parts[2] else None
+
+
+def _inequalities_equivalent(given: str, canonical: str) -> bool | None:
+    """True/False when both are one-relation inequalities that parse; None when not applicable.
+
+    `f = lhs - rhs` of one must be a nonzero constant multiple `k` of the other at every sample point; a negative `k`
+    flips the relation, so `3 < x` equals `x > 3` while `x >= 3`, `x < 3` and `x > 4` do not.
+    """
+    g, c = _ineq_parts(given), _ineq_parts(canonical)
+    if g is None or c is None:
+        return None
+    ratio: Fraction | None = None
+    try:
+        for env in _SAMPLES:
+            fg = _Expr(g[0], env).value() - _Expr(g[2], env).value()
+            fc = _Expr(c[0], env).value() - _Expr(c[2], env).value()
+            if fg == 0 or fc == 0:
+                if fg != fc:
+                    return False
+                continue
+            if ratio is None:
+                ratio = fc / fg
+            elif fc != ratio * fg:
+                return False
+    except _ExprError:
+        return None
+    if ratio is None:
+        return False
+    return (g[1] if ratio > 0 else _FLIP[g[1]]) == c[1]
+
+
 def answers_match(given: str, canonical: str) -> bool:
-    """Numbers compare by value (`0.5` equals `1/2`), equations by equivalence, anything else by normalised text."""
+    """Numbers compare by value (`0.5` equals `1/2`), equations and inequalities by equivalence, anything else by
+    normalised text."""
     a, b = _number(given), _number(canonical)
     if a is not None and b is not None:
         return a == b
     if _norm(given) == _norm(canonical):
+        return True
+    if _inequalities_equivalent(given, canonical) is True:
         return True
     return _equations_equivalent(given, canonical) is True
 

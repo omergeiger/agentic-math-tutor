@@ -137,6 +137,9 @@ def test_no_message_content_in_logs_or_session_state(caplog: pytest.LogCaptureFi
         "problem_open",
         "followup_pending",
         "after_solution",
+        "thresholds",  # parameter name -> integer (D-G44-07)
+        "returned_at",
+        "restart_used",
         "closed_problems",
         "signals",
         "events",

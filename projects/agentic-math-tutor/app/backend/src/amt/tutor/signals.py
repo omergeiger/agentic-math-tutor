@@ -257,7 +257,11 @@ class SignalEngine:
     def on_idle(self, state: TutorState, idle_s: float | None, suspended: Collection[str] = ()) -> bool:
         """Client-reported idle seconds (never a timestamp). Registers once per pause; False when nothing registered."""
         c = state.signals
-        if idle_s is None or c.pause_registered or idle_s < self._rules.long_pause_s:
+        if (
+            idle_s is None
+            or c.pause_registered
+            or idle_s < state.thresholds.get("long_pause_s", self._rules.long_pause_s)
+        ):
             return False  # no heartbeat means no pause (AC-05.4)
         if self._rules.suspended_while & set(suspended):
             return False
@@ -282,7 +286,7 @@ class SignalEngine:
         """Signal ids that justify 1 -> 2 now (transitions.to_rung_2_any_of); empty means stay."""
         c, r = state.signals, self._rules
         out: list[str] = []
-        if c.wrong_streak >= r.wrong_streak_limit:
+        if c.wrong_streak >= state.thresholds.get("wrong_streak", r.wrong_streak_limit):
             out.append("wrong_streak")
         if c.negative_reply >= r.negative_escalate:
             out.append("negative_reply")

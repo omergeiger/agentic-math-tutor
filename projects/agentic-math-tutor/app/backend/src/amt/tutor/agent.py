@@ -14,7 +14,9 @@ the divider rule and the event record stay.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from amt.curriculum.loader import Curriculum
 from amt.tutor.events import make_event, record
@@ -23,6 +25,9 @@ from amt.tutor.results import check_results, is_non_final, is_wrong
 from amt.tutor.script import ScenarioBook, Step
 from amt.tutor.signals import SignalEngine, SignalRules, TurnResult
 from amt.tutor.state import LADDER, WORKED_EXAMPLE, TutorState
+from amt.tutor.thresholds import clamp_threshold, default_threshold, preferred_threshold
+
+SUCCESS_OUTCOMES = frozenset({"solved_alone", "solved_guided"})
 
 # Logged trigger ids for transitions the engine makes itself (ladder doc section 3 and 4).
 DE_ESCALATION_SIGNAL = "unaided_correct_step"
@@ -156,6 +161,8 @@ class TutorAgent:
                 state.followup_pending = is_wrong(e.get("result"))
             if e["event"] == "problem_closed":
                 e = self._close_problem(state, e)
+            if e["event"] == "threshold_adjusted":
+                e = self.adjust_threshold(state, e, preference=self._preference_in(step))
             record(state.events, e)
         # Every problem starts at rung 1; the boundary is problem_started only, never a 2 -> 1 de-escalation.
         # Return from a stepping stone (3a, not the state after a full solution) to the stopped guided step is not a
@@ -178,12 +185,64 @@ class TutorAgent:
                 self._transition(state, 4, 3, [FULL_SOLUTION_SIGNAL])
             state.after_solution = True
         if "worked_example" in step.tags:
-            state.mode = WORKED_EXAMPLE
+            self.enter_worked_example(state)
         if "mode_return" in step.tags:
             state.mode = LADDER
+            state.returned_at = len(state.closed_problems)
         self._log_artifacts(state, persona_id, step)
         kinds = [m.kind for m in step.messages]
         state.check_pending = kinds[-1:] == ["check_question"]  # D9 3b: the next turn answers it
+
+    # ---- D-G44-07: threshold adjustments derived from state, and the one restart after a return ------------------------
+    @staticmethod
+    def _preference_in(step: Step) -> str | None:
+        return next(
+            (str(e.get("preference_type")) for e in step.expect if e["event"] == "preference_stated"), None
+        )
+
+    def threshold(self, state: TutorState, parameter: str) -> int:
+        """The threshold now in force: the session override if any, else the ladder-config default for the track."""
+        if parameter in state.thresholds:
+            return state.thresholds[parameter]
+        return default_threshold(self._cur.ladder, state.track, parameter)
+
+    def adjust_threshold(
+        self, state: TutorState, event: Mapping[str, Any], preference: str | None = None
+    ) -> dict[str, Any]:
+        """A `threshold_adjusted` event with `old` read from the session state and `new` from the stated preference
+        (ladder-config `stated_preferences`), clamped to `ranges`. A scripted `old`/`new` is only a fallback for `new`."""
+        ladder = self._cur.ladder
+        param = str(event.get("parameter"))
+        new = preferred_threshold(ladder, preference, param)
+        if new is None:
+            new = event.get("new")
+        if not isinstance(new, int) or isinstance(new, bool):
+            raise ValueError("threshold_adjusted needs an integer new value")
+        new = clamp_threshold(ladder, param, new)
+        out = {**event, "old": self.threshold(state, param), "new": new}
+        state.thresholds[param] = new
+        return out
+
+    def worked_example_allowed(self, state: TutorState) -> bool:
+        """Worked-example mode may start when it never returned, or once more after a return when a main problem was solved
+        since (ladder doc: explicit restatement after a later success; return_scope rest_of_session otherwise)."""
+        if state.returned_at is None:
+            return True
+        if state.restart_used:
+            return False
+        later = state.closed_problems[state.returned_at :]
+        return any(p["role"] == MAIN and p["outcome"] in SUCCESS_OUTCOMES for p in later)
+
+    def enter_worked_example(self, state: TutorState) -> bool:
+        """Start (or restart) worked-example mode on an explicit statement. False and no change when a restart is not
+        allowed; the caller then treats the turn as an ordinary ladder turn."""
+        if not self.worked_example_allowed(state):
+            return False
+        if state.returned_at is not None:
+            state.restart_used = True
+            state.returned_at = None
+        state.mode = WORKED_EXAMPLE
+        return True
 
     @staticmethod
     def _exit_trigger(step: Step) -> str:
