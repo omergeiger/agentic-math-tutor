@@ -15,3 +15,15 @@ number-line:
     - {id: compare_points,  student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
     - {id: show_solution,   student_acts: false, reveals_method: false, reveals_solution: true,  min_rung: 4}
   events: [answer_submitted, reset]
+function-grapher:
+  schema_version: "0.1"
+  modes:
+    - {id: explore,              student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: build_line,           student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: fit_line,             student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: read_slope_intercept, student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: find_intersection,    student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: model_situation,      student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: investigate,          student_acts: true,  reveals_method: false, reveals_solution: false, min_rung: 1}
+    - {id: show_solution,        student_acts: false, reveals_method: true,  reveals_solution: true,  min_rung: 4}
+  events: [interaction, answer_submitted, reset]

@@ -442,7 +442,7 @@ def test_p05_repeated_partial_never_builds_wrong_streak_and_other_signals_still_
         assert ("negative_reply", 1) in sig and ("help_request", 1) in sig, sig
 
 
-@pytest.mark.xfail(strict=True, reason="D-S12-01: a partial artifact answer does not call end_pause, so the next long_pause cannot register")
+# D-S12-01 (fixed in cycle 35): every submitted artifact answer, partial included, ends the pause.
 def test_long_pause_registers_again_after_a_partial_answer() -> None:
     """Pause, partial answer, pause: the second pause must register (an answer ends the pause)."""
     with TestClient(create_app(CFG)) as c:

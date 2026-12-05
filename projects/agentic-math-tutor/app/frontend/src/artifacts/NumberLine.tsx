@@ -56,6 +56,8 @@ const W = 640;
 const PAD = 32;
 const Y = 56;
 const MAX_LABELS = 25;
+// D-S12-02: the handle bar stops above the tick-label row (labels are at Y + 24, 14 px high), so the boundary label stays readable.
+const HANDLE_H = 32;
 
 interface Props {
   payload: NumberLinePayload;
@@ -269,7 +271,7 @@ export function NumberLine({ payload, lang, onSubmit }: Props) {
                 x={xOf(boundary) - 3}
                 y={Y - 22}
                 width="6"
-                height="44"
+                height={HANDLE_H}
                 fill="currentColor"
                 opacity={placed ? 0.9 : 0.35}
                 strokeDasharray={placed ? undefined : "4 3"}

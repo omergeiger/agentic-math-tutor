@@ -1045,6 +1045,116 @@
       "he": false,
       "en": false,
       "ref": "number-line slice 12 spec; unverified, teacher review pending"
+    },
+    "gr.title": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; UI title from the glossary term; unverified, teacher review pending"
+    },
+    "gr.axis.x": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; axis caption; {v} is an LTR isolate; unverified, teacher review pending"
+    },
+    "gr.axis.y": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; axis caption; {v} is an LTR isolate; unverified, teacher review pending"
+    },
+    "gr.axis.time": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; axis name; new glossary term time (v0.9, unverified); unverified, teacher review pending"
+    },
+    "gr.axis.distance": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; axis name; new glossary term distance (v0.9, unverified); unverified, teacher review pending"
+    },
+    "gr.axis.price": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; axis name from the glossary; unverified, teacher review pending"
+    },
+    "gr.markerName": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; UI wording, not a math term; native review pending; unverified, teacher review pending"
+    },
+    "gr.readout": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; readout and slider aria-valuetext; {pt} is an LTR isolate; unverified, teacher review pending"
+    },
+    "gr.legendLine": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; legend caption for a drawn line; unverified, teacher review pending"
+    },
+    "gr.describeLine": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; live text description; names no value; unverified, teacher review pending"
+    },
+    "gr.describePoint": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; live text description of a given point; unverified, teacher review pending"
+    },
+    "gr.fixedSlope": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; stated given of the one-point build_line; unverified, teacher review pending"
+    },
+    "gr.nudgeDec": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; nudge pad; never left or right; unverified, teacher review pending"
+    },
+    "gr.nudgeInc": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; nudge pad; never left or right; unverified, teacher review pending"
+    },
+    "gr.check": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; button; unverified, teacher review pending"
+    },
+    "gr.reset": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; button; unverified, teacher review pending"
+    },
+    "gr.feedbackCorrect": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; neutral feedback; unverified, teacher review pending"
+    },
+    "gr.feedbackPartial": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; neutral feedback, no reason or corrected value; unverified, teacher review pending"
+    },
+    "gr.feedbackIncorrect": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; neutral feedback; unverified, teacher review pending"
+    },
+    "gr.solutionPoint": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; show_solution caption; unverified, teacher review pending"
+    },
+    "gr.solutionAxisPoint": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; show_solution caption; unverified, teacher review pending"
+    },
+    "gr.failedToRender": {
+      "he": false,
+      "en": false,
+      "ref": "function-grapher slice 13 spec; fallback text when the build is refused; unverified, teacher review pending"
     }
   }
 }

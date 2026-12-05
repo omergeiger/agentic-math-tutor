@@ -190,6 +190,15 @@ describe("NumberLine show_solution and payload guard", () => {
     expect(isNumberLinePayload(null)).toBe(false);
   });
 
+  it("keeps the handle bar above the tick-label row so the boundary label stays readable (D-S12-02)", () => {
+    const { container } = render(<NumberLine payload={base} lang="en" onSubmit={vi.fn()} />);
+    const bar = container.querySelector('[data-testid="nl-handle"] rect')!;
+    const label = container.querySelector("text[data-tick]")!;
+    const barBottom = Number(bar.getAttribute("y")) + Number(bar.getAttribute("height"));
+    const labelTop = Number(label.getAttribute("y")) - 14; // font-size 14, baseline y
+    expect(barBottom).toBeLessThanOrEqual(labelTop);
+  });
+
   it("formats numbers with a true minus sign", () => {
     expect(fmt(-3)).toBe("−3");
     expect(fmt(2.5)).toBe("2.5");

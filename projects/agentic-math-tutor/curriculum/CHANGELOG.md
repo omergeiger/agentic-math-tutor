@@ -10,6 +10,10 @@ Cycle 33 (slice 11 gate rulings D-S11-01 to D-S11-04; slice 12 number-line strin
 - Glossary: 3 terms added for the number-line strings (`open-circle` "עיגול ריק", `closed-circle` "עיגול מלא", `ray` "קרן"), all `verified: false`, `source: unverified`, Hebrew wording flagged for a teacher. 180 terms, 0 verified.
 - Skill map, misconceptions, demo subset, problems, personas: content unchanged, version fields only.
 - Docs: `docs/pedagogy/escalation-ladder.md` v0.9 (section 6d), `docs/pedagogy/teacher-view-spec.md` v0.2 (section 8 rulings, new strings `outcomeUnresolved`, `resultPartial`, `resultNotFinished`), `docs/artifacts/number-line.md` (slice 12 section).
+Cycle 35 (slice 13, function-grapher; v0.9 is still a draft, so these are in-place additions, nothing released):
+- Glossary: 2 terms added for the function-grapher axis names (`time` "זמן", `distance` "מרחק"), both `verified: false`, `source: unverified`. 182 terms, 0 verified.
+- Problems: `prob-lf-03` params gain `axis_label_keys: {x: distance, y: price}` (taxi fare axes). `alg-8-inequality-1var.yaml` header corrected (D-S12-03: it said "Problem bank v0.4" beside `version: "0.9"`, and the catalog-limit comment pointed at a v0.4 cycle report; the comment is rewritten for v0.9, the two-distractors-per-misconception fact is unchanged and still true). The same stale "v0.4" first line remains in the other seven v0.9 problem files (cosmetic, not changed).
+- Docs: `docs/artifacts/function-grapher.md` completed (schema corrections before any implementation, answer-check table, misconception mapping, strings, ladder behaviour, slice 13 checklist).
 
 ## v0.8 - 2026-12-05 (draft)
 

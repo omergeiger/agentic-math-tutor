@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from amt.tutor.state import TutorState
 
 if TYPE_CHECKING:
+    from amt.artifacts.function_grapher import FunctionGrapherArtifact
     from amt.artifacts.number_line import NumberLineArtifact
     from amt.artifacts.quick_quiz import QuizArtifact
 
@@ -33,11 +34,11 @@ class Session:
     ended: bool = field(default=False)
     persona_id: str | None = None  # synthetic demo persona (a script id such as P05), never a real student
     tutor: TutorState = field(default_factory=TutorState)  # ladder position and coded events, no text
-    artifacts: dict[str, QuizArtifact | NumberLineArtifact] = field(
+    artifacts: dict[str, QuizArtifact | NumberLineArtifact | FunctionGrapherArtifact] = field(
         default_factory=dict
     )  # shown artifacts by id: server-side answer key, in memory, gone with the session
 
-    def add_artifact(self, art: QuizArtifact | NumberLineArtifact) -> None:
+    def add_artifact(self, art: QuizArtifact | NumberLineArtifact | FunctionGrapherArtifact) -> None:
         self.artifacts[art.artifact_id] = art
         while len(self.artifacts) > MAX_ARTIFACTS_PER_SESSION:
             del self.artifacts[next(iter(self.artifacts))]

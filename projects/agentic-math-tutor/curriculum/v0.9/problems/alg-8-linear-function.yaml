@@ -85,7 +85,7 @@ problems:
       - {mc_id: MC-intercept-is-slope, wrong_answer: {a: 'y = 12*x + 3', b: '63'}, derivation: 'Swaps the fixed charge and the rate.'}
     check_pool: [prob-lf-c1, prob-lf-c2]
     stepping_stone_pool: [prob-lf-s1, prob-lf-c2]
-    artifact: {template: function-grapher, params: {lines: [{m: 3, b: 12}], x_range: [0, 10], mode: model_situation}}
+    artifact: {template: function-grapher, params: {lines: [{m: 3, b: 12}], x_range: [0, 10], axis_label_keys: {x: distance, y: price}, mode: model_situation}}
   - id: prob-lf-04
     role: main
     difficulty: 3

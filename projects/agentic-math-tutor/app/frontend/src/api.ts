@@ -5,12 +5,15 @@ import { isQuizPayload } from "./artifacts/QuickQuiz";
 import type { QuizPayload, QuizSubmission } from "./artifacts/QuickQuiz";
 import { isNumberLinePayload } from "./artifacts/NumberLine";
 import type { NumberLinePayload, NumberLineSubmission } from "./artifacts/NumberLine";
+import { isFunctionGrapherPayload } from "./artifacts/FunctionGrapher";
+import type { FunctionGrapherPayload, GrapherSubmission } from "./artifacts/FunctionGrapher";
 
 /** An interactive artifact the server rendered; the chat picks the component by `template_id`. */
-export type ArtifactPayload = QuizPayload | NumberLinePayload;
-export type ArtifactSubmission = QuizSubmission | NumberLineSubmission;
-/** The server's verdict: a quiz answers correct or incorrect; a number line also partial, and `reset` acknowledges a reset. */
-export type AnswerResult = "correct" | "incorrect" | "partial" | "reset";
+export type ArtifactPayload = QuizPayload | NumberLinePayload | FunctionGrapherPayload;
+export type ArtifactSubmission = QuizSubmission | NumberLineSubmission | GrapherSubmission;
+/** The server's verdict: a quiz answers correct or incorrect; a number line or grapher also partial; `reset` acknowledges a
+ * reset and `none` a committed interaction (nothing was evaluated). */
+export type AnswerResult = "correct" | "incorrect" | "partial" | "reset" | "none";
 
 export type Track = "basic" | "standard" | "advanced";
 export interface SessionInfo {
@@ -166,7 +169,7 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
           } catch {
             /* malformed part: fall through to the text fallback */
           }
-          yield isQuizPayload(payload) || isNumberLinePayload(payload)
+          yield isQuizPayload(payload) || isNumberLinePayload(payload) || isFunctionGrapherPayload(payload)
             ? { marker: "artifact", payload }
             : { marker: "artifact_failed" };
         } else if (e.event === "artifact_failed") yield { marker: "artifact_failed" };
@@ -180,7 +183,7 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
     async answerArtifact(sessionId, s) {
       // the body is exactly the server's QuizAnswer model (kind plus the answer fields); the artifact id is in the path
       const body: Record<string, unknown> = { kind: s.kind };
-      for (const k of ["option_id", "answer", "boundary", "closed", "direction"] as const)
+      for (const k of ["option_id", "answer", "boundary", "closed", "direction", "handles", "point"] as const)
         if (k in s && (s as unknown as Record<string, unknown>)[k] !== undefined)
           body[k] = (s as unknown as Record<string, unknown>)[k];
       const r = await post(
@@ -194,7 +197,8 @@ export function httpApi(fetchFn: typeof fetch = (...a) => fetch(...a)): TutorApi
         j.result !== "correct" &&
         j.result !== "incorrect" &&
         j.result !== "partial" &&
-        j.result !== "reset"
+        j.result !== "reset" &&
+        j.result !== "none"
       )
         throw new ProviderError("answer_failed");
       return j.result;

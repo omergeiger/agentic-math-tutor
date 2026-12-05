@@ -8,14 +8,14 @@ from __future__ import annotations
 
 import copy
 import json
-from collections.abc import AsyncIterator
-from typing import Any, Literal
+from collections.abc import AsyncIterator, Callable
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, model_validator
 
-from amt.artifacts import number_line, quick_quiz
+from amt.artifacts import function_grapher, number_line, quick_quiz
 from amt.artifacts.registry import ArtifactError
 from amt.curriculum.loader import Curriculum, CurriculumError
 from amt.llm.base import LLMProvider
@@ -177,17 +177,30 @@ def teacher_view(sid: str, request: Request, lang: Lang | None = None) -> Respon
     return JSONResponse(view, headers={"Cache-Control": "no-store"})
 
 
+Coord = Annotated[StrictInt | StrictFloat, Field(ge=-50, le=50, allow_inf_nan=False)]
+
+
 class QuizAnswer(BaseModel):
     """One committed artifact answer. A quiz selection is an opaque option token issued for this artifact; free text is 200
-    chars max. A number-line answer is `boundary`, `closed` and `direction`; `reset` carries nothing."""
+    chars max. A number-line answer is `boundary`, `closed` and `direction`; a function-grapher answer is `handles` (0 to 2
+    coordinate pairs) or `point`; `reset` and `interaction` (function grapher only) carry nothing."""
 
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["answer_submitted", "reset"]
+    kind: Literal["answer_submitted", "reset", "interaction"]
     option_id: str | None = Field(default=None, pattern=r"^o_[0-9a-f]{6}$")
     answer: str | None = Field(default=None, max_length=200)
     boundary: StrictInt | StrictFloat | None = Field(default=None, ge=-100, le=100, allow_inf_nan=False)
     closed: StrictBool | None = None
     direction: Literal["smaller", "larger"] | None = None
+    handles: list[tuple[Coord, Coord]] | None = Field(default=None, max_length=2)
+    point: tuple[Coord, Coord] | None = None
+
+
+def _ends_pause(session: Session, agent: TutorAgent) -> None:
+    """Any committed artifact event is student activity: the next long_pause can register again (ladder-config
+    `signal_effects.resets_long_pause`). A scripted persona's signals live in its script."""
+    if session.persona_id is None:
+        agent.engine(session.tutor.track).end_pause(session.tutor)
 
 
 @router.post("/sessions/{sid}/artifacts/{artifact_id}/answer")
@@ -203,7 +216,26 @@ def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Reque
     agent = _agent(request)
     allow = _curriculum(request).event_allow_list
     try:
-        if isinstance(art, number_line.NumberLineArtifact):
+        if isinstance(art, function_grapher.FunctionGrapherArtifact):
+            if art.over_cap:  # event 61 onward: ignored, no error, no event
+                return JSONResponse({"result": "none"}, headers={"Cache-Control": "no-store"})
+            if body.kind in ("interaction", "reset"):
+                record(
+                    session.tutor.events,
+                    art.interaction(allow) if body.kind == "interaction" else art.reset(allow),
+                )
+                _ends_pause(session, agent)
+                shown_kind = "none" if body.kind == "interaction" else "reset"
+                return JSONResponse({"result": shown_kind}, headers={"Cache-Control": "no-store"})
+            if any(
+                v is not None
+                for v in (body.option_id, body.answer, body.boundary, body.closed, body.direction)
+            ):
+                raise ArtifactError("params_invalid")  # a grapher answer is `handles` or `point` only
+            result, event = art.submit(allow, handles=body.handles, point=body.point)
+        elif body.kind == "interaction":
+            raise ArtifactError("params_invalid")
+        elif isinstance(art, number_line.NumberLineArtifact):
             if body.kind == "reset":
                 record(session.tutor.events, art.reset(allow))
                 return JSONResponse({"result": "reset"}, headers={"Cache-Control": "no-store"})
@@ -218,13 +250,16 @@ def answer_artifact(sid: str, artifact_id: str, body: QuizAnswer, request: Reque
         raise HTTPException(status_code=422, detail="params_invalid") from None
     record(session.tutor.events, event)
     # A scripted persona's signal events live in its script (logging them twice is wrong). `partial` is a non-final answer
-    # (ladder doc 6b/6c): it never feeds wrong_streak.
-    if session.persona_id is None and result in ("correct", "incorrect"):
-        agent.engine(session.tutor.track).on_artifact_answer(session.tutor, result == "correct")
+    # (ladder doc 6b/6c): it never feeds wrong_streak, but every submitted answer ends the pause (D-S12-01).
+    if session.persona_id is None:
+        if result in ("correct", "incorrect"):
+            agent.engine(session.tutor.track).on_artifact_answer(session.tutor, result == "correct")
+        else:
+            _ends_pause(session, agent)
     log_event("artifact_answer", result=result)
     shown = (
         result
-        if isinstance(art, number_line.NumberLineArtifact)
+        if isinstance(art, number_line.NumberLineArtifact | function_grapher.FunctionGrapherArtifact)
         else ("correct" if result == "correct" else "incorrect")
     )
     return JSONResponse({"result": shown}, headers={"Cache-Control": "no-store"})
@@ -238,13 +273,22 @@ def _artifact_part(
     template = spec.get("template")
     if template == number_line.TEMPLATE_ID and spec.get("mode") not in number_line.SUPPORTED_MODES:
         return None
-    if template not in (quick_quiz.TEMPLATE_ID, number_line.TEMPLATE_ID):
+    if template == function_grapher.TEMPLATE_ID and spec.get("mode") not in (
+        None,
+        *function_grapher.SUPPORTED_MODES,
+    ):
+        return None
+    if template not in (quick_quiz.TEMPLATE_ID, number_line.TEMPLATE_ID, function_grapher.TEMPLATE_ID):
         return None
     state = session.tutor
     in_worked_example = state.mode == WORKED_EXAMPLE  # server-side session state only, never a request field
     try:
         item = cur.item(str(spec.get("from_problem", "")), persona_id)
-        build = number_line.build if template == number_line.TEMPLATE_ID else quick_quiz.build
+        builders: dict[str, Callable[..., Any]] = {
+            number_line.TEMPLATE_ID: number_line.build,
+            function_grapher.TEMPLATE_ID: function_grapher.build,
+        }
+        build: Callable[..., Any] = builders.get(str(template), quick_quiz.build)
         art = build(
             item,
             lang,

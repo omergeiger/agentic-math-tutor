@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "function-grapher",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "mode": {
+      "enum": [
+        "explore",
+        "build_line",
+        "fit_line",
+        "read_slope_intercept",
+        "find_intersection",
+        "model_situation",
+        "investigate",
+        "show_solution"
+      ]
+    },
+    "x_range": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number",
+        "minimum": -50,
+        "maximum": 50
+      },
+      "default": [
+        -10,
+        10
+      ]
+    },
+    "y_range": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number",
+        "minimum": -50,
+        "maximum": 50
+      }
+    },
+    "grid_step": {
+      "enum": [
+        1,
+        2,
+        5,
+        10
+      ],
+      "default": 1
+    },
+    "points": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "number",
+          "minimum": -50,
+          "maximum": 50
+        }
+      }
+    },
+    "point_labels": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]$"
+      }
+    },
+    "fixed_slope": {
+      "type": "number",
+      "minimum": -20,
+      "maximum": 20,
+      "not": {
+        "const": 0
+      }
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "m",
+          "b"
+        ],
+        "properties": {
+          "m": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 20
+          },
+          "b": {
+            "type": "number",
+            "minimum": -50,
+            "maximum": 50
+          }
+        }
+      }
+    },
+    "show_axis_points": {
+      "type": "boolean",
+      "default": true
+    },
+    "axis_label_keys": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "enum": [
+            "x",
+            "time",
+            "distance"
+          ]
+        },
+        "y": {
+          "enum": [
+            "y",
+            "price",
+            "distance"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "build_line"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "points"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "fit_line"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "points"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "read_slope_intercept",
+              "model_situation",
+              "investigate",
+              "find_intersection"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "lines"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "show_solution"
+          }
+        }
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "lines"
+            ]
+          },
+          {
+            "required": [
+              "points"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "explore"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "lines"
+              ]
+            },
+            {
+              "required": [
+                "points"
+              ]
+            },
+            {
+              "required": [
+                "fixed_slope"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

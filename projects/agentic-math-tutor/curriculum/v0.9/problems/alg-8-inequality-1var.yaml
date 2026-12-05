@@ -1,8 +1,9 @@
-# Problem bank v0.4 - skill alg-8-inequality-1var. Field reference: FORMAT.md in this directory.
+# Problem bank v0.9 - skill alg-8-inequality-1var. Field reference: FORMAT.md in this directory.
 # All items verified: false. Hebrew terms from glossary.yaml only.
-# Catalog limit: this skill has ONE linked misconception (MC-no-flip-on-negative-multiply). Multiple-choice items therefore carry two
-# distractors that both map to it with different wrong values; the second is marked mc_fit: partial ("treats the negative
-# coefficient as positive, so no reversal is needed"). Recommend a second catalog entry in v0.4 (see cycle report).
+# Catalog limit (still true in v0.9): this skill has ONE linked misconception (MC-no-flip-on-negative-multiply). Multiple-choice items therefore
+# carry two distractors that both map to it with different wrong values; the second is marked mc_fit: partial ("treats the negative
+# coefficient as positive, so no reversal is needed"). A second catalog entry (for example open versus closed circle) is recommended and
+# NOT added in v0.9 (see docs/artifacts/number-line.md, Slice 12 spec, "Answer check"); until then these partial fits are reported by the check script.
 version: "0.9"
 skill_id: alg-8-inequality-1var
 problems:

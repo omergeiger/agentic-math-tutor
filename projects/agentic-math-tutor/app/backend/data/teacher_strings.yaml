@@ -9,3 +9,7 @@ templates:
   number-line:
     he: "ציר המספרים"
     en: "Number line"
+  # function-grapher (slice 13): the name is the glossary term `coordinate-plane` (a test keeps it in step with glossary.yaml).
+  function-grapher:
+    he: "מערכת צירים"
+    en: "Coordinate plane"

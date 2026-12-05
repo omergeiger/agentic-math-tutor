@@ -474,6 +474,80 @@ button:disabled {
   color: var(--danger-fg);
 }
 
+/* function-grapher (inline artifact): the canvas is LTR in both languages; captions and controls follow the page direction */
+.function-grapher {
+  margin-block: 0.75rem;
+  margin-inline: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.function-grapher .gr-title {
+  font-weight: 600;
+  margin-block-end: 0.5rem;
+}
+.function-grapher .gr-title::first-letter {
+  text-transform: uppercase;
+}
+.function-grapher .gr-canvas {
+  direction: ltr;
+  inline-size: 100%;
+  max-inline-size: 440px;
+  touch-action: none;
+}
+.function-grapher svg {
+  inline-size: 100%;
+  block-size: auto;
+  color: var(--fg, currentColor);
+  user-select: none;
+}
+.function-grapher .gr-handle {
+  cursor: grab;
+}
+.function-grapher .gr-handle:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.function-grapher .gr-axis-caption,
+.function-grapher .gr-readout,
+.function-grapher .gr-given {
+  margin-block: 0.25rem;
+}
+.function-grapher .gr-legend,
+.function-grapher .gr-solution {
+  list-style: none;
+  padding: 0;
+  margin-block: 0.25rem;
+}
+.function-grapher .gr-row,
+.function-grapher .gr-nudges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+  align-items: center;
+}
+.function-grapher .gr-row button,
+.function-grapher .gr-nudges button {
+  min-block-size: 40px;
+  min-inline-size: 40px;
+}
+.function-grapher .gr-sel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 40px;
+  margin-inline-end: 0.75rem;
+}
+.function-grapher .gr-feedback {
+  margin-block: 0.5rem 0;
+  min-block-size: 1.5em;
+  font-weight: 600;
+}
+.function-grapher .gr-feedback.incorrect {
+  color: var(--danger-fg);
+}
+
 /* teacher view side panel: logical properties only; at the demo size (1280x720) the chat keeps about two thirds of the width */
 .teacher-panel {
   display: flex;

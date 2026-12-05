@@ -950,5 +950,15 @@ export const TERMS: Record<string, { he: string; en: string; hePlural?: string; 
   "en": "ray",
   "hePlural": "קרניים",
   "verified": false
+ },
+ "time": {
+  "he": "זמן",
+  "en": "time",
+  "verified": false
+ },
+ "distance": {
+  "he": "מרחק",
+  "en": "distance",
+  "verified": false
  }
 };

@@ -3,7 +3,8 @@
 # ("grade8-spec", docs/references/..., NOT an official MoE document) and wording read in the MoE math_7_9.pdf
 # text extraction of 2026-12-01 (RTL text partly scrambled by extraction; spelling needs a teacher).
 # Only the human or a quoted teacher review may set verified: true.
-# v0.9 (cycle 33): 3 terms appended for the number-line template strings (slice 12; open-circle, closed-circle, ray), all verified: false, source: unverified. 180 terms, 0 verified.
+# v0.9 (cycle 33): 3 terms appended for the number-line template strings (slice 12; open-circle, closed-circle, ray), all verified: false, source: unverified.
+# v0.9 (cycle 35): 2 terms appended for the function-grapher axis names (slice 13; time, distance), both verified: false, source: unverified. 182 terms, 0 verified.
 # v0.7 (cycle 22): no term added or changed; version field only.
 # CHANGES FROM v0.2: grade 8 terms added (see CHANGELOG); skill_ids re-pointed to the v0.3 skill map
 # (retired: num-8-powers-rules, geo-8-circle-basics, geo-9-triangle-similarity); optional field `strand`
@@ -213,3 +214,5 @@ terms:
   - {id: open-circle, he: עיגול ריק, en: open circle, he_plural: עיגולים ריקים, grades: [8], domain: algebra, skill_ids: [alg-8-inequality-1var], notes: 'Boundary point NOT included (strict inequality < or >). Hebrew wording unverified: textbooks may say עיגול פתוח or נקודה ריקה; a teacher must choose. Added v0.9 for number-line strings.', forbidden_variants: [], source: unverified, verified: false}
   - {id: closed-circle, he: עיגול מלא, en: closed circle, he_plural: עיגולים מלאים, grades: [8], domain: algebra, skill_ids: [alg-8-inequality-1var], notes: 'Boundary point included (<= or >=). Hebrew wording unverified: may be עיגול סגור or נקודה מלאה. Added v0.9 for number-line strings.', forbidden_variants: [], source: unverified, verified: false}
   - {id: ray, he: קרן, en: ray, he_plural: קרניים, grades: [8], domain: algebra, skill_ids: [alg-8-inequality-1var], notes: 'The shaded half-line that shows the solution set of an inequality on the number line. Same Hebrew word as the geometry ray; context disambiguates. Added v0.9.', forbidden_variants: [], source: unverified, verified: false}
+  - {id: time, he: זמן, en: time, grades: [7, 8], domain: algebra, skill_ids: [alg-8-linear-function], notes: 'Axis name in situation graphs (function-grapher axis_label_keys.x = time). Everyday word; teacher to confirm. Added v0.9.', forbidden_variants: [], source: unverified, verified: false}
+  - {id: distance, he: מרחק, en: distance, grades: [7, 8], domain: algebra, skill_ids: [alg-8-linear-function], notes: 'Axis name in situation graphs (function-grapher axis_label_keys.x or .y = distance). Everyday word; teacher to confirm. Added v0.9.', forbidden_variants: [], source: unverified, verified: false}
