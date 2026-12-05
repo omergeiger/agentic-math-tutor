@@ -21,7 +21,7 @@
 #      free-try path (problem prob-ie-01) and is a 4-step happy path: rung 1 question, rung 1 pointer to the next idea, rung 1 question
 #      about the student's reasoning, then success and the check question (a display-math inequality; it repeats the bank item
 #      prob-ie-c1 because this layer cannot resolve {item:...}). Its length must stay 4 (backend test: reply(0) == reply(4)).
-#   2. `scenarios` (one per persona, 10): persona-specific scripts for the scenario runner described below. NOT yet read by the provider;
+#   2. `scenarios` (one per persona, 11): persona-specific scripts for the scenario runner described below. NOT yet read by the provider;
 #      needs a small developer change (see `runner_contract`). Until then they are the data QA uses for the pedagogical evals.
 #
 runner_contract:
@@ -560,3 +560,49 @@ scenarios:
           - kind: tutor
             he: "נכון, $200$ {term:shekel}."
             en: "Correct, $200$ shekels."
+
+  # ---- P11 Tamar, grade 8, standard, he: model a situation as a linear function; wrong_streak 2 then guided solve; easier check (cycle 54, D-G44-08) ----
+  - id: sc-P11
+    persona_id: P11
+    skill_id: alg-8-linear-function
+    opening: {persona_opening: true}   # prob-lf-03: taxi fare, fixed charge 12 plus 3 per km
+    covers: [rung_1, rung_2, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [rung_1_socratic, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "מה ה{term:price} של נסיעה של $0$ {term:kilometer}? ובכמה עולה ה{term:price} על כל {term:kilometer} נוסף? מה לדעתכם נכון?"
+            en: "What is the {term:price} of a ride of $0$ km? And by how much does the {term:price} go up for each additional km? What do you think is right?"
+      - after_turn: 2
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
+        messages:
+          - kind: tutor
+            he: "נעשה את זה יחד, צעד אחד בכל פעם. צעד ראשון: בכמה {term:shekel} גדל ה{term:price} על כל {term:kilometer} אחד?"
+            en: "Let's do this together, one step at a time. Step 1: by how many shekels does the {term:price} grow for each km?"
+      - after_turn: 3
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
+        messages:
+          - kind: tutor
+            he: "נכון, $3$ {term:shekel} על כל {term:kilometer}. צעד שני: כתבו {term:equation} שבה $x$ הוא מספר ה{term:kilometer} ו-$y$ הוא ה{term:price}. מה ה{term:price} כש-$x = 0$?"
+            en: "Right, $3$ shekels for each km. Step 2: write an {term:equation} where $x$ is the number of km and $y$ is the {term:price}. What is the {term:price} when $x = 0$?"
+      - after_turn: 4
+        rung_after: 2
+        tags: [acknowledge_solved_guided, check_after_success]
+        messages:
+          - kind: tutor
+            he: "נכון, $y = 3x + 12$. עבדתם צעד אחרי צעד ומצאתם את ה{term:equation}."
+            en: "Correct, $y = 3x + 12$. You worked step by step and found the {term:equation}."
+          - kind: check_question
+            he: "{item:prob-lf-c1}"
+            en: "{item:prob-lf-c1}"
+      - after_turn: 5
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון, ה{term:slope} הוא $2$."
+            en: "Correct, the {term:slope} is $2$."

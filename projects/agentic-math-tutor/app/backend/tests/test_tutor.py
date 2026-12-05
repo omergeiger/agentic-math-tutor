@@ -21,7 +21,12 @@ from amt.tutor.script import ScenarioBook, ScriptError
 
 CFG = replace(Config(), mock_delay_ms=0)
 SECRET = "SECRETSTUDENTTEXT-asdf"
-PERSONAS = [f"P{i:02d}" for i in range(1, 11)]
+PERSONAS = [
+    p["id"]
+    for p in yaml.safe_load(
+        (CFG.curriculum_dir / f"v{CFG.curriculum_version}" / "personas.yaml").read_text(encoding="utf-8")
+    )["personas"]
+]  # derived from the persona data so a new persona does not break the suite
 
 
 @pytest.fixture(scope="module")

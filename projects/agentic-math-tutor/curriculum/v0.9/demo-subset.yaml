@@ -30,8 +30,8 @@ grades:
         rationale: "Core of MoE grade 8 round 1 (20 h with inequality). Function-grapher is the clearest artifact; three linked misconceptions give 2-distractor quiz items with direct fits; supports the track comparison (DS-5) because depth differs by track."
         artifact_templates: {primary: function-grapher, also: [quick-quiz]}
         problems_file: problems/alg-8-linear-function.yaml
-        persona_ids: []
-        persona_gap: true
+        persona_ids: [P11]
+        persona_gap: false
       - id: alg-8-line-equation
         domain: algebra
         rationale: "Spec canonical example A(2,5) B(4,11). Two linked misconceptions (inverted slope, swapped axes) yield distinct wrong equations, so each quiz item has two direct distractors."

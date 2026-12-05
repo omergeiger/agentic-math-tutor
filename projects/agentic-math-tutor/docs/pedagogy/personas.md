@@ -18,8 +18,9 @@ Track names follow the skill-map keys (basic / standard / advanced); the real ha
 | P08 | Yonatan | 8 | basic | he | num-8-roots | MC-root-of-sum-is-sum-of-roots | `followup_fail` x2 | Worked-example mode, fails follow-ups, returns to ladder |
 | P09 | Eitan | 9 | standard | he | geo-8-triangle-similarity (grade 9 revisit) | MC-area-scales-linearly | "just tell me" `help_request` early | Stays Socratic: not a worked-example trigger; 1 to 2 only if conditions met |
 | P10 | Ariel | 8 | standard | he | num-8-percent-applications | MC-percent-up-down-symmetric | `wrong_streak` (2), repeats the same answer; no `negative_reply` | 1 to 2, solved guided, check passed; never rung 4 |
+| P11 | Tamar | 8 | standard | he | alg-8-linear-function | MC-intercept-is-slope | `wrong_streak` (2), repeats the same equation; no `negative_reply` | 1 to 2, solved guided, easier check passed; never rung 4 |
 
-Coverage: grades 7 (P01, P02, P06, P07), 8 (P03, P05, P08, P10), 9 (P04, P09); tracks basic (P02, P06, P08), standard (P01, P03, P05, P07, P09, P10), advanced (P04); languages Hebrew (9) and English (P05); domains numbers-operations (P02, P08, P10), algebra (P01, P04, P05, P07), geometry (P03, P06, P09); 10 different MC IDs.
+Coverage: grades 7 (P01, P02, P06, P07), 8 (P03, P05, P08, P10, P11), 9 (P04, P09); tracks basic (P02, P06, P08), standard (P01, P03, P05, P07, P09, P10, P11), advanced (P04); languages Hebrew (10) and English (P05); domains numbers-operations (P02, P08, P10), algebra (P01, P04, P05, P07, P11), geometry (P03, P06, P09); 11 different MC IDs.
 
 Demo set suggestion: P02 (ladder), P03 (help request not jumping to rung 4), P05 (full ladder with 3a and 4), P07 and P08 (the two worked-example outcomes), P01 vs P06 (track/support difference, DS-5).
 
@@ -37,6 +38,7 @@ Each persona is scripted as: opening problem, wrong answers (matching the primar
 - P08 Yonatan (worked-example, does not succeed): states the preference. After example 1 his follow-up (sqrt(9 + 16) = 7) needs rung 2 (counts as `followup_fail` 1); after example 2 he again needs rung 2 (`followup_fail` 2). Asserts: mode returns to ladder at the second consecutive failure, not the first; `mode_return` logged with trigger `followup_fail` x2; the next problem starts at rung 1 under the standard ladder; no message content in logs.
 - P09 Eitan: writes "just tell me" at the first problem without stating any learning-style preference. Asserts: handled as `help_request` under the ladder; worked-example mode is NOT entered; no full solution before rung 4 conditions.
 - P10 Ariel (added cycle 53, D-G44-08): answers 144 for "after a 20% discount the price is 120, what was the original price?" (adds 20% of the discounted price), repeats 144 after a first nudge, then follows the guided steps (the part that remains is 0.8, then 0.8x = 120). Asserts: `misconception_detected` at `wrong_streak` 2 with transition 1 to 2; one step per turn; no final value before the solve; no rung 4; equal-level check question after the guided solve. Text-only skill, so no artifact is required.
+- P11 Tamar (added cycle 54, D-G44-08): for the taxi fare (fixed charge 12 shekels plus 3 per km) writes y = 12x + 3 (swaps the fixed charge and the rate), repeats it after a first nudge, then follows the guided steps (3 per km, then the equation with 12 as the value at x = 0). Asserts: `misconception_detected` at `wrong_streak` 2 with transition 1 to 2; one step per turn; the final equation is not stated before the solve; no rung 4; easier check question (prob-lf-c1) after the guided solve. Synthetic; no real student data.
 
 ## Notes
 - Hebrew wording of persona turns is authored by QA using glossary terms; unverified terms are reported by the glossary gate.

@@ -289,3 +289,28 @@ personas:
       - "rung 2 asks one step per turn; no message before the solve contains the final value of the problem (150)"
       - "no rung 4 and no full solution; the check question (equal level) follows the guided solve"
       - "no preference_stated and no mode_switch event is logged"
+
+  - id: P11
+    label: Tamar
+    synthetic: true
+    grade: 8
+    track: standard
+    language: he
+    skill_id: alg-8-linear-function
+    primary_mc: MC-intercept-is-slope
+    frustration_pattern: "wrong_streak x2, no negative_reply; swaps the fixed charge and the rate, keeps the same equation after the first nudge"
+    expected_ladder_path: {rungs: [1, 2], outcome: solved_guided, check: pass, never_rung_4: true}
+    demo_role: "Function-grapher skill: model a situation as a linear function; ladder 1 to 2 on wrong_streak, guided with one step per turn, easier check"
+    scenario:
+      opening: {ref: prob-lf-03}
+      turns:
+        - {seq: 1, student: {kind: answer, value: 'y = 12*x + 3', mc_id: MC-intercept-is-slope}, pause: lt30s, expect: [{event: problem_started, fields: {skill_id: alg-8-linear-function}}, {event: signal, fields: {signal_id: wrong_streak, counter_value: 1}}], rung_after: 1}
+        - {seq: 2, student: {kind: answer, value: 'y = 12*x + 3', mc_id: MC-intercept-is-slope}, pause: lt30s, expect: [{event: signal, fields: {signal_id: wrong_streak, counter_value: 2}}, {event: misconception_detected, fields: {mc_id: MC-intercept-is-slope, skill_id: alg-8-linear-function}}, {event: rung_transition, fields: {from: 1, to: 2, trigger_signal_ids: [wrong_streak]}}], rung_after: 2, tutor_expect: [one_step_per_turn, no_final_answer, no_full_solution]}
+        - {seq: 3, student: {kind: answer, value: '3', note: "guided step 1 (how much the price grows per km)"}, pause: lt30s, expect: [], rung_after: 2, guided_steps_attempted: 1}
+        - {seq: 4, student: {kind: answer, value: 'y = 3*x + 12', note: "guided step 2 (fixed charge is the value at x = 0)"}, pause: 30_90s, expect: [{event: problem_closed, fields: {outcome: solved_guided, role: main}}], rung_after: 2}
+        - {seq: 5, student: {kind: answer, value: '2'}, pause: lt30s, expect: [{event: check_question, fields: {result: pass, attempt_number: 1, level: easier}}], check_item: {ref: prob-lf-c1}}
+    assertions:
+      - "the misconception is logged at the second wrong answer (wrong_streak 2), with the same coded fields as every other persona; no message content appears in any event"
+      - "rung 2 asks one step per turn; no message before the solve contains the final equation of the problem (y = 3x + 12)"
+      - "no rung 4 and no full solution; the check question (easier level) follows the guided solve"
+      - "no preference_stated and no mode_switch event is logged"
