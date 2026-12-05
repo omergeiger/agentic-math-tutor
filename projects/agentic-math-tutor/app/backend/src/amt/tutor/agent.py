@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from amt.curriculum.loader import Curriculum
+from amt.telemetry import get_telemetry
 from amt.tutor.events import make_event, record
 from amt.tutor.mastery import CHECK, MAIN, counted_closed_problems
 from amt.tutor.results import check_results, is_non_final, is_wrong
@@ -270,6 +271,7 @@ class TutorAgent:
         )
 
     def _transition(self, state: TutorState, old: int, new: int, triggers: list[str]) -> None:
+        get_telemetry().ladder_transition(old, new)
         record(
             state.events,
             make_event(

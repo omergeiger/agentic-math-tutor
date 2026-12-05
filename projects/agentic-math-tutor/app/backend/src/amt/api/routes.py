@@ -23,6 +23,7 @@ from amt.llm.base import LLMProvider
 from amt.privacy.logging_filter import log_event
 from amt.session.store import Session, SessionStore
 from amt.teacher.view_model import ViewCatalog, ViewContext, build_teacher_view
+from amt.telemetry import get_telemetry
 from amt.tutor.agent import TutorAgent
 from amt.tutor.events import make_event, record
 from amt.tutor.state import WORKED_EXAMPLE
@@ -610,8 +611,11 @@ async def turn(sid: str, body: TurnIn, request: Request) -> StreamingResponse:
                 if m.divider_before:
                     yield _sse("divider", {"key": "checkDividerLabel"})
                 yield _sse("message_start", {"kind": m.kind})
+                n_tokens = 0
                 async for tok in provider.stream_text(m.text):
+                    n_tokens += 1
                     yield _sse("token", {"t": tok})
+                get_telemetry().model_call(n_tokens)  # a count only; mock provider costs nothing
                 if m.artifact:
                     part = _artifact_part(s, _curriculum(request), persona_id, body.lang, m.artifact)
                     if part is not None:
@@ -622,11 +626,15 @@ async def turn(sid: str, body: TurnIn, request: Request) -> StreamingResponse:
 
     async def body_stream() -> AsyncIterator[bytes]:
         try:
-            source = persona_stream(session, session.persona_id) if session.persona_id else default_stream()
-            async for chunk in source:
-                yield chunk
+            with get_telemetry().turn(sid, body.lang, body.trigger or "text"):
+                source = (
+                    persona_stream(session, session.persona_id) if session.persona_id else default_stream()
+                )
+                async for chunk in source:
+                    yield chunk
             yield _sse("done", {})
-        except Exception:  # noqa: BLE001 - surface a content-free error event, never exception text
+        except Exception as exc:  # noqa: BLE001 - surface a content-free error event, never exception text
+            get_telemetry().error(type(exc).__name__)
             log_event("provider_error")
             yield _sse("error", {"key": "provider_error"})
 

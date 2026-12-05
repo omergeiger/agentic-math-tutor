@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+OTEL_EXPORTERS = {"none", "console", "file"}
 PINNED_CURRICULUM_VERSION = "0.9"  # D-S1-07: the served curriculum is pinned, never "highest directory"
 PROJECT_ROOT = Path(__file__).resolve().parents[4]  # projects/agentic-math-tutor
 
@@ -31,6 +32,10 @@ class Config:
     session_ttl_s: int = 30 * 60
     cohort_learning: bool = False  # privacy.cohort_learning (AC-15.2); locked off in the demo build
     aggregate_min_group_size: int = 10  # privacy.aggregate_min_group_size (AC-15.3, ADR-0003)
+    otel_exporter: str = "none"  # none (default), console or file; local only (ADR-0009 item 6, Q-OTEL a)
+    otel_dir: Path = (
+        Path(__file__).resolve().parents[2] / ".otel"
+    )  # gitignored; the only place telemetry files go
 
 
 def _min_group_size(value: str | None) -> int:
@@ -75,6 +80,7 @@ def load_config(env: dict[str, str] | None = None) -> Config:
         mock_delay_ms=int(e.get("AMT_MOCK_DELAY_MS", "20")),
         cohort_learning=_flag(e.get("AMT_COHORT_LEARNING")),
         aggregate_min_group_size=_min_group_size(e.get("AMT_AGGREGATE_MIN_GROUP_SIZE")),
+        otel_exporter=(e.get("AMT_OTEL_EXPORTER") or "none").strip().lower(),
     )
     check_locks(cfg)
     return cfg
@@ -98,3 +104,7 @@ def check_locks(cfg: Config) -> None:
         raise ConfigError("privacy.cohort_learning (AMT_COHORT_LEARNING) cannot be enabled in the demo build")
     if cfg.aggregate_min_group_size < 10:
         raise ConfigError("privacy.aggregate_min_group_size must be at least 10 (ADR-0003, AC-15.3)")
+    if cfg.otel_exporter not in OTEL_EXPORTERS:
+        raise ConfigError(
+            "AMT_OTEL_EXPORTER must be none, console or file (no network exporter in the demo build)"
+        )

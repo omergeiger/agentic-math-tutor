@@ -9,6 +9,9 @@ dependencies = [
   "pydantic>=2.9",
   "pyyaml>=6.0",
   "sympy>=1.13",
+  # D-G44-10: the SDK must match the opentelemetry-api that FastAPI pulls in; mismatched pairs crash at import.
+  "opentelemetry-api==1.46.0",
+  "opentelemetry-sdk==1.46.0",
 ]
 
 [project.optional-dependencies]

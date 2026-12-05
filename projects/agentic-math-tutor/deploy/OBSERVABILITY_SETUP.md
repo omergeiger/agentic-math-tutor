@@ -3,13 +3,14 @@
 Applies D12, the observability answer (2026-12-01), D2 and PR-5. Design is in ADR-0009 item 6.
 
 ## What is collected (always)
-Traces and metrics of tutor turns, model calls, ladder transitions, checks, artifact events and errors, as IDs, event types, rung numbers, durations, token counts, estimated cost and version strings (prompt, curriculum, ladder config). Never message content, prompts, completions, transcripts, student input, IP addresses, user agents or the session ID. An allow-list span processor drops any other attribute. GenAI content capture is explicitly off (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false`) and a test fails the build if any span or metric carries text from a session.
+Traces and metrics of tutor turns, model calls, ladder transitions, checks, artifact events and errors, as IDs, event types, rung numbers, durations, token counts, estimated cost and version strings (prompt, curriculum, ladder config). Never message content, prompts, completions, transcripts, student input, IP addresses or user agents. The session is identified only by an anonymous per-process pseudonym (salted hash, not the real session ID, not linkable across runs). An allow-list span processor drops any other attribute. GenAI content capture is explicitly off (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false`) and a test fails the build if any span or metric carries text from a session.
 
 ## Part A: free local setup (no account, works now)
 1. Default: `AMT_OTEL_EXPORTER=none`. Nothing is emitted. The demo build uses this.
-2. Developer terminal: `AMT_OTEL_EXPORTER=console` prints spans to the terminal (content-free).
-3. Optional local viewer (free, nothing leaves the machine): run Jaeger all-in-one in a container on your laptop, then set `AMT_OTEL_EXPORTER=otlp` and `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`. Open `http://localhost:16686`. Stop the container when done; traces live in its memory only. The endpoint must be `localhost`; the app refuses a non-local endpoint unless Part B is enabled by the human.
-4. The app writes no trace files in the demo build.
+2. Developer terminal: `AMT_OTEL_EXPORTER=console` prints spans and metrics to stderr (content-free).
+   File: `AMT_OTEL_EXPORTER=file` appends `spans.jsonl` and `metrics.jsonl` under `app/backend/.otel/` (gitignored; delete the folder when done). Metrics are written when the app exits or the interval (60 s) elapses.
+3. (Not implemented in this build; `otlp` is refused at startup.) Optional local viewer (free, nothing leaves the machine): run Jaeger all-in-one in a container on your laptop, then set `AMT_OTEL_EXPORTER=otlp` and `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`. Open `http://localhost:16686`. Stop the container when done; traces live in its memory only. The endpoint must be `localhost`; the app refuses a non-local endpoint unless Part B is enabled by the human.
+4. The app writes no trace files unless you choose `file`. Pinned: `opentelemetry-api==1.46.0` and `opentelemetry-sdk==1.46.0` (D-G44-10: FastAPI pulls in the API package, so the SDK must be the same version; bump both together).
 
 ## Part B: hosted backend (PENDING HUMAN, OQ-26)
 Not started. It needs an account (and a paid plan at real volume), so it is the human's decision (D6). Until then the team uses Part A.

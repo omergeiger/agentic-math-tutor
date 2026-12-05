@@ -54,11 +54,6 @@ O11. Build cycle 1 (given 2026-12-04). Architecture is approved by the human (An
   (c) architect: bring the ADRs in line with the 2026-12-04 answers: set ADR-0002, 0005, 0006, 0007, 0008, 0009 and 0011 to Accepted (human, 2026-12-04); ADR-0003 stays Proposed pending OQ-06 and ADR-0010 stays Proposed pending Q-TERMS, both with the demo design accepted; close Q-E in ADR-0007 with the OQ-31 answer; record in ADR-0006 that voice is Next for the MVP build; update the ADR index.
   (d) Then the first vertical slice as planned in consensus (rendering fixture spike R-1, then the chat shell with RTL rendering), with QA the same cycle. Every slice runs `make check` before it is marked done.
 
-O12. Hebrew review must-fixes (given 2026-12-05). An independent AI review of all Hebrew strings is in `.dev-docs/agentic-math-tutor/hebrew-review/hebrew-review-report.md` (read-only for agents). Apply only its must-fix findings #1, #2, #3, #4 and #6, as written in the report's Suggested column, in one cycle with QA and `make check`:
-  - #1-#4: the artifact fallback strings `artifactFallbackGeometryRoles`, `artifactFallbackGeometryPairs` (plus `gc.title.pairs`), `artifactFallbackGrapher`, `artifactFallbackNumberLine` in `he.json`; update `en.json` to match the new meaning. For #2 and #3, confirm the problem text carries the side names or data the new wording relies on.
-  - #6: the three P05 inequality messages in `mock_replies.yaml` (scenario sc-P05 steps 1, 2 and 7), but keep the step-by-step opening "נעבוד צעד אחד בכל פעם. צעד ראשון:" in step 1.
-  - Keep these strings `verified: false`. Do not apply any other finding from the report, and do not act on its glossary verdicts or open-question answers: the human will triage the rest later. Remove O12 when done.
-
 
 ## Answers
 
@@ -139,3 +134,7 @@ Answers to PRD v0.1 open questions (given 2026-11-28):
   - Test set: the team writes the list of spoken Hebrew math expressions from the demo skill subset. Recordings: superseded by the OQ-16 / OQ-22 voice answer above (the human only, `~/asr-spike-audio/`, indicative). Until they exist, the architect builds the spike harness and dry-runs it on text-to-speech audio; text-to-speech results do not decide OQ-04.
   - The spike recordings are adult-made test fixtures, not student audio, and are never committed to git. D2 and `loop-plugin:minors-privacy` rule 5 still apply to all student audio.
   - If the spike misses the bar, apply AC-09.5 (move US-09 to Next) and record the deferral in the voice ADR.
+- Q-RUNBOOK (given 2026-12-05): runbook accepted. The [HUMAN STEP] items in `deploy/RUNBOOK.md` (Wi-Fi off run, projector at 1280x720, reading the Hebrew and math rendering) are accepted as documented; the human may run them later, and they do not block Done.
+- Q-AC145 (given 2026-12-05): accept the team's recommendation. The RUNBOOK checklist line (DS-10 not verifiable on mock) is the documented manual check for AC-14.5; re-check DS-10 only when the real model is enabled.
+- Q-OTEL (given 2026-12-05): option (a). Implement local console/file OpenTelemetry exporters with the allow-list and content-capture-off tests (developer, then qa-engineer), then write `## Loop Signal: done`.
+- O12 (2026-12-05): done per the team; removed from Cycle Overrides. The rest of the Hebrew review stays for the human's triage.
