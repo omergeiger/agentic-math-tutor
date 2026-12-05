@@ -11,12 +11,13 @@ HAS_FE := $(wildcard $(FRONTEND)/package.json)
 UV := uv run --project $(BACKEND)
 export AMT_PROVIDER ?= mock
 
-.PHONY: help setup check test qa-suites precommit lint format-check typecheck demo audit
+.PHONY: help setup check test qa-suites e2e precommit lint format-check typecheck demo audit
 
 help:
 	@echo "make setup   install backend (uv, .venv) and frontend (npm ci) dependencies locally"
 	@echo "make check   lint, format, types, unit tests, QA suites (evals, terminology, privacy), pre-commit hooks (check only)"
 	@echo "make qa-suites  tests/evals + tests/terminology + tests/privacy (mock provider)"
+	@echo "make e2e    the 9 browser/API e2e scripts in tests/e2e (builds the SPA, mock provider, not part of make check)"
 	@echo "make precommit  pre-commit run --all-files with the project config (installs no git hook)"
 	@echo "make test    tests only (pytest, vitest)"
 	@echo "make demo    build the SPA and start the local demo on http://127.0.0.1:8000"
@@ -64,6 +65,17 @@ ifeq ($(HAS_BE),)
 else
 	$(need_uv)
 	$(UV) pytest -c $(BACKEND)/pyproject.toml tests/evals tests/terminology tests/privacy --no-cov
+endif
+
+# The 9 e2e scripts (D-G44-11). Not part of `make check` (needs Chromium via playwright-core and takes minutes).
+e2e:
+ifeq ($(HAS_BE)$(HAS_FE),)
+	@echo "SKIP e2e: app/ has no code yet"
+else
+	$(need_uv)
+	$(need_npm)
+	cd $(FRONTEND) && npm run build
+	bash tests/scripts/run_e2e.sh
 endif
 
 # All files, every hook, no `pre-commit install`. The config lives in deploy/config because the git root is two levels up.
