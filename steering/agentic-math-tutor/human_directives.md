@@ -63,6 +63,14 @@ O13. Demo autofill, one cycle (given 2026-12-05). Feedback from the human's demo
   (f) Keep everything else as is. When done, record it in consensus, set Loop Signal back to done, and list anything left over as open items.
 
 
+O14. Live model, demo scope (given 2026-12-05). Add a real Claude provider next to the scripted mock, for the local demo only (loopback, adult-typed or synthetic input, no real students, nothing persisted). Human decisions: model `claude-sonnet-5-5` (configurable); budget cap $5 per day on top of the existing ADR-0010 stop at $22 cumulative of the $30 cap, whichever comes first; on reaching a cap the tutor says so politely and stops calling the model.
+  (a) architect: record the ADR-0010 gate as met for the demo scope (T1-T5 verified 2026-12-04, Console retention check done 2026-12-05, budget confirmed here) and set ADR-0010 to Accepted for the demo scope. Real classes stay blocked (Q-TEL-1, OQ-06).
+  (b) developer: an Anthropic provider in `app/backend/src/amt/llm/` behind the existing interface. `AMT_PROVIDER=live` enables it; the API key comes from `ANTHROPIC_API_KEY` in the process environment, or, when that is not set, from the file `a local key file outside the repo` (outside the repo, owned by the human). Never read or print the key's value in a cycle, never copy it into the repo, a log or telemetry. Keep the mock the default and keep O13 autofill mock-only.
+  (c) The tutor prompt carries the help ladder, the no-answer-giving rules, Hebrew/English, and the misconception catalog for the current skill. The model returns structured output (message, rung, signals, misconception id, artifact request) so the UI, ladder and teacher view keep working. Correctness is decided by SymPy, never by the model.
+  (d) Spend guard: per-session and per-day token/cost accounting with the caps above, plus a request timeout and a friendly fallback message on any API error.
+  (e) Tests: unit and e2e tests with a fake HTTP client only; loop agents never call the real API and never need the key. Write an eval script (personas as cases: ladder adherence, no answer leak, Hebrew quality, SymPy agreement) that the human runs with the key in their shell, plus a runbook section "Live mode" with the exact commands and the DS-10 manual check.
+  (f) `make check` passes. When done, record it in consensus, set Loop Signal back to done, list leftovers as open items.
+
 ## Answers
 
 <!-- Responses to Open Questions from consensus.md. -->
