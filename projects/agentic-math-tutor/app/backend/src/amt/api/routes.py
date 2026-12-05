@@ -430,6 +430,8 @@ def _geometry_answer(
         if body.kind in ("interaction", "reset"):
             if body.roles is not None or body.pairs is not None:
                 raise ArtifactError("params_invalid")
+            if body.kind == "interaction" and art.interaction_capped:
+                return JSONResponse({"result": "none"}, headers=headers)  # ignored: no event
             record(
                 session.tutor.events,
                 art.interaction(allow) if body.kind == "interaction" else art.reset(allow),

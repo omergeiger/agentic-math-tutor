@@ -365,6 +365,13 @@ describe("show_solution and the leak guard", () => {
     expect(svgText).toContain("?"); // the unknown is still unknown
   });
 
+  it("labelling: each side carries a text tag so the role does not rest on shape alone", () => {
+    render(<GeometryConstruction payload={solvedLabel} lang="en" onSubmit={reply()} />);
+    expect(screen.getByTestId("gc-role-tag-AB").textContent).toBe("hypotenuse");
+    expect(screen.getByTestId("gc-role-tag-AC").textContent).toBe("leg (of a right triangle)");
+    expect(screen.getByTestId("gc-role-tag-BC").textContent).toBe("leg (of a right triangle)");
+  });
+
   it("pairing: the pairs are linked and listed, no controls", () => {
     const { container } = render(<GeometryConstruction payload={solvedPair} lang="he" onSubmit={reply()} />);
     expect(container.querySelectorAll(".gc-link")).toHaveLength(3);

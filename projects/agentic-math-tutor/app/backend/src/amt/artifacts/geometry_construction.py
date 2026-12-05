@@ -34,6 +34,8 @@ LABEL_MODE = "label_legs_and_hypotenuse"
 PAIR_MODE = "mark_corresponding_parts"
 SUPPORTED_MODES = frozenset({LABEL_MODE, PAIR_MODE, "show_solution"})
 MAX_EVENTS_PER_ARTIFACT = 60
+# `interaction` events stop below the cap so a Check and a Reset can still be recorded
+MAX_INTERACTION_EVENTS = 40
 FORBIDDEN_KEYS = frozenset(
     {
         "roles",
@@ -378,6 +380,11 @@ class GeometryConstructionArtifact:
         """At most 60 events per artifact; the rest are ignored with `{"result": "none"}` (no error)."""
         return self.events >= MAX_EVENTS_PER_ARTIFACT
 
+    @property
+    def interaction_capped(self) -> bool:
+        """From the 41st event on, `interaction` is ignored (`{"result": "none"}`, no event); answers and resets go to 60."""
+        return self.events >= MAX_INTERACTION_EVENTS
+
     def _event(
         self,
         kind: str,
@@ -423,6 +430,8 @@ class GeometryConstructionArtifact:
         given = {_side(k): v for k, v in roles.items()}
         if len(given) != 3 or set(given) != set(t.all_sides) or not set(given.values()) <= set(ROLES):
             raise ArtifactError("params_invalid")  # not an attempt
+        if sum(1 for v in given.values() if v == "hypotenuse") != 1:
+            raise ArtifactError("params_invalid")  # exactly one hypotenuse (review ruling 4): not an attempt
         right = sum(1 for k, v in given.items() if (v == "hypotenuse") == (k == t.hypotenuse))
         result = "correct" if right == 3 else "partial"
         self.attempts += 1

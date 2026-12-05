@@ -379,11 +379,9 @@ def test_swapped_labelling_is_partial_with_the_items_mc_and_never_incorrect() ->
     assert [(e["kind"], e["result"], e["mc_id"]) for e in events] == [
         ("answer_submitted", "partial", "MC-pythagoras-leg-hypotenuse-swapped")
     ]
-    every_wrong = [
-        {"AB": "leg", "AC": "leg", "BC": "leg"},
-        {"AB": "hypotenuse", "AC": "hypotenuse", "BC": "hypotenuse"},
-        {"AB": "hypotenuse", "AC": "hypotenuse", "BC": "leg"},
+    every_wrong = [  # one hypotenuse, the wrong side (the server requires exactly one)
         {"AB": "leg", "AC": "hypotenuse", "BC": "leg"},
+        {"AB": "leg", "AC": "leg", "BC": "hypotenuse"},
     ]
     for roles in every_wrong:
         assert art.submit_roles(ALLOW, roles=roles)[0] == "partial"
@@ -411,6 +409,9 @@ def test_a_side_key_in_either_order_is_the_same_side() -> None:
         {"AB": "hypotenuse", "AC": "leg", "BD": "leg"},  # a side of no figure
         {"AB": "hypotenuse", "AC": "leg", "BC": "base"},  # not a role
         {"AB": "hypotenuse", "BA": "leg", "BC": "leg"},  # the same side twice
+        {"AB": "leg", "AC": "leg", "BC": "leg"},  # no hypotenuse
+        {"AB": "hypotenuse", "AC": "hypotenuse", "BC": "leg"},  # two
+        {"AB": "hypotenuse", "AC": "hypotenuse", "BC": "hypotenuse"},  # three
     ],
 )
 def test_malformed_roles_are_refused_and_are_not_an_attempt(roles: dict[str, str]) -> None:
@@ -622,8 +623,8 @@ def test_roles_and_pairs_are_refused_for_every_other_template() -> None:
 def test_event_over_60_is_ignored_without_error() -> None:
     with TestClient(create_app(BASE)) as c:
         sid, aid = _new(c)
-        for _ in range(60):
-            assert _post(c, sid, aid, kind="interaction").status_code == 200
+        for kind in ["interaction"] * 40 + ["reset"] * 20:  # interactions stop at 40; resets go to 60
+            assert _post(c, sid, aid, kind=kind).status_code == 200
         r = _post(c, sid, aid, kind="answer_submitted", roles=RIGHT)
         assert r.status_code == 200 and r.json() == {"result": "none"}
         assert len(_events(c, sid)) == 60
@@ -753,3 +754,29 @@ def test_a_bad_item_logs_params_invalid() -> None:
     )  # type: ignore[arg-type]  # noqa: SLF001
     assert part is not None and b"params_invalid" in part
     assert s.tutor.events[-1]["reason_code"] == "params_invalid"
+
+
+def test_a_role_map_without_exactly_one_hypotenuse_is_422_with_no_event() -> None:
+    with TestClient(create_app(BASE)) as c:
+        sid, aid = _new(c)
+        for roles in (
+            {"AB": "leg", "AC": "leg", "BC": "leg"},
+            {"AB": "hypotenuse", "AC": "hypotenuse", "BC": "leg"},
+        ):
+            r = _post(c, sid, aid, kind="answer_submitted", roles=roles)
+            assert r.status_code == 422 and r.json()["detail"] == "params_invalid"
+        assert _events(c, sid) == []
+
+
+def test_interactions_stop_at_40_but_check_and_reset_are_still_accepted() -> None:
+    with TestClient(create_app(BASE)) as c:
+        sid, aid = _new(c)
+        for _ in range(45):
+            r = _post(c, sid, aid, kind="interaction")
+            assert r.status_code == 200 and r.json() == {"result": "none"}
+        assert len(_events(c, sid)) == 40  # the 41st interaction on is ignored, no event
+        r = _post(c, sid, aid, kind="reset")
+        assert r.json() == {"result": "reset"} and len(_events(c, sid)) == 41
+        r = _post(c, sid, aid, kind="answer_submitted", roles=RIGHT)
+        assert r.json() == {"result": "correct"}
+        assert [e["kind"] for e in _events(c, sid)][-2:] == ["answer_submitted", "step_completed"]

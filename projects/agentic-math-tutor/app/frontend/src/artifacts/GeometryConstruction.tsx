@@ -325,6 +325,18 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
               {role && (
                 <Shape kind={role === "hypotenuse" ? "square" : "circle"} at={[r1(mid[0]), r1(mid[1])]} />
               )}
+              {role && solving && (
+                <text
+                  x={outward(f, mid, 38)[0]}
+                  y={outward(f, mid, 38)[1]}
+                  className="gc-len gc-role-tag"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  data-testid={`gc-role-tag-${s}`}
+                >
+                  {L(`gc.role.${role}`)}
+                </text>
+              )}
               {labelling && (length !== undefined || f.unknown === s) && (
                 <text x={lab[0]} y={lab[1]} className="gc-len" textAnchor="middle" dominantBaseline="middle">
                   {f.unknown === s ? "?" : length}

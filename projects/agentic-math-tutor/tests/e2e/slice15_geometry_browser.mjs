@@ -66,6 +66,11 @@ const layout = (page) =>
       verts: [...svg.querySelectorAll("[data-vertex] circle")].map((c) => `${c.getAttribute("cx")},${c.getAttribute("cy")}`).join(" "),
       sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, figL: r.left, figR: r.right, vw: window.innerWidth,
       svgW: svg.getBoundingClientRect().width, small,
+      svgRect: (() => { const q = svg.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; })(),
+      tags: [...svg.querySelectorAll('[data-testid^="gc-role-tag-"]')].map((t) => { const q = t.getBoundingClientRect(); return { id: t.getAttribute("data-testid"), text: t.textContent, l: q.left, t: q.top, r: q.right, b: q.bottom }; }),
+      others: [...svg.querySelectorAll("text:not([data-testid^='gc-role-tag-'])")].map((t) => { const q = t.getBoundingClientRect(); return { text: t.textContent, l: q.left, t: q.top, r: q.right, b: q.bottom }; }),
+      mathDirs: [...document.querySelectorAll(".katex, [data-testid=gc-feedback] .katex")].map((e) => getComputedStyle(e).direction),
+      nonLtrText: [...svg.querySelectorAll("text")].filter((t) => !/[\u0590-\u05ff]/.test(t.textContent) && getComputedStyle(t).direction !== "ltr").map((t) => t.textContent),
     };
   });
 const html = (page) => page.evaluate(() => document.body.innerHTML);
@@ -83,7 +88,18 @@ async function run(lang, width, height) {
     const page = await open(ctx, lang, sc, bag);
     const g = await layout(page);
     check(T("figure follows the UI direction, canvas is LTR"), g.figDir === (lang === "he" ? "rtl" : "ltr") && g.canvasDir === "ltr", `${g.figDir} ${g.canvasDir}`);
-    check(T("no Hebrew letter inside the SVG"), !g.svgText.some((t) => /[֐-׿]/.test(t)), JSON.stringify(g.svgText));
+    check(T("no Hebrew letter inside the SVG except the role tags (ruling 7)"), !g.others.some((t) => /[֐-׿]/.test(t.text)), JSON.stringify(g.others.map((t) => t.text)));
+    check(T("STRICT spec rule: no Hebrew <text> at all inside the SVG (spec i18n and Test 6)"), !g.svgText.some((t) => /[֐-׿]/.test(t)), JSON.stringify(g.tags.map((t) => t.text)));
+    check(T("every non-Hebrew SVG text (labels, lengths, ?) is LTR"), g.nonLtrText.length === 0, g.nonLtrText.join(","));
+    check(T("math rendered in the chat and the artifact is LTR"), g.mathDirs.every((d) => d === "ltr"), g.mathDirs.join(","));
+    if (sc.kind === "solution" && sc.id.startsWith("prob-py")) {
+      const [L, Tp, R, B] = g.svgRect;
+      check(T("role tags exist for all three sides (text, not shape alone)"), g.tags.length === 3 && g.tags.every((t) => t.text.trim().length > 0), JSON.stringify(g.tags.map((t) => t.text)));
+      check(T("role tags are not clipped by the SVG or the viewport"), g.tags.every((t) => t.l >= L - 0.5 && t.r <= R + 0.5 && t.t >= Tp - 0.5 && t.b <= B + 0.5 && t.l >= 0 && t.r <= g.vw), JSON.stringify(g.tags.map((t) => [t.id, Math.round(t.l), Math.round(t.r), Math.round(t.t), Math.round(t.b)])) + " svg " + g.svgRect.map(Math.round));
+      const ov = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+      const hits = g.tags.flatMap((t) => [...g.others, ...g.tags.filter((u) => u !== t)].filter((u) => ov(t, u)).map((u) => `${t.id}~${u.text}`));
+      check(T("role tags do not overlap other labels or each other"), hits.length === 0, hits.join(","));
+    }
     check(T("no horizontal page overflow"), g.sw <= g.cw + 1 && g.figL >= -1 && g.figR <= g.vw + 1, `${g.sw}/${g.cw}`);
     check(T("figure is drawn at a readable size"), g.svgW >= Math.min(300, width - 60), String(g.svgW));
     const key = `${sc.id}/${sc.mode}/${width}`;
@@ -131,7 +147,53 @@ async function run(lang, width, height) {
       check(T("right pairing is correct and locks"), (await feedback(page)) === FEED[lang].correct && (await page.locator('[data-testid="gc-reset"]').isDisabled()), "");
       check(T("pair tags are numbered text plus shapes (not colour alone)"), (await page.locator("svg [data-pair]").count()) === 6, "");
     }
-    if (width === 1280 || sc.kind === "pair") await page.screenshot({ path: `${SHOTS}/${lang}_${sc.id}_${sc.mode ?? "act"}_${width}.png` });
+    if (width === 1280 || sc.kind === "pair" || sc.kind === "solution") await page.screenshot({ path: `${SHOTS}/${lang}_${sc.id}_${sc.mode ?? "act"}_${width}.png` });
+    await page.close();
+  }
+  // 40-interaction cap: 45 mark changes, then Check still grades and the answer is accepted (ruling 5)
+  {
+    await fetch(`${BASE}/__qa/set?item=prob-py-02`);
+    const page = await open(ctx, lang, ITEMS[1], bag);
+    bag.all.length = 0;
+    const mark = async (sd, r) => { await page.locator(`[data-testid="gc-side-${sd}"]`).focus(); await page.keyboard.press("Enter"); await page.locator(`[data-testid="gc-role-${r}"]`).focus(); await page.keyboard.press("Enter"); };
+    for (let i = 0; i < 22; i++) { await mark("AB", i % 2 ? "leg" : "hypotenuse"); await mark("AC", "leg"); }
+    const inter = posts(bag).filter((b) => b.kind === "interaction").length;
+    check(`cap ${tag}: the client sent more than 40 interaction events (${inter}); the server must ignore the rest`, inter > 40, String(inter));
+    await mark("BC", "leg"); await mark("AC", "leg"); await mark("AB", "hypotenuse");
+    await page.locator('[data-testid="gc-check"]').click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="gc-feedback"]').textContent.trim() !== "");
+    check(`cap ${tag}: Check after 40+ interactions still grades, correct labelling is accepted and locks`, (await feedback(page)) === FEED[lang].correct && (await page.locator('[data-testid="gc-reset"]').isDisabled()), await feedback(page));
+    await page.close();
+  }
+  // native P03 flow (no substitution): the shipped script attaches the figure at rung 2
+  {
+    await fetch(`${BASE}/__qa/set?item=prob-py-01`);
+    const page = await ctx.newPage();
+    const sse = [];
+    page.on("response", async (r) => { if (r.url().includes("/turns")) sse.push(await r.text().catch(() => "")); });
+    await page.goto(BASE + "/");
+    await page.waitForSelector('[data-testid="persona-card"]');
+    await page.locator('[data-testid="persona-card"]', { hasText: "P03" }).first().getByRole("button").click();
+    await page.waitForSelector(".bubble");
+    if (lang === "en") await page.getByRole("button", { name: "EN", exact: true }).click();
+    else await page.getByRole("button", { name: "עב", exact: true }).click().catch(() => {});
+    let seen = false;
+    for (let i = 0; i < 4 && !seen; i++) {
+      await page.locator(".composer input[type=text]").fill("x");
+      await page.locator(".composer button[type=submit]").click();
+      await page.waitForFunction(() => !document.querySelector('[data-testid="thinking"]'), null, { timeout: 8000 });
+      seen = (await page.locator("figure.geometry-construction").count()) > 0;
+    }
+    check(`P03 ${tag}: the scripted figure appears`, seen, "");
+    if (seen) {
+      const wire = sse.join("");
+      check(`P03 ${tag}: no solution, roles or correspondence on the wire`, !/"solution"|"roles"|correspondence|"pairs"/.test(wire), "");
+      check(`P03 ${tag}: no role tags before rung 4`, (await page.locator('[data-testid^="gc-role-tag-"]').count()) === 0, "");
+      const g = await layout(page);
+      check(`P03 ${tag}: no overflow`, g.sw <= g.cw + 1, `${g.sw}/${g.cw}`);
+      check(`P03 ${tag}: math is LTR`, g.mathDirs.every((d) => d === "ltr"), g.mathDirs.join(","));
+      if (width === 1280) await page.screenshot({ path: `${SHOTS}/${lang}_P03_native_${width}.png` });
+    }
     await page.close();
   }
   const html0 = await ctx.pages();
