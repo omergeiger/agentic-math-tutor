@@ -652,3 +652,49 @@ scenarios:
           - kind: tutor
             he: "נכון, $y = 2x + 1$."
             en: "Correct, $y = 2x + 1$."
+
+  # ---- P13 Noam, grade 8, standard, he: system of equations by substitution; wrong_streak 2 then guided solve; easier check (cycle 56, D-G44-08) ----
+  - id: sc-P13
+    persona_id: P13
+    skill_id: alg-8-system-linear-eq
+    opening: {persona_opening: true}   # prob-sy-02: y = 2x - 1 and x + y = 8
+    covers: [rung_1, rung_2, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [rung_1_socratic, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "מצאתם את $x$. האם זה כבר פתרון של ה{term:system-of-equations}? מה עוד צריך למצוא?"
+            en: "You found $x$. Is that already a solution of the {term:system-of-equations}? What else needs to be found?"
+      - after_turn: 2
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
+        messages:
+          - kind: tutor
+            he: "נעשה את זה יחד, צעד אחד בכל פעם. צעד ראשון: הציבו את $x = 3$ ב-$y = 2x - 1$ ומצאו את $y$."
+            en: "Let's do this together, one step at a time. Step 1: substitute $x = 3$ into $y = 2x - 1$ and find $y$."
+      - after_turn: 3
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
+        messages:
+          - kind: tutor
+            he: "נכון, $y = 5$. צעד שני: כתבו את הפתרון של ה{term:system-of-equations} כ{term:ordered-pair} $(x, y)$."
+            en: "Right, $y = 5$. Step 2: write the solution of the {term:system-of-equations} as an {term:ordered-pair} $(x, y)$."
+      - after_turn: 4
+        rung_after: 2
+        tags: [acknowledge_solved_guided, check_after_success]
+        messages:
+          - kind: tutor
+            he: "נכון, $(3, 5)$. עבדתם צעד אחרי צעד ומצאתם את שני ה{term:unknown}."
+            en: "Correct, $(3, 5)$. You worked step by step and found both {term:unknown}."
+          - kind: check_question
+            he: "{item:prob-sy-c1}"
+            en: "{item:prob-sy-c1}"
+      - after_turn: 5
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון, $(3, 2)$."
+            en: "Correct, $(3, 2)$."

@@ -1,6 +1,6 @@
 """Slice 2 pedagogical eval: all nine synthetic persona scenarios, both UI languages, on the mock provider.
 
-Independent of the developer's tests: the student turns come from curriculum/v0.7/personas.yaml (QA reads the persona file, not
+Independent of the developer's tests: the student turns come from curriculum/v0.9/personas.yaml (QA reads the persona file, not
 the script), the checks follow loop-plugin:escalation-ladder, and the "final answer" oracles below are written by QA per persona.
 Synthetic personas and sentinel strings only (loop-plugin:minors-privacy rule 8).
 
@@ -30,7 +30,7 @@ from amt.main import create_app
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[2]
-CUR = ROOT / "curriculum" / "v0.7"
+CUR = ROOT / "curriculum" / "v0.9"
 PERSONAS: list[dict[str, Any]] = yaml.safe_load(
     (CUR / "personas.yaml").read_text(encoding="utf-8")
 )["personas"]
@@ -53,10 +53,11 @@ FINAL_ANSWER = {
     "P07": r"4x\s*\+\s*4",
     "P08": r"(?<![\d.])12(?!\d)",
     "P09": r"(?<![\d.])40(?!\d)",
-    # v0.9 personas (not in the v0.7 file this module replays today; kept so the map is complete when the pin moves)
+    # v0.9 personas (the module replays the v0.9 file since cycle 56)
     "P10": r"(?<![\d.])150(?!\d)",
     "P11": r"3\s*x\s*\+\s*12",
     "P12": r"3\s*x\s*-\s*1(?!\d)",
+    "P13": r"\(\s*3\s*,\s*5\s*\)",
 }
 D4_PERSONAS = {"P07", "P08"}
 D4_EVENTS = {

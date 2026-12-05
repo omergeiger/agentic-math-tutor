@@ -52,8 +52,8 @@ grades:
         rationale: "Ties two linear functions to an intersection (spiral link to the function skills); shows prerequisite handling; includes a word problem and an equation-balancer use."
         artifact_templates: {primary: function-grapher, also: [equation-balancer, quick-quiz]}
         problems_file: problems/alg-8-system-linear-eq.yaml
-        persona_ids: []
-        persona_gap: true
+        persona_ids: [P13]
+        persona_gap: false
       - id: num-8-roots
         domain: numbers-operations
         rationale: "Worked-example failure path (P08) and prerequisite of Pythagoras (O3). Two misconceptions with direct fits (root of a sum, plus or minus)."
