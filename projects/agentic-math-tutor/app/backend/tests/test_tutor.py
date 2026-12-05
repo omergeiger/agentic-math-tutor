@@ -21,7 +21,7 @@ from amt.tutor.script import ScenarioBook, ScriptError
 
 CFG = replace(Config(), mock_delay_ms=0)
 SECRET = "SECRETSTUDENTTEXT-asdf"
-PERSONAS = [f"P0{i}" for i in range(1, 10)]
+PERSONAS = [f"P{i:02d}" for i in range(1, 11)]
 
 
 @pytest.fixture(scope="module")
@@ -148,9 +148,7 @@ def test_session_create_is_not_cacheable(client: TestClient) -> None:
 
 
 # ---- scripts ---------------------------------------------------------------------------------------------------------------
-def test_all_nine_persona_scripts_load_and_resolve_in_both_languages(
-    cur: Curriculum, doc: dict[str, Any]
-) -> None:
+def test_all_persona_scripts_load_and_resolve_in_both_languages(cur: Curriculum, doc: dict[str, Any]) -> None:
     book = ScenarioBook(doc, cur)
     assert book.persona_ids() == PERSONAS
     for pid in PERSONAS:

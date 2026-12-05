@@ -230,3 +230,16 @@ The geometry-construction `show_solution` figure is a rung 4 (or worked-example 
 ## Free-try routing (cycle 45)
 
 In a free-try session, typed text that names a topic or contains a problem is routed by the deterministic matcher in `docs/pedagogy/free-try-matcher.md` before the section 10 classes `help_request`, `negative_reply` and `other` (an `answer_attempt` and a stated preference still come first). The matcher opens every new problem at rung 1, never starts worked-example mode, never replaces the D9 check (a request made while a problem is open is queued until its check closes) and logs one coded event `free_input_routed`. No threshold or transition above changes.
+
+## Refused worked-example restatement (cycle 53, D-G44-08; confirms D-G44-07)
+
+Rule (section 5 and `restart_after_return`): after a return to the ladder, an explicit restatement of the worked-example preference may restart the mode once, and only after a later success on a main problem. Every other restatement is refused: a restatement before any later success, and any second restatement after the one restart was used.
+
+A refused restatement is an ordinary ladder turn. Concretely:
+- No `mode_switch` event and no `worked_example_shown` event is logged, and the mode, the thresholds and `restart_used` do not change.
+- The turn is handled by the current rung rules like any other student turn. If it also carries no answer, it counts for nothing (no `wrong_streak`); if it carries a `help_request` or `negative_reply` text signal, the section 10 rules apply as usual. It never moves the student up or down a rung by itself, and it never shows a full solution.
+- The `preference_stated` event is logged as for any explicit statement (coded category only, no text). That is the only trace; the teacher view shows no refusal event and no frustration marker.
+- The tutor does not announce a refusal, does not mention modes, and does not say or imply that the student did something wrong. It continues with the next ladder step (a smaller question or the next guided step), in the same register as before.
+- The implementation returns "not allowed" from `enter_worked_example` and the caller falls through to the standard ladder path (`TutorAgent.enter_worked_example`).
+
+QA assertion: replay a restatement after the restart was used (P08 style, then a later success, one restart, then a second restatement); expect no `mode_switch`, no `worked_example_shown`, `rung_after` equal to the rung before the turn, and no message text in any event. No config key changed.

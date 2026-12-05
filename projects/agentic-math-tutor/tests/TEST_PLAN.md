@@ -181,9 +181,9 @@ Rulings 10 and 11 mapped to `tests/e2e/slice15_geometry_browser.mjs` (394 PASS, 
 ## Build exit traceability (cycle 44, 2026-12-05, build fad1244 plus 2 test edits)
 
 Status key: P = passing automated test, M = documented manual check or probe from this run, PART = partly implemented or tested, GAP = no implementation or no test, NA = not applicable in this build (PRD-conditional).
-Totals over the 126 PRD acceptance criteria: P 95, M 8, PART 7, GAP 9, NA 7. Gate report: `tests/reports/release-gate-2026-12-05-fad1244.md`.
+Totals over the 126 PRD acceptance criteria (updated cycle 53): P 98, M 8, PART 4, GAP 9, NA 7 (was P 95, PART 7 at cycle 44). Gate report: `tests/reports/release-gate-2026-12-05-fad1244.md`.
 
-Suites run this cycle: `make check` (backend 751, frontend 566, QA suites 692, lint, format, types, pre-commit all OK); `npm run test:geometry` (7); e2e scripts slices 1, 10 (api and browser), 11, 12, 13, 14, 15 (not part of `make check`); privacy suite re-run at the served curriculum v0.9 (24); `tests/scripts` problem_bank_check, mock_scenarios_check and ui_strings_check (all PASS).
+Suites run this cycle: `make check` (cycle 44 counts; cycle 53: backend 872, frontend 593, QA suites 722, see cycle 53 note below; lint, format, types, pre-commit all OK); `npm run test:geometry` (7); e2e scripts slices 1, 10 (api and browser), 11, 12, 13, 14, 15 (not part of `make check`); privacy suite re-run at the served curriculum v0.9 (24); `tests/scripts` problem_bank_check, mock_scenarios_check and ui_strings_check (all PASS).
 
 E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PROVIDER=mock uv run --project app/backend python tests/e2e/slice10_g8_server.py 8731 app/frontend/dist /tmp/log.txt` serves slices 1, 10, 11, 12; slices 13, 14, 15 use their own `*_server.py` launchers on 8763, 8764, 8765. Then `BASE=http://127.0.0.1:<port> node tests/e2e/<script>.mjs` (slice 10 api: `python3 tests/e2e/slice10_g8_api.py http://127.0.0.1:8731`).
 
@@ -225,8 +225,8 @@ E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PRO
 | AC-07.3 | P | P07/P08 evals, `test_tutor` D4 tests, slice 11 teacher view e2e |
 | AC-07.4 | P | P07/P08 evals, `test_tutor` D4 tests, slice 11 teacher view e2e |
 | AC-07.5 | P | P07/P08 evals, `test_tutor` D4 tests, slice 11 teacher view e2e |
-| AC-07.6 | PART | P04 script emits `threshold_adjusted` (eval); engine never derives it from a typed statement |
-| AC-07.7 | PART | no test names `restart_after_return`; only P07/P08 paths run (D-G44-07) |
+| AC-07.6 | P | `test_tutor.py::test_threshold_adjusted_is_derived_from_state_not_the_script`, `test_threshold_adjusted_ignores_scripted_old_and_clamps_to_ranges`, P04 eval (D-G44-07, verified cycle 53) |
+| AC-07.7 | P | `app/backend/tests/test_tutor.py::test_restart_after_return_is_allowed_once_after_a_later_success` and `test_return_is_for_the_rest_of_the_session_without_a_later_success` (D-G44-07, verified cycle 53) |
 | AC-08.1 | P | slice 10-15 gates and e2e (he/en), `test_quick_quiz*.py`, `test_number_line.py`, `test_function_grapher*.py`, `test_equation_balancer.py`, `test_geometry_construction.py` |
 | AC-08.2 | P | slice 10-15 gates and e2e (he/en), `test_quick_quiz*.py`, `test_number_line.py`, `test_function_grapher*.py`, `test_equation_balancer.py`, `test_geometry_construction.py` |
 | AC-08.3 | P | slice 10-15 gates and e2e (he/en), `test_quick_quiz*.py`, `test_number_line.py`, `test_function_grapher*.py`, `test_equation_balancer.py`, `test_geometry_construction.py` |
@@ -268,7 +268,7 @@ E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PRO
 | AC-14.2 | P | `test_provider_failure_becomes_a_content_free_error_event`, frontend retry tests, mock reply < 1 s |
 | AC-14.3 | P | `css-logical.test.ts` (18 px), probe this run: 18 px, formulas 19.8 px, contrast 14.2:1, no overflow at 1280x720 and 1920x1080 |
 | AC-14.4 | P | `test_freetry.py` (33 spec rows + helpers), `tests/evals/test_free_try_qa.py`, `freeTry.test.tsx`, `tests/e2e/free_try_browser.mjs` (rows 2, 3, 10, 22, 29, 30; no echo, no computed value; mock-only lock `test_live_provider_is_refused...`). Hebrew strings unverified (O-7) |
-| AC-14.5 | GAP | no readiness report or DS-10 status statement exists (D-G44-05) |
+| AC-14.5 | GAP | no readiness report or DS-10 status statement exists (D-G44-05); unchanged at cycle 53 |
 | AC-15.1 | M | ADR-0003 reviewed in Architecture (document check) |
 | AC-15.2 | P | `app/backend/tests/test_aggregate.py::test_off_by_default_and_stores_nothing` (config default False, accumulator disabled, nothing stored) |
 | AC-15.3 | P | `test_aggregate.py`: `test_cell_below_minimum_is_neither_written_nor_exposed` (9 sessions hidden, 10 shown), `test_demo_build_refuses_cohort_learning` (startup check), aggregation correctness, no content or identifiers, free text rejected. No sink or UI in the MVP (design only) |
@@ -312,7 +312,7 @@ E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PRO
 | AC-23.1 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
 | AC-23.2 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
 | AC-23.3 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
-| AC-23.4 | PART | checker returns correct/wrong/unparsed only; `3 < x` vs `x > 3` false negative (D-G44-06) |
+| AC-23.4 | P | `app/backend/tests/test_quick_quiz_qa.py` inequality-equivalence parametrized tests (`3 < x` = `x > 3`, scaled, negative-flip, `x >= 3` distinct) (D-G44-06, verified cycle 53) |
 | AC-23.5 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
 | AC-23.6 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
 | AC-23.7 | P | `tests/scripts/problem_bank_check.py`, `test_quick_quiz*.py`, loader tests |
@@ -321,3 +321,7 @@ E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PRO
 ## Free-try matcher and planner slice (D-G44-01)
 
 Spec `docs/pedagogy/free-try-matcher.md` v0.2. Suites: `app/backend/tests/test_freetry.py` (developer, 33 rows), `tests/evals/test_free_try_qa.py` (QA: Hebrew forms of rows 1/4/5/14/15/22, answer-seeking at length in he and en, D4/D9 exceptions, no-echo, notice strings, privacy sweep over events/summary/teacher-view/logs, no disk writes, mock-only lock, no network import in `freetry/`), `app/frontend/tests/freeTry.test.tsx`, browser `tests/e2e/free_try_browser.mjs`. Browser run: build the SPA to a scratch dir (the committed `dist` can be stale: `cd app/frontend && npx vite build --outDir /tmp/qa_dist --emptyOutDir`), start `AMT_PROVIDER=mock uv run --project app/backend python tests/e2e/slice10_g8_server.py 8731 /tmp/qa_dist /tmp/log.txt`, then `BASE=http://127.0.0.1:8731 node tests/e2e/free_try_browser.mjs` (he and en, 32 checks) and `slice1_chat_e2e.mjs` (34 checks; the opening-bubble check now expects the lobby welcome). Report: `tests/reports/free-try-matcher-planner-slice.md`; screenshots `tests/reports/free-try-screenshots/`.
+
+## Cycle 53 refresh
+
+Counts: backend 872 (870 pass, 2 fail), frontend 593 pass, QA suites 722 pass. The 2 backend failures (`test_tutor.py::test_all_nine_persona_scripts_load_and_resolve_in_both_languages`, `test_personas_endpoint_lists_scripted_synthetic_personas`) arise from an uncommitted persona P10 in `curriculum/v0.9/personas.yaml` (learning-designer work in progress) against tests that expect 9 personas (D-G53-01).

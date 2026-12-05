@@ -21,7 +21,7 @@
 #      free-try path (problem prob-ie-01) and is a 4-step happy path: rung 1 question, rung 1 pointer to the next idea, rung 1 question
 #      about the student's reasoning, then success and the check question (a display-math inequality; it repeats the bank item
 #      prob-ie-c1 because this layer cannot resolve {item:...}). Its length must stay 4 (backend test: reply(0) == reply(4)).
-#   2. `scenarios` (one per persona, 9): persona-specific scripts for the scenario runner described below. NOT yet read by the provider;
+#   2. `scenarios` (one per persona, 10): persona-specific scripts for the scenario runner described below. NOT yet read by the provider;
 #      needs a small developer change (see `runner_contract`). Until then they are the data QA uses for the pedagogical evals.
 #
 runner_contract:
@@ -514,3 +514,49 @@ scenarios:
           - kind: tutor
             he: "נכון, $36$ {term:square-unit}."
             en: "Correct, $36$ cm$^2$."
+
+  # ---- P10 Ariel, grade 8, standard, he: reverse percent change; wrong_streak 2 then guided solve; equal-level check (cycle 53, D-G44-08) ----
+  - id: sc-P10
+    persona_id: P10
+    skill_id: num-8-percent-applications
+    opening: {persona_opening: true}   # prob-pc-02: after a 20% discount the price is 120
+    covers: [rung_1, rung_2, check_after_success]
+    steps:
+      - after_turn: 1
+        rung_after: 1
+        tags: [rung_1_socratic, no_final_answer]
+        messages:
+          - kind: tutor
+            he: "ה{term:percent} של $20\\%$ חושב מה{term:price} המקורי או מה{term:price} אחרי ה{term:percent-decrease}? מה לדעתכם נכון?"
+            en: "Was the $20\\%$ calculated from the original {term:price} or from the {term:price} after the {term:percent-decrease}? Which do you think is right?"
+      - after_turn: 2
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
+        messages:
+          - kind: tutor
+            he: "נעשה את זה יחד, צעד אחד בכל פעם. צעד ראשון: אם ה{term:price} המקורי הוא $x$, איזה חלק ממנו נשאר אחרי {term:percent-decrease} של $20\\%$? כתבו אותו כמספר עשרוני."
+            en: "Let's do this together, one step at a time. Step 1: if the original {term:price} is $x$, what part of it is left after a {term:percent-decrease} of $20\\%$? Write it as a decimal."
+      - after_turn: 3
+        rung_after: 2
+        tags: [rung_2_guided, one_step_per_turn, no_final_answer, no_full_solution]
+        messages:
+          - kind: tutor
+            he: "נכון, נשאר $0.8$ מה{term:price} המקורי. צעד שני: כתבו {term:equation} שבה $0.8x$ שווה ל-$120$, ופתרו אותה."
+            en: "Right, $0.8$ of the original {term:price} is left. Step 2: write an {term:equation} where $0.8x$ equals $120$, and solve it."
+      - after_turn: 4
+        rung_after: 2
+        tags: [acknowledge_solved_guided, check_after_success]
+        messages:
+          - kind: tutor
+            he: "נכון, $150$ {term:shekel}. עבדתם צעד אחרי צעד ומצאתם את ה{term:price} המקורי."
+            en: "Correct, $150$ shekels. You worked step by step and found the original {term:price}."
+          - kind: check_question
+            he: "{item:prob-pc-c3}"
+            en: "{item:prob-pc-c3}"
+      - after_turn: 5
+        rung_after: 1
+        tags: [check_passed]
+        messages:
+          - kind: tutor
+            he: "נכון, $200$ {term:shekel}."
+            en: "Correct, $200$ shekels."

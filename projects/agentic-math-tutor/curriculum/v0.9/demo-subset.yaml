@@ -66,8 +66,8 @@ grades:
         rationale: "Text-only skill with no artifact dependency (works if an artifact fails); everyday contexts; successive-change misconception. MoE round 2 percent part."
         artifact_templates: {primary: quick-quiz, also: []}
         problems_file: problems/num-8-percent-applications.yaml
-        persona_ids: []
-        persona_gap: true
+        persona_ids: [P10]
+        persona_gap: false
         note: "One linked misconception only; quiz distractors use a partial fit (see problems/FORMAT.md). VAT rate in the bank is an invented exercise value."
       - id: geo-8-pythagoras
         domain: geometry

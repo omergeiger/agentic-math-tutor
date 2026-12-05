@@ -138,3 +138,7 @@ Initial skill map and glossary seed.
 - Grade placement, track structure and the 2026-27 yearly emphasis/pacing document are unverified and need teacher review.
 - Misconception IDs (MC-*) in the skill map are proposals; they will be defined in `docs/pedagogy/misconceptions.md` and reconciled in v0.2.
 - Planned for v0.2: split grades 8-9 skills to grade-7 granularity, reconcile misconception IDs, apply teacher verification results, record MoE sections.
+
+Cycle 53 (D-G44-08, one item; v0.9 is still a draft, so these are in-place additions, nothing released):
+- Personas: P10 "Ariel" added to `v0.9/personas.yaml` (grade 8, standard, he, `num-8-percent-applications`, `MC-percent-up-down-symmetric`; opening `prob-pc-02`, check `prob-pc-c3`; wrong_streak 2, guided solve, equal-level check, no rung 4). Demo subset: `persona_ids: [P10]`, `persona_gap: false` for that skill. Roster row and outline added to `docs/pedagogy/personas.md`. Mock scenario `sc-P10` added to `app/backend/data/mock_replies.yaml` (10 scenarios). No glossary term added (all terms already existed). Still without a script: `alg-8-linear-function`, `alg-8-line-equation`, `alg-8-system-linear-eq`, `geo-8-triangle-congruence`.
+- Docs: `docs/pedagogy/escalation-ladder.md`, new section "Refused worked-example restatement" (an ordinary ladder turn; documents D-G44-07 behavior, no config change).
