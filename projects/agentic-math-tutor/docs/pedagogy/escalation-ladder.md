@@ -222,3 +222,7 @@ Data, not code: all cues, limits and test strings are in config `student_text_si
 6. `long_pause`: not text-based. The client reports idle seconds (a flag or a bucket, never a timestamp); registered once per pause at the configured seconds, never while `long_pause_rules.suspended_while` holds. "Any other signal" for the 1 to 2 rule means a signal event of another id with counter at least 1 in the turn that ends the pause or on the same step before it (a wrong answer counts as `wrong_streak` 1).
 7. Precedence examples: "לא יודע, תגיד לי את התשובה" is a `help_request`; "$x = 7$" is an `answer_attempt`; "למה מחלקים ב-2?" is `other`. `test_vectors` holds 17 synthetic cases for the classifier unit tests.
 8. Privacy: the text lives only for the turn; the log gets the signal id and the counter (and the pause bucket), never the text, the normalized text, the matched cue or exception text.
+
+## Geometry worked figure at rung 4 (D-S15-02)
+
+The geometry-construction `show_solution` figure is a rung 4 (or worked-example mode) element only. It draws language-neutral role tags (shape and one Latin letter `a`, `b`, `c`; no Hebrew or English word in the SVG) and an HTML legend with the glossary terms. Below rung 4 the figure shows tags and legend rows only for roles the student marked. Full rules: `docs/artifacts/geometry-construction.md`, section 7, rulings 10 and 11. The D9 check question still follows the worked figure; no ladder signal or log field changes.

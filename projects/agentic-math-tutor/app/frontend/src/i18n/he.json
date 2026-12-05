@@ -267,6 +267,8 @@
   "gc.title.pairs": "התאימו כל {term:vertex} של ה{term:triangle} הראשון ל{term:vertex} של ה{term:triangle} השני.",
   "gc.role.leg": "{term:leg}",
   "gc.role.hypotenuse": "{term:hypotenuse}",
+  "gc.legend.hyp": "{t} = {term:hypotenuse}",
+  "gc.legend.leg": "{t} = {term:leg}",
   "gc.role.unset": "לא סומן",
   "gc.part.side": "{term:side-of-polygon} {k}",
   "gc.part.sideLength": "{term:side-of-polygon} {k}, אורך {n}",

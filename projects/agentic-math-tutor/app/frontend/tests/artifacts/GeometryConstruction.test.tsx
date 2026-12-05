@@ -229,6 +229,27 @@ describe("label_legs_and_hypotenuse", () => {
     expect(screen.getByTestId("gc-feedback").textContent).toBe("");
   });
 
+  it("a reply of none on a mark (the 41st event) keeps the local mark, tag and legend, no error, and Check is graded", async () => {
+    const user = userEvent.setup();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const onSubmit = reply(); // every interaction answers "none"
+    onSubmit.mockImplementation(async (s: { kind: string }) =>
+      s.kind === "answer_submitted" ? "correct" : "none",
+    );
+    const { container } = render(<GeometryConstruction payload={label} lang="en" onSubmit={onSubmit} />);
+    for (let i = 0; i < 20; i++) await markAll(user, { AC: i % 2 ? "leg" : "hypotenuse" });
+    await markAll(user, { AC: "leg", BC: "leg", AB: "hypotenuse" });
+    expect(screen.getByTestId("gc-tag-AB").textContent).toMatch(/hypotenuse/);
+    expect(screen.getByTestId("gc-role-tag-AB").textContent).toBe("c");
+    expect(screen.getByTestId("gc-legend").querySelectorAll("li")).toHaveLength(3);
+    expect(container.querySelector("[role='alert']")).toBeNull();
+    await user.click(screen.getByTestId("gc-check"));
+    await waitFor(() => expect(screen.getByTestId("gc-feedback").textContent).toMatch(/Correct/));
+    expect((screen.getByTestId("gc-reset") as HTMLButtonElement).disabled).toBe(true);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it("a failed call shows the retry banner and keeps the marks", async () => {
     const onSubmit = vi
       .fn()
@@ -365,11 +386,110 @@ describe("show_solution and the leak guard", () => {
     expect(svgText).toContain("?"); // the unknown is still unknown
   });
 
-  it("labelling: each side carries a text tag so the role does not rest on shape alone", () => {
-    render(<GeometryConstruction payload={solvedLabel} lang="en" onSubmit={reply()} />);
-    expect(screen.getByTestId("gc-role-tag-AB").textContent).toBe("hypotenuse");
-    expect(screen.getByTestId("gc-role-tag-AC").textContent).toBe("leg (of a right triangle)");
-    expect(screen.getByTestId("gc-role-tag-BC").textContent).toBe("leg (of a right triangle)");
+  it("labelling: each side carries a one-letter tag (c, a, b) and the full terms are in an HTML legend", () => {
+    const { container } = render(<GeometryConstruction payload={solvedLabel} lang="en" onSubmit={reply()} />);
+    expect(screen.getByTestId("gc-role-tag-AB").textContent).toBe("c");
+    expect(screen.getByTestId("gc-role-tag-AC").textContent).toBe("a");
+    expect(screen.getByTestId("gc-role-tag-BC").textContent).toBe("b");
+    const legend = screen.getByTestId("gc-legend");
+    expect(legend.closest("svg")).toBeNull();
+    expect(legend.textContent).toMatch(/hypotenuse/);
+    expect(legend.querySelectorAll("li")).toHaveLength(3);
+    const svgText = [...container.querySelectorAll("svg text")].map((x) => x.textContent ?? "");
+    expect(svgText.every((x) => /^[A-Za-z0-9?.\u00b0 ]+$/.test(x))).toBe(true);
+  });
+
+  it("the SVG text is the same in he and en and has no Hebrew, the legend differs", () => {
+    const texts: string[][] = [];
+    for (const lang of ["he", "en"] as const) {
+      const { container, unmount } = render(
+        <GeometryConstruction payload={solvedLabel} lang={lang} onSubmit={reply()} />,
+      );
+      texts.push([...container.querySelectorAll("svg text")].map((x) => x.textContent ?? ""));
+      expect(texts.at(-1)!.some((x) => /[\u0590-\u05FF]/.test(x))).toBe(false);
+      expect(/[\u0590-\u05FF]/.test(screen.getByTestId("gc-legend").textContent ?? "")).toBe(lang === "he");
+      unmount();
+    }
+    expect(texts[0]).toEqual(texts[1]);
+  });
+
+  it("layout: tags are at least 22 px at 360 px, disjoint from labels, centered on the side, inside the viewBox", () => {
+    const { container } = render(<GeometryConstruction payload={solvedLabel} lang="en" onSubmit={reply()} />);
+    const svg = container.querySelector("svg")!;
+    const [vx, vy, vw, vh] = svg.getAttribute("viewBox")!.split(" ").map(Number) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    const px = 320 / vw; // rendered pixels per unit at a 360 px screen
+    const boxes: { n: string; x0: number; x1: number; y0: number; y1: number }[] = [];
+    for (const s of ["AB", "AC", "BC"]) {
+      const g = screen.getByTestId(`gc-role-tag-${s}`);
+      const shape = g.querySelector("circle, rect")!;
+      const r =
+        shape.tagName === "circle"
+          ? Number(shape.getAttribute("r"))
+          : Number(shape.getAttribute("width")) / 2;
+      expect(2 * r * px).toBeGreaterThanOrEqual(21.5);
+      expect(Number(g.querySelector("text")!.style.fontSize.replace("px", "")) * px).toBeGreaterThanOrEqual(
+        13.5,
+      );
+      const cx = Number(shape.getAttribute("cx") ?? Number(shape.getAttribute("x")) + r);
+      const cy = Number(shape.getAttribute("cy") ?? Number(shape.getAttribute("y")) + r);
+      boxes.push({ n: s, x0: cx - r, x1: cx + r, y0: cy - r, y1: cy + r });
+      expect(cx - r).toBeGreaterThanOrEqual(vx);
+      expect(cx + r).toBeLessThanOrEqual(vx + vw);
+      expect(cy - r).toBeGreaterThanOrEqual(vy);
+      expect(cy + r).toBeLessThanOrEqual(vy + vh);
+    }
+    for (const t of container.querySelectorAll("svg text:not(.gc-role-tag)")) {
+      const x = Number(t.getAttribute("x"));
+      const y = Number(t.getAttribute("y"));
+      expect(x).toBeGreaterThan(vx);
+      expect(x).toBeLessThan(vx + vw);
+      expect(y).toBeGreaterThan(vy);
+      expect(y).toBeLessThan(vy + vh);
+      for (const b of boxes)
+        expect(
+          x < b.x0 - 4 || x > b.x1 + 4 || y < b.y0 - 8 || y > b.y1 + 8,
+          `${t.textContent} vs ${b.n}`,
+        ).toBe(true);
+    }
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const [p, q] = [boxes[i]!, boxes[j]!];
+        expect(p.x1 < q.x0 || q.x1 < p.x0 || p.y1 < q.y0 || q.y1 < p.y0).toBe(true);
+      }
+  });
+
+  it("student mode: a tag and its legend row appear only for a role the student marked", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<GeometryConstruction payload={label} lang="en" onSubmit={reply()} />);
+    expect(container.querySelector("[data-testid^='gc-role-tag']")).toBeNull();
+    expect(screen.queryByTestId("gc-legend")).toBeNull();
+    await markAll(user, { AC: "leg" });
+    expect(screen.getByTestId("gc-role-tag-AC").textContent).toBe("a");
+    expect(screen.getByTestId("gc-legend").querySelectorAll("li")).toHaveLength(1);
+    expect(screen.queryByTestId("gc-role-tag-AB")).toBeNull();
+    await markAll(user, { AB: "hypotenuse" });
+    expect(screen.getByTestId("gc-role-tag-AB").textContent).toBe("c");
+    expect(screen.getByTestId("gc-legend").querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("the viewBox covers every figure vertex and label for the 360 px pairing figure too", () => {
+    const { container } = render(<GeometryConstruction payload={pair} lang="en" onSubmit={reply()} />);
+    const [vx, vy, vw, vh] = container
+      .querySelector("svg")!
+      .getAttribute("viewBox")!
+      .split(" ")
+      .map(Number) as [number, number, number, number];
+    for (const t of container.querySelectorAll("svg text")) {
+      expect(Number(t.getAttribute("x"))).toBeGreaterThan(vx);
+      expect(Number(t.getAttribute("x"))).toBeLessThan(vx + vw);
+      expect(Number(t.getAttribute("y"))).toBeGreaterThan(vy);
+      expect(Number(t.getAttribute("y"))).toBeLessThan(vy + vh);
+    }
   });
 
   it("pairing: the pairs are linked and listed, no controls", () => {
@@ -422,7 +542,7 @@ describe("show_solution and the leak guard", () => {
 describe("strings", () => {
   const keys = Object.keys(he).filter((k) => k.startsWith("gc."));
   it("every gc.* key from the spec is in both tables, unverified, and every {term:id} resolves", () => {
-    expect(keys).toHaveLength(21);
+    expect(keys).toHaveLength(23);
     expect(Object.keys(en).filter((k) => k.startsWith("gc."))).toEqual(keys);
     const metaKeys = (meta as unknown as { keys: Record<string, { he: boolean; en: boolean }> }).keys;
     for (const k of keys) {

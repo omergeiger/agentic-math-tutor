@@ -174,3 +174,6 @@ Spec: `docs/artifacts/geometry-construction.md` (Tests 1-7 plus the cycle 41 rul
 | Not mirrored in he, no Hebrew `<text>` in the SVG (Test 6), role text tags (ruling 7), no clipping or overlap, 40 px controls, 360 px, keyboard, storage, same origin, console | `tests/e2e/slice15_geometry_browser.mjs` via `tests/e2e/slice15_geometry_server.py` (284 PASS, 10 FAIL: D-S15-01, D-S15-02) |
 | D-S14-01 (worked sequence ends y = 5), D-S14-02 (equal signs), D-S14-03, D-S14-04 ruling, D-S14-05 glossary term | eval file section 1, `tests/e2e/slice14_equation_balancer_browser.mjs` (244 PASS, 0 FAIL) |
 Report: `tests/reports/slice15-geometry-construction-gate.md`.
+
+### Slice 15 re-gate (2026-12-05): PASS
+Rulings 10 and 11 mapped to `tests/e2e/slice15_geometry_browser.mjs` (394 PASS, 0 FAIL): letter-only role tags (a, b, c), strict no-Hebrew SVG text, SVG text-set check, tag size at least 22 px, HTML legend (absent before a mark, three rows at `show_solution`), 41st-interaction test (label and pair, he/en, 1280/360). D-S15-01, -02, -03 closed. See `tests/reports/slice15-geometry-construction-gate.md`.

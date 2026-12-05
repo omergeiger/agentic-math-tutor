@@ -1336,6 +1336,16 @@
       "en": false,
       "ref": "geometry-construction first build scope section 4 (cycle 40); UI wording from the spec string table, math terms via the glossary; unverified, teacher review pending"
     },
+    "gc.legend.hyp": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction ruling 10 (D-S15-02): HTML legend for the role tag letters; math terms via the glossary; unverified, teacher review pending"
+    },
+    "gc.legend.leg": {
+      "he": false,
+      "en": false,
+      "ref": "geometry-construction ruling 10 (D-S15-02): HTML legend for the role tag letters; math terms via the glossary; unverified, teacher review pending"
+    },
     "gc.role.unset": {
       "he": false,
       "en": false,

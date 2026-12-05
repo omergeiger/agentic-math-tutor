@@ -267,6 +267,8 @@
   "gc.title.pairs": "Match each {term:vertex} of the first {term:triangle} to a {term:vertex} of the second.",
   "gc.role.leg": "{term:leg}",
   "gc.role.hypotenuse": "{term:hypotenuse}",
+  "gc.legend.hyp": "{t} = {term:hypotenuse}",
+  "gc.legend.leg": "{t} = {term:leg}",
   "gc.role.unset": "Not marked",
   "gc.part.side": "{term:side-of-polygon} {k}",
   "gc.part.sideLength": "{term:side-of-polygon} {k}, length {n}",

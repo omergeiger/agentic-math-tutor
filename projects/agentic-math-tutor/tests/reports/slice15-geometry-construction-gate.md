@@ -1,4 +1,31 @@
-# Slice 15 gate: geometry-construction template, last Tier 2 artifact (cycle 42)
+# Slice 15 gate: geometry-construction template, last Tier 2 artifact (re-gate after D-S15-01, -02, -03)
+
+## Re-gate (2026-12-05, after developer fixes and rulings 10 and 11): PASS
+
+Verdict: PASS for slice 15. D-S15-01, D-S15-02 and D-S15-03 are CLOSED. No new defects. Mock provider only, synthetic data only. No app source edited; nothing committed or pushed.
+
+Numbers:
+- `make check`: `check: OK` (ruff, ruff-format, mypy, prettier, eslint, secret scan, ADR index pass). Backend pytest 751 passed; vitest 566 passed (20 files, was 561); QA suites (tests/evals, terminology, privacy) 692 passed, 0 failed.
+- Frontend dist was stale (built 05:45, sources newer); rebuilt with `npm run build` before the browser runs.
+- Slice 15 browser e2e (real Chromium, he and en, 1280x720 and 360x740): 394 PASS, 0 FAIL (was 284 PASS, 10 FAIL). Server log (297 lines, DEBUG root logger): 0 hits for the sentinel name, phone number and the sentinel marker.
+- Regression browser scripts: slice 10 g8 52 PASS / 0 FAIL; slice 11 teacher view 147 / 0; slice 12 number line 108 / 0; slice 13 function grapher 784 / 0; slice 14 equation balancer 244 / 0.
+
+Defect closure:
+- D-S15-01 CLOSED: the 8 clipped and overlap FAILs are gone at he/en, 1280/360. Tags are on the stroke, at least 22 px across, not clipped, not overlapping labels or each other.
+- D-S15-02 CLOSED: the strict Test 6 check passes with no allowance for role tags. The SVG text set is only vertex letters, digits, `?`, `a`, `b`, `c`; tags are exactly the letters a, b, c; the HTML legend has three rows outside the SVG, inherits the page dir, and names the roles in the UI language.
+- D-S15-03 CLOSED: new browser test for ruling 11 (label and pairing variants, he/en, 1280/360): 40 interaction events, then a 41st is sent; the mark or pair stays visible, no error element and no console error; Check sends the full role map (3 entries) or pair set, is graded correct and the figure locks. 16 new PASS lines.
+
+Test changes (QA file `tests/e2e/slice15_geometry_browser.mjs`), to match rulings 10 and 11:
+- The old spec encoded Hebrew or English role words in tags (ruling 7). Replaced by: tags are exactly the Latin letters a, b, c; strict no-Hebrew check; SVG text-set check; tag size at least 22 px; HTML legend checks (three rows at `show_solution`, none and no tag before any mark at rungs 1-3, one tag and one legend row after the first mark).
+- The tag overlap check no longer counts a tag's own letter as another label (it was a false positive once tags became text inside the tag group).
+- Added the 41st-mark test (ruling 11).
+
+Carried: CI not installed (devops); real-model run not approved, none made; all glossary terms unverified; no persona script attaches a balancer; slice 1 e2e not re-run this cycle. Minor and untested: rulings 10(d) (tag sliding or figure scaling on very short sides) is covered only through the bank items prob-py-01, prob-py-02 and prob-tc-03.
+
+---
+
+# Earlier gate (cycle 42, superseded by the re-gate above)
+
 
 Date: 2026-12-05. Skills applied: `loop-plugin:artifact-template-spec`, `hebrew-math-rtl`, `minors-privacy`, `escalation-ladder`, `qa-release-gate` (slice scope). Mock provider only, no real model calls, synthetic data and sentinel strings only. No app source edited; nothing committed or pushed. QA files touched: `tests/TEST_PLAN.md`, this report, and `tests/e2e/slice13_function_grapher_browser.mjs` (stale Reset step, see "Test fix").
 

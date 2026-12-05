@@ -2,10 +2,10 @@
 // Modes: label_legs_and_hypotenuse (mark each side of a right triangle as a leg or the hypotenuse), mark_corresponding_parts
 // (pair the vertices of two congruent triangles) and show_solution (rung 4 or worked-example mode: the answer drawn on the
 // figure, no controls). The figure is an SVG in a dir="ltr" canvas in both languages (never mirrored); it holds Latin vertex
-// letters, digits, "?" and shapes only, never Hebrew text. All words are HTML from the string table. The payload carries the
+// letters, digits, "?", shapes and the role tag letters a, b, c only, never Hebrew text. All words are HTML from the string table. The payload carries the
 // layout, the given sides and the NAME of the unknown side: no role, no length of the unknown, no correspondence before rung 4.
 // Marks and pairs live in component state only (no storage, no logging); the server grades one committed "Check".
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { MathText } from "../components/MathText";
 import { t } from "../i18n";
 import type { StringKey } from "../i18n";
@@ -147,11 +147,163 @@ const outward = (f: GeometryFigure, p: Pt, d: number): Pt => {
 };
 const MARK_SHAPES = ["circle", "square", "triangle"] as const;
 
-function Shape({ kind, at, r = 7 }: { kind: (typeof MARK_SHAPES)[number]; at: Pt; r?: number }) {
+// ---- layout (ruling 10): tag size in rendered pixels, collision check, viewBox = union of everything + margin ---------------
+const REF_PX = 320; // rendered figure width at a 360 px screen (worst case); wider screens only make tags larger
+const TAG_PX = 22; // minimum tag diameter in rendered pixels
+const LETTER_PX = 14; // minimum tag letter size in rendered pixels
+const MARGIN = 6;
+const GAP = 2;
+interface Box {
+  cx: number;
+  cy: number;
+  hw: number;
+  hh: number;
+}
+const apart = (a: Box, b: Box) =>
+  Math.abs(a.cx - b.cx) >= a.hw + b.hw + GAP || Math.abs(a.cy - b.cy) >= a.hh + b.hh + GAP;
+interface SideLayout {
+  tag: Box;
+  lab: Pt;
+}
+interface Layout {
+  vb: { x: number; y: number; w: number; h: number };
+  verts: Record<string, Pt>[]; // scaled vertices per figure
+  sides: Record<string, SideLayout>[];
+  letters: Record<string, Pt>[];
+  pairTags: Record<string, Pt>[];
+  r: number; // tag radius in viewBox units
+  font: number; // tag letter size in viewBox units
+}
+
+const labelBox = (at: Pt, text: string): Box => ({ cx: at[0], cy: at[1], hw: 6.5 * text.length + 2, hh: 11 });
+
+function layoutAt(
+  figs: GeometryFigure[],
+  labelling: boolean,
+  k: number,
+  r: number,
+): { l: Layout; ok: boolean } {
+  let ok = true;
+  const verts: Layout["verts"] = [];
+  const sidesL: Layout["sides"] = [];
+  const letters: Layout["letters"] = [];
+  const pairTags: Layout["pairTags"] = [];
+  const all: Box[] = [];
+  for (const f of figs) {
+    const c = centroid(f);
+    const sv: Record<string, Pt> = {};
+    for (const [n, p] of Object.entries(f.vertices))
+      sv[n] = [r1(c[0] + (p[0] - c[0]) * k), r1(c[1] + (p[1] - c[1]) * k)];
+    const g: GeometryFigure = { ...f, vertices: sv };
+    verts.push(sv);
+    const lt: Record<string, Pt> = {};
+    const pt: Record<string, Pt> = {};
+    const fixed: Box[] = [];
+    for (const n of f.labels.split("")) {
+      lt[n] = outward(g, sv[n]!, 20);
+      fixed.push({ cx: lt[n]![0], cy: lt[n]![1], hw: 10, hh: 11 });
+      if (!labelling) {
+        pt[n] = outward(g, sv[n]!, 40);
+        all.push({ cx: pt[n]![0], cy: pt[n]![1], hw: 11, hh: 11 });
+      }
+      all.push({ cx: sv[n]![0], cy: sv[n]![1], hw: 9, hh: 9 });
+    }
+    letters.push(lt);
+    pairTags.push(pt);
+    const sl: Record<string, SideLayout> = {};
+    const placedTags: Box[] = [];
+    if (labelling) {
+      for (const s of sidesOf(f)) {
+        const [a, b] = [sv[s[0]!]!, sv[s[1]!]!];
+        const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const text = f.unknown === s ? "?" : String(f.sides[s] ?? "");
+        const lab = outward(g, mid, r + 18);
+        const lb = labelBox(lab, text);
+        fixed.push(lb);
+        // slide the tag along the side within 35 to 65 percent until it clears every label and tag
+        let tag: Box | null = null;
+        for (const t0 of [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65]) {
+          const at: Pt = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0];
+          const cand: Box = { cx: r1(at[0]), cy: r1(at[1]), hw: r, hh: r };
+          if (fixed.every((x) => apart(cand, x)) && placedTags.every((x) => apart(cand, x))) {
+            tag = cand;
+            break;
+          }
+        }
+        if (!tag) {
+          ok = false;
+          tag = { cx: r1(mid[0]), cy: r1(mid[1]), hw: r, hh: r };
+        }
+        placedTags.push(tag);
+        sl[s] = { tag, lab };
+      }
+      // the final check also covers tags against later labels
+      const boxes = [...fixed, ...placedTags];
+      for (let i = 0; i < boxes.length; i++)
+        for (let j = i + 1; j < boxes.length; j++) if (!apart(boxes[i]!, boxes[j]!)) ok = false;
+    }
+    sidesL.push(sl);
+    all.push(...fixed, ...placedTags);
+  }
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (const b of all) {
+    x0 = Math.min(x0, b.cx - b.hw);
+    x1 = Math.max(x1, b.cx + b.hw);
+    y0 = Math.min(y0, b.cy - b.hh);
+    y1 = Math.max(y1, b.cy + b.hh);
+  }
+  for (const sv of verts)
+    for (const p of Object.values(sv)) {
+      x0 = Math.min(x0, p[0] - 9);
+      x1 = Math.max(x1, p[0] + 9);
+      y0 = Math.min(y0, p[1] - 9);
+      y1 = Math.max(y1, p[1] + 9);
+    }
+  const vb = {
+    x: r1(x0 - MARGIN),
+    y: r1(y0 - MARGIN),
+    w: r1(x1 - x0 + 2 * MARGIN),
+    h: r1(y1 - y0 + 2 * MARGIN),
+  };
+  return { l: { vb, verts, sides: sidesL, letters, pairTags, r, font: (LETTER_PX * vb.w) / REF_PX }, ok };
+}
+
+/** Tags sized in rendered pixels (the unit-per-pixel factor depends on the viewBox width, so iterate), figure scaled down
+ * until nothing overlaps (never overlaps), viewBox = union of figure, labels and tags plus a margin. */
+export function computeLayout(figs: GeometryFigure[], labelling: boolean): Layout {
+  let last: Layout | null = null;
+  for (let k = 1; k > 0.3; k *= 0.92) {
+    let r = TAG_PX / 2;
+    let res = layoutAt(figs, labelling, k, r);
+    for (let i = 0; i < 4; i++) {
+      r = r1((TAG_PX / 2) * (res.l.vb.w / REF_PX));
+      res = layoutAt(figs, labelling, k, r);
+    }
+    last = res.l;
+    if (res.ok) return res.l;
+  }
+  return last!;
+}
+
+function Shape({
+  kind,
+  at,
+  r = 7,
+  className = "gc-mark",
+}: {
+  kind: (typeof MARK_SHAPES)[number];
+  at: Pt;
+  r?: number;
+  className?: string;
+}) {
   const [x, y] = at;
-  if (kind === "circle") return <circle cx={x} cy={y} r={r} className="gc-mark" />;
-  if (kind === "square") return <rect x={x - r} y={y - r} width={2 * r} height={2 * r} className="gc-mark" />;
-  return <polygon points={`${x},${y - r} ${x + r},${y + r} ${x - r},${y + r}`} className="gc-mark" />;
+  if (kind === "circle") return <circle cx={x} cy={y} r={r} className={className} />;
+  if (kind === "square")
+    return <rect x={x - r} y={y - r} width={2 * r} height={2 * r} className={className} />;
+  return <polygon points={`${x},${y - r} ${x + r},${y + r} ${x - r},${y + r}`} className={className} />;
 }
 
 interface Props {
@@ -164,7 +316,6 @@ interface Props {
 export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
   const dir = dirOf(lang);
   const L = (k: StringKey, p: Record<string, string> = {}) => t(k, lang, p);
-  const { w, h } = payload.view;
   const solving = payload.mode === "show_solution";
   const labelling = payload.figure_mode === "label_legs_and_hypotenuse";
   const [fig1, fig2] = payload.figures as [GeometryFigure, GeometryFigure | undefined];
@@ -178,12 +329,15 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  const layout = useMemo(() => computeLayout(payload.figures, labelling), [payload.figures, labelling]);
+
   const frozen = solved || busy;
   const sides = sidesOf(fig1);
   const marked = sides.filter((s) => roles[s] !== undefined).length;
   const canCheck = !frozen && (labelling ? marked === 3 : pairs.length === 3);
   const touched = labelling ? marked > 0 : pairs.length > 0;
 
+  // A reply of "none" (event cap, ruling 11) only means "not recorded": the local mark stays, no message, no error.
   const tell = () =>
     void onSubmit({ artifact_id: payload.artifact_id, kind: "interaction" }).catch(() => undefined);
   const clearVerdict = () => setVerdict(null);
@@ -244,7 +398,7 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
             }
           : { artifact_id: payload.artifact_id, kind: "answer_submitted", pairs },
       );
-      if (out === "none") return; // the server ignored the event (event cap): no change
+      if (out === "none") return; // not graded or recorded (ruling 11): the marks stay, nothing is shown
       setVerdict(out);
       if (out === "correct") setSolved(true);
     } catch {
@@ -284,9 +438,21 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
     : roles;
   const shownPairs: string[][] = solving ? solPairs : pairs;
   const pairIndex = (v: string) => shownPairs.findIndex((p) => p.includes(v));
+  // role tag letters (ruling 10): c for the hypotenuse, a then b for the legs by side key; only for roles that are shown
+  const tagLetter: Record<string, string> = {};
+  if (labelling) {
+    const legs = sides.filter((x) => shownRoles[x] === "leg").sort();
+    legs.forEach((x, i) => (tagLetter[x] = i === 0 ? "a" : "b"));
+    for (const x of sides) if (shownRoles[x] === "hypotenuse") tagLetter[x] = "c";
+  }
+  const legend = (["a", "b", "c"] as const)
+    .filter((c) => Object.values(tagLetter).includes(c))
+    .map((c) => ({ c, role: c === "c" ? ("hypotenuse" as const) : ("leg" as const) }));
 
-  const drawFigure = (f: GeometryFigure, fi: number) => {
+  const drawFigure = (f0: GeometryFigure, fi: number) => {
+    const f: GeometryFigure = { ...f0, vertices: layout.verts[fi]! };
     const v = f.vertices;
+    const sl = layout.sides[fi] ?? {};
     const outline = f.labels
       .split("")
       .map((c) => v[c]!.join(","))
@@ -300,7 +466,7 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
           const [a, b] = [v[s[0]!]!, v[s[1]!]!];
           const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
           const role = labelling ? shownRoles[s] : undefined;
-          const lab = outward(f, mid, 18);
+          const lab = sl[s]?.lab ?? outward(f, mid, 18);
           const length = f.sides[s];
           return (
             <g key={s} data-side={s}>
@@ -322,20 +488,25 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
                   aria-hidden="true"
                 />
               )}
-              {role && (
-                <Shape kind={role === "hypotenuse" ? "square" : "circle"} at={[r1(mid[0]), r1(mid[1])]} />
-              )}
-              {role && solving && (
-                <text
-                  x={outward(f, mid, 38)[0]}
-                  y={outward(f, mid, 38)[1]}
-                  className="gc-len gc-role-tag"
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  data-testid={`gc-role-tag-${s}`}
-                >
-                  {L(`gc.role.${role}`)}
-                </text>
+              {role && sl[s] && (
+                <g data-testid={`gc-role-tag-${s}`} data-role-tag={tagLetter[s]}>
+                  <Shape
+                    kind={role === "hypotenuse" ? "square" : "circle"}
+                    at={[sl[s]!.tag.cx, sl[s]!.tag.cy]}
+                    r={layout.r}
+                    className="gc-mark gc-tagshape"
+                  />
+                  <text
+                    x={sl[s]!.tag.cx}
+                    y={sl[s]!.tag.cy}
+                    className="gc-role-tag"
+                    style={{ fontSize: layout.font }}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                  >
+                    {tagLetter[s]}
+                  </text>
+                </g>
               )}
               {labelling && (length !== undefined || f.unknown === s) && (
                 <text x={lab[0]} y={lab[1]} className="gc-len" textAnchor="middle" dominantBaseline="middle">
@@ -358,9 +529,9 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
           />
         )}
         {f.labels.split("").map((c) => {
-          const at = outward(f, v[c]!, 20);
+          const at = layout.letters[fi]?.[c] ?? outward(f, v[c]!, 20);
           const pi = labelling ? -1 : pairIndex(c);
-          const tag = outward(f, v[c]!, 40);
+          const tag = layout.pairTags[fi]?.[c] ?? outward(f, v[c]!, 40);
           return (
             <g key={c} data-vertex={c}>
               <circle
@@ -418,13 +589,18 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
   const title = L(labelling ? "gc.title.roles" : "gc.title.pairs");
   const figureSvg = (
     <div className="gc-canvas" dir="ltr" data-testid="gc-canvas">
-      <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title} preserveAspectRatio="xMidYMid meet">
+      <svg
+        viewBox={`${layout.vb.x} ${layout.vb.y} ${layout.vb.w} ${layout.vb.h}`}
+        role="img"
+        aria-label={title}
+        preserveAspectRatio="xMidYMid meet"
+      >
         {payload.figures.map((f, i) => drawFigure(f, i))}
         {solving &&
           !labelling &&
           solPairs.map(([a, b], i) => {
-            const pa = fig1.vertices[a!] ?? fig2?.vertices[a!];
-            const pb = fig2?.vertices[b!] ?? fig1.vertices[b!];
+            const pa = layout.verts[0]?.[a!] ?? layout.verts[1]?.[a!];
+            const pb = layout.verts[1]?.[b!] ?? layout.verts[0]?.[b!];
             return pa && pb ? (
               <line key={i} x1={pa[0]} y1={pa[1]} x2={pb[0]} y2={pb[1]} className="gc-link" />
             ) : null;
@@ -432,6 +608,20 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
       </svg>
     </div>
   );
+
+  const legendEl =
+    legend.length > 0 ? (
+      <ul className="gc-legend" data-testid="gc-legend">
+        {legend.map(({ c, role }) => (
+          <li key={c} data-testid={`gc-legend-${c}`}>
+            <MathText
+              text={L(role === "hypotenuse" ? "gc.legend.hyp" : "gc.legend.leg", { t: iso(c) })}
+              dir={dir}
+            />
+          </li>
+        ))}
+      </ul>
+    ) : null;
 
   if (solving) {
     return (
@@ -445,6 +635,7 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
           <MathText text={title} dir={dir} />
         </figcaption>
         {figureSvg}
+        {legendEl}
         <ul className="gc-solution" data-testid="gc-solution">
           {labelling && solHyp ? (
             <li>
@@ -473,6 +664,7 @@ export function GeometryConstruction({ payload, lang, onSubmit }: Props) {
         <MathText text={title} dir={dir} />
       </figcaption>
       {figureSvg}
+      {legendEl}
       <p role="status" aria-live="polite" className="gc-announce" data-testid="gc-announce">
         <MathText text={announce} dir={dir} />
       </p>

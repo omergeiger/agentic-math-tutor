@@ -827,6 +827,19 @@ button:disabled {
   stroke: currentColor;
   stroke-width: 2.5;
 }
+.geometry-construction .gc-mark.gc-tagshape {
+  stroke-width: 1.5;
+}
+.geometry-construction .gc-role-tag {
+  font-weight: 700;
+  fill: currentColor;
+  pointer-events: none;
+}
+.geometry-construction .gc-legend {
+  list-style: none;
+  margin: 0.25rem 0;
+  padding: 0;
+}
 .geometry-construction .gc-right {
   fill: none;
   stroke: currentColor;
