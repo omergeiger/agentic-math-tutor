@@ -26,6 +26,7 @@ from amt.teacher.view_model import ViewCatalog, ViewContext, build_teacher_view
 from amt.telemetry import get_telemetry
 from amt.tutor.agent import TutorAgent
 from amt.tutor.events import make_event, record
+from amt.tutor.live import NUDGE_KEYS, LiveResult, LiveTutor
 from amt.tutor.state import WORKED_EXAMPLE
 
 router = APIRouter(prefix="/api")
@@ -533,7 +534,7 @@ def _geometry_answer(
 
 
 def _artifact_part(
-    session: Session, cur: Curriculum, persona_id: str, lang: str, spec: dict[str, Any]
+    session: Session, cur: Curriculum, persona_id: str | None, lang: str, spec: dict[str, Any]
 ) -> bytes | None:
     """The SSE part for a scripted artifact message, or None for a template or mode not rendered yet. A refused build logs
     `artifact_failed` with its reason code and tells the client to fall back to text."""
@@ -602,6 +603,22 @@ def _artifact_part(
     return _sse("artifact", art.render())
 
 
+async def _live_nudge(
+    live: LiveTutor, sid: str, item: Any, rung: int, verdict: str, body: TurnIn
+) -> LiveResult:
+    """One live-model call for a rung 1 or 2 nudge. Any failure becomes the friendly notice; counts only reach telemetry."""
+    try:
+        result = await live.nudge(sid, item, rung, verdict, body.text, body.lang)
+    except Exception:  # noqa: BLE001 - never surface exception text; the planner's own nudge still follows
+        result = LiveResult("fallback", notice=live.notice("fallback", body.lang), code="unexpected")
+    if result.tokens:
+        get_telemetry().model_call(result.tokens, result.cost_usd)  # numbers only
+    if result.kind != "model":
+        get_telemetry().error("live_" + (result.code or result.kind))
+    log_event("live_turn", status=result.kind, code=result.code or "none")
+    return result
+
+
 @router.post("/sessions/{sid}/turns")
 async def turn(sid: str, body: TurnIn, request: Request) -> StreamingResponse:
     session = _store(request).get(sid)
@@ -619,7 +636,35 @@ async def turn(sid: str, body: TurnIn, request: Request) -> StreamingResponse:
             )  # the long-pause check-in carries no text; coded event only
             return
         # the matcher and planner are deterministic and call no model; the text is discarded inside this call
-        for m in _freetry(request).turn(session.tutor, session.free, body.text, body.lang):
+        ft = _freetry(request)
+        live: LiveTutor | None = getattr(request.app.state, "live", None)
+        item = (
+            ft.open_item(session.free) if live is not None else None
+        )  # taken before the turn: it may close the problem
+        verdict = (
+            ft.verdict(session.free, body.text) if item is not None else "none"
+        )  # SymPy, before any model call
+        msgs = ft.turn(session.tutor, session.free, body.text, body.lang)
+        nudge_at = (
+            next((i for i, m in enumerate(msgs) if m.key in NUDGE_KEYS), None) if item is not None else None
+        )
+        result: LiveResult | None = None
+        if live is not None and item is not None and nudge_at is not None:
+            result = await _live_nudge(live, sid, item, session.tutor.rung, verdict, body)
+        for i, m in enumerate(msgs):
+            if result is not None and i == nudge_at:
+                yield _sse("message_start", {"kind": "tutor"})
+                text = result.reply.message if result.reply is not None else result.notice
+                async for tok in provider.stream_text(text):
+                    yield _sse("token", {"t": tok})
+                if result.reply is not None and live is not None and item is not None:
+                    live.record_misconception(session.tutor, item, result.reply)
+                    if result.reply.artifact_request is not None:
+                        spec = {"template": result.reply.artifact_request.template, "from_problem": item.ref}
+                        part = _artifact_part(session, _curriculum(request), item.persona_id, body.lang, spec)
+                        if part is not None:
+                            yield part
+                    continue  # the model's wording replaces the planner's nudge
             if m.divider:
                 yield _sse("divider", {"key": "checkDividerLabel"})
             yield _sse("free_try", m.to_json())
@@ -673,5 +718,8 @@ async def turn(sid: str, body: TurnIn, request: Request) -> StreamingResponse:
 @router.post("/sessions/{sid}/end", status_code=204)
 def end_session(sid: str, request: Request) -> Response:
     _store(request).end(sid)
+    live: LiveTutor | None = getattr(request.app.state, "live", None)
+    if live is not None:
+        live.forget(sid)
     log_event("session_ended")
     return Response(status_code=204)

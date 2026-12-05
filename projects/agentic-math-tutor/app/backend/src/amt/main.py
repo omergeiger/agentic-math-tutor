@@ -14,14 +14,19 @@ from fastapi.staticfiles import StaticFiles
 
 from amt.api.loopback import LoopbackOnly
 from amt.api.routes import router
-from amt.config import Config, load_config
+from amt.config import Config, ConfigError, load_config
 from amt.curriculum.loader import Curriculum
 from amt.freetry.data import FreeTryData
 from amt.freetry.planner import FreeTry
+from amt.llm.anthropic_provider import AnthropicProvider
+from amt.llm.http import HttpClient, UrllibClient
+from amt.llm.keys import ApiKeyError, resolve_api_key
 from amt.llm.mock import MockProvider
+from amt.llm.spend import SpendGuard, SpendLimits
 from amt.session.store import SessionStore
 from amt.telemetry import Telemetry, configure
 from amt.tutor.agent import TutorAgent
+from amt.tutor.live import LiveTutor
 
 
 async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -34,7 +39,14 @@ async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResp
     return JSONResponse({"detail": detail}, status_code=422, headers={"Cache-Control": "no-store"})
 
 
-def create_app(config: Config | None = None, clock: Callable[[], float] = time.monotonic) -> FastAPI:
+def create_app(
+    config: Config | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    http: HttpClient | None = None,
+    api_key: str | None = None,
+) -> FastAPI:
+    """`http` and `api_key` are test seams for AMT_PROVIDER=live: tests inject a fake HTTP client and a fake key, so no test
+    reads the real key file or reaches the network."""
     cfg = config or load_config()
     # URLs carry session ids (minors-privacy rule 6): the access log stays off even when started by bare uvicorn (D-S2-10).
     logging.getLogger("uvicorn.access").disabled = True
@@ -51,14 +63,43 @@ def create_app(config: Config | None = None, clock: Callable[[], float] = time.m
     curriculum = Curriculum(cfg.curriculum_dir, cfg.curriculum_version)
     app.state.config = cfg
     app.state.store = SessionStore(cfg.session_ttl_s, clock)
-    provider = MockProvider(curriculum, cfg.data_dir / "mock_replies.yaml", cfg.mock_delay_ms)
+    mock = MockProvider(curriculum, cfg.data_dir / "mock_replies.yaml", cfg.mock_delay_ms)
+    provider: MockProvider | AnthropicProvider = (
+        mock  # personas stay scripted in every mode (their scenario book is the mock's)
+    )
+    live_provider: AnthropicProvider | None = None
+    if cfg.provider == "live":
+        limits = SpendLimits(
+            cfg.live_day_cap_usd,
+            cfg.live_cumulative_cap_usd,
+            cfg.live_session_cap_usd,
+            cfg.live_price_in_per_mtok,
+            cfg.live_price_out_per_mtok,
+        )
+        guard = SpendGuard(limits, cfg.spend_tally_path)
+        try:
+            key = api_key if api_key is not None else resolve_api_key()
+        except (
+            ApiKeyError
+        ) as exc:  # startup refuses with a clear message; it never names the key or the file contents
+            raise ConfigError(str(exc)) from None
+        live_provider = AnthropicProvider(
+            key, http or UrllibClient(), guard, cfg.live_model, cfg.live_timeout_s
+        )
+        provider = live_provider
     app.state.curriculum = curriculum
     strings = yaml.safe_load((cfg.data_dir / "teacher_strings.yaml").read_text(encoding="utf-8"))
     app.state.teacher_names = {t: dict(names) for t, names in strings["templates"].items()}
     app.state.provider = provider
-    app.state.agent = TutorAgent(provider.scenarios, curriculum)
+    app.state.agent = TutorAgent(mock.scenarios, curriculum)
     # the free-try matcher data is validated here: an invalid cues file stops startup, it never degrades to "no match"
-    app.state.freetry = FreeTry(curriculum, FreeTryData.load(curriculum), app.state.agent)
+    ft_data = FreeTryData.load(curriculum)
+    app.state.freetry = FreeTry(curriculum, ft_data, app.state.agent)
+    app.state.live = (
+        LiveTutor(live_provider, curriculum, ft_data, cfg.data_dir / "live_strings.yaml")
+        if live_provider is not None
+        else None
+    )
     app.add_exception_handler(RequestValidationError, _validation_error)  # type: ignore[arg-type]
     app.add_middleware(LoopbackOnly)
     app.include_router(router)

@@ -125,7 +125,6 @@ def test_no_non_loopback_socket_during_session(client: TestClient, monkeypatch: 
     [
         ({"AMT_HOST": "0.0.0.0"}, "loopback"),
         ({"AMT_HOST": "192.168.1.5"}, "loopback"),
-        ({"AMT_PROVIDER": "live"}, "ADR-0010"),
         ({"AMT_PROVIDER": "anthropic"}, "ADR-0010"),
         ({"AMT_LOG_CONTENT": "true"}, "AMT_LOG_CONTENT"),
         ({"AMT_PERSISTENCE": "sqlite"}, "AMT_PERSISTENCE"),

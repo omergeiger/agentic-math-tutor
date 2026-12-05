@@ -1,6 +1,6 @@
 # ADR-0010: LLM provider data handling (Anthropic API terms, what may be sent, gate before the first real call)
 
-Status: Proposed (demo design accepted by human, 2026-12-04; pending Q-TERMS: real model calls stay blocked until the human verifies T1-T5 and the budget guard is in place; $8 reserve confirmed, live calls stop at $22 cumulative of the $30 cap; legal judgment reserved to the human, D6, OQ-06)
+Status: Accepted for demo scope only (2026-12-05, O14(a)): gate met for local loopback, adult-typed or synthetic input, nothing persisted; real classes and any real-student use stay blocked (Q-TEL-1, OQ-06). Proposed before 2026-12-05, see Amendment 2.
 Date: 2026-12-02
 Deciders: architect (proposal); human (terms verification, budget cap OQ-01, legal review OQ-06)
 Related: PR-6, PR-5, OQ-01 (answered 2026-12-01: $30 cap, $8 reserve), OQ-06 (answered: demo-only, legal review gates real-student use), OQ-23 (free try only), DS-10, AC-13.3, AC-20.2; ADR-0002 (provider abstraction), ADR-0003 (privacy), ADR-0008 (live mode refusal rules); skill `minors-privacy`; `docs/privacy-design-summary.md`
@@ -73,3 +73,41 @@ Paid service: the Anthropic API, capped at $30 for the whole demo period with an
 
 ## Amendment 1 (2026-12-04, cycle 19): Q-AI-DISCLOSURE confirmed
 The human confirmed the AI-disclosure wording as written (Q-AI-DISCLOSURE, 2026-12-04, `human_directives.md`): UI strings `aiDisclosure` and `aiDisclosureScripted` in `app/frontend/src/i18n/he.json` and `en.json`, `verified: human` in `strings.meta.json`. The student chat shows the disclosure notice (W2, W3 in `docs/ui/wireframes.md`), and the scripted variant when the mock provider answers. This supports T5 (use by minors) as a product safeguard but does not close it: T1-T5 and the legal review (OQ-06) stay with the human, and the Status of this ADR is unchanged (Proposed, pending Q-TERMS).
+
+## Amendment 2 (2026-12-05, O14(a)): gate met for the DEMO SCOPE only; Status Accepted for demo scope
+Recorded at the human's direction (O14(a)). Decision item 1 (gate) is read as follows for the demo scope. Nothing here widens scope to real classes.
+
+**Gate status**
+
+| Gate item | State |
+| --- | --- |
+| 1.1 T1-T5 verified by the human | Met: verified 2026-12-04 (T1 to T5). Console retention check done 2026-12-05 (Q-TERMS closed). T3 stays "ZDR not assumed"; T6 not needed for the demo. |
+| 1.2 Budget guard | Confirmed, see below |
+| 1.3 Remote content setting and key | Set per the key sourcing below |
+| 1.4 Experiment log entry | Still required per run (`tests/reports/model-experiments.md`); unchanged |
+
+**Confirmed budget (replaces the "to be configured" wording in item 1.2)**
+- Model: `claude-sonnet-5-5`, a config value, not code (item 8 unchanged).
+- Two caps, whichever is reached first stops live calls: **$5 per day**, and the **$22 cumulative stop** of the $30 cap ($8 reserve unchanged).
+- On either cap the tutor says so politely (a student-facing message, no stack trace), stops calling the model, and does not retry or raise the cap itself. The presenter may switch to the mock provider. Raising a cap needs a human answer.
+- The guard still persists only the running totals (daily and cumulative), no content and no per-student data.
+
+**Demo scope boundary (what Accepted covers)**
+- Local loopback only (ADR-0008): no public hosting, no network exposure.
+- Input is typed by an adult (teacher or presenter) or is synthetic persona text. No real student uses the live path.
+- Nothing is persisted: no transcripts, audio, or per-session rows (ADR-0003, minors-privacy rules 1, 2, 6). Logs hold event types, IDs, token counts and cost only.
+- Provider-side retention stays stated truthfully as up to 30 days with exceptions (T1); "no retention" is not claimed.
+- Items 3 to 7 of the Decision (what may be sent, who may type, provider features off, feedback control, raw material) are unchanged and remain enforced.
+
+**Still blocked (not covered by this acceptance)**
+- Real classes and any use by 12-15 year olds: Q-TEL-1 (pilot with real classes) and OQ-06 (legal review for minors, Israeli privacy law) stay open and gate such use. A change of scope needs a new ADR or a further amendment after the human answers.
+
+**API key sourcing (supersedes the "shell env only" note)**
+The earlier wording (Decision item 1.3, and ADR-0008 section 2: key "in the process environment only") is superseded by this order:
+1. `ANTHROPIC_API_KEY` in the process environment, if set;
+2. otherwise the file `a local key file outside the repo`, which lives outside the repository.
+Rules: the key is never committed, never copied into the repository, config files, fixtures, test reports or logs, and never printed or echoed (not even masked beyond a boolean "key present"). Agents and tests never read the secrets file; only the app process loads it at live-provider startup, and CI and the mock path never need it. A startup check reports only "key found: yes/no" and the source kind (env or file), not the value or path contents. `llm.allow_remote_content=true` remains a separate explicit setting.
+
+Consequence for ADR-0002 and ADR-0008: both stay Accepted; their statement that the real provider is gated by ADR-0010 now means "gated by the demo-scope conditions above". ADR-0008's "process environment only" key wording is superseded by this amendment (the Decision text of an Accepted ADR is not rewritten).
+
+Privacy impact (amendment): unchanged; adult-typed or synthetic input only, nothing persisted, key stored outside the repo. Cost impact (amendment): paid API, capped at $5 per day and $22 cumulative of the $30 cap (OQ-01).

@@ -269,9 +269,8 @@ def test_nothing_is_written_to_disk_by_a_free_try_session(app: Any, tmp_path: Pa
 
 
 # ---- mock only --------------------------------------------------------------------------------------------------------------
-def test_live_provider_is_refused_and_free_try_is_still_scripted(app: Any) -> None:
-    with pytest.raises(ConfigError):
-        check_locks(replace(Config(), provider="live"))
+def test_unknown_provider_is_refused_and_free_try_is_still_scripted(app: Any) -> None:
+    check_locks(replace(Config(), provider="mock"))  # live is allowed by config (O14); the default stays mock
     with pytest.raises(ConfigError):
         check_locks(replace(Config(), provider="anthropic"))
     assert TestClient(app).get("/api/personas").json()["scripted"] is True

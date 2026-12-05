@@ -10,6 +10,13 @@ LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 OTEL_EXPORTERS = {"none", "console", "file"}
 PINNED_CURRICULUM_VERSION = "0.9"  # D-S1-07: the served curriculum is pinned, never "highest directory"
 PROJECT_ROOT = Path(__file__).resolve().parents[4]  # projects/agentic-math-tutor
+REPO_ROOT = PROJECT_ROOT.parents[1]
+PROVIDERS = {"mock", "live"}
+DAY_CAP_CEILING_USD = (
+    5.0  # live-mode hard ceilings (of the 30 USD total); env can lower them, never raise them
+)
+CUMULATIVE_CAP_CEILING_USD = 22.0
+DEFAULT_SPEND_TALLY = Path.home() / ".amt" / "spend_tally.json"  # numbers only, outside the repo
 
 
 class ConfigError(RuntimeError):
@@ -36,6 +43,14 @@ class Config:
     demo_autofill: bool = (
         True  # O13: scripted persona sessions pre-fill and lock the student's next reply (mock provider only)
     )
+    live_model: str = "claude-sonnet-5-5"  # AMT_LIVE_MODEL; only used when provider == "live"
+    live_timeout_s: float = 20.0
+    live_day_cap_usd: float = DAY_CAP_CEILING_USD
+    live_cumulative_cap_usd: float = CUMULATIVE_CAP_CEILING_USD
+    live_session_cap_usd: float = 1.0
+    live_price_in_per_mtok: float = 2.0  # claude-sonnet-5-5 list price; change with the model
+    live_price_out_per_mtok: float = 10.0
+    spend_tally_path: Path = DEFAULT_SPEND_TALLY
     otel_dir: Path = (
         Path(__file__).resolve().parents[2] / ".otel"
     )  # gitignored; the only place telemetry files go
@@ -52,6 +67,19 @@ def _min_group_size(value: str | None) -> int:
         raise ConfigError(
             "AMT_AGGREGATE_MIN_GROUP_SIZE must be a whole number of at least 10 (privacy.aggregate_min_group_size)"
         ) from None
+
+
+def _number(e: dict[str, str], name: str, default: float) -> float:
+    raw = (e.get(name) or "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ConfigError(f"{name} must be a number") from None
+    if not value > 0:
+        raise ConfigError(f"{name} must be positive")
+    return value
 
 
 def _flag(value: str | None) -> bool:
@@ -85,6 +113,16 @@ def load_config(env: dict[str, str] | None = None) -> Config:
         aggregate_min_group_size=_min_group_size(e.get("AMT_AGGREGATE_MIN_GROUP_SIZE")),
         otel_exporter=(e.get("AMT_OTEL_EXPORTER") or "none").strip().lower(),
         demo_autofill=e.get("AMT_DEMO_AUTOFILL", "1").strip().lower() not in {"0", "false", "no", "off"},
+        live_model=(e.get("AMT_LIVE_MODEL") or "claude-sonnet-5-5").strip(),
+        live_timeout_s=_number(e, "AMT_LIVE_TIMEOUT_S", 20.0),
+        live_day_cap_usd=_number(e, "AMT_LIVE_DAY_CAP_USD", DAY_CAP_CEILING_USD),
+        live_cumulative_cap_usd=_number(e, "AMT_LIVE_CUMULATIVE_CAP_USD", CUMULATIVE_CAP_CEILING_USD),
+        live_session_cap_usd=_number(e, "AMT_LIVE_SESSION_CAP_USD", 1.0),
+        live_price_in_per_mtok=_number(e, "AMT_LIVE_PRICE_IN_PER_MTOK", 2.0),
+        live_price_out_per_mtok=_number(e, "AMT_LIVE_PRICE_OUT_PER_MTOK", 10.0),
+        spend_tally_path=Path(e["AMT_SPEND_TALLY_PATH"]).expanduser()
+        if e.get("AMT_SPEND_TALLY_PATH")
+        else DEFAULT_SPEND_TALLY,
     )
     check_locks(cfg)
     return cfg
@@ -96,10 +134,12 @@ def check_locks(cfg: Config) -> None:
         raise ConfigError("AMT_HOST must be a loopback address in the demo build")
     if cfg.workers != 1:
         raise ConfigError("the demo build runs a single worker (in-memory sessions, ADR-0003)")
-    if cfg.provider != "mock":
+    if cfg.provider not in PROVIDERS:
         raise ConfigError(
-            "only AMT_PROVIDER=mock is implemented; a live provider needs the ADR-0010 gate (Q-TERMS)"
+            "AMT_PROVIDER must be mock (default) or live; live needs the ADR-0010 gate (Q-TERMS), see deploy/RUNBOOK.md"
         )
+    if cfg.provider == "live":
+        check_live(cfg)
     if cfg.log_content:
         raise ConfigError("AMT_LOG_CONTENT cannot be enabled in the demo build")
     if cfg.persistence != "off":
@@ -112,3 +152,14 @@ def check_locks(cfg: Config) -> None:
         raise ConfigError(
             "AMT_OTEL_EXPORTER must be none, console or file (no network exporter in the demo build)"
         )
+
+
+def check_live(cfg: Config) -> None:
+    """Live-mode locks: caps never above the ceilings, and the spend tally never inside the repo (it would be committable)."""
+    if cfg.live_day_cap_usd > DAY_CAP_CEILING_USD or cfg.live_cumulative_cap_usd > CUMULATIVE_CAP_CEILING_USD:
+        raise ConfigError("live spend caps cannot exceed 5 USD per day and 22 USD cumulative")
+    if cfg.live_session_cap_usd > cfg.live_day_cap_usd:
+        raise ConfigError("the per-session cap cannot exceed the per-day cap")
+    tally = cfg.spend_tally_path.expanduser().resolve()
+    if tally == REPO_ROOT or REPO_ROOT in tally.parents:
+        raise ConfigError("AMT_SPEND_TALLY_PATH must be outside the repository")

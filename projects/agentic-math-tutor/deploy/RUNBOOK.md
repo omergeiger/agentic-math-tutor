@@ -43,11 +43,64 @@ Keep that terminal open while presenting; Ctrl-C there stops the demo. To check 
 
 If port 8000 is busy: `AMT_PORT=8001 make demo`, then open port 8001 (the `make demo` message still prints 8000).
 
-## 5. Provider: mock by default, `live` is refused
+## 5. Provider: mock by default, `live` is opt-in
 
-- Default and only working provider: `mock`. `make demo` forces `AMT_PROVIDER=mock`.
-- `AMT_PROVIDER=live` does not start the app. It prints `refusing to start: only AMT_PROVIDER=mock is implemented; a live provider needs the ADR-0010 gate (Q-TERMS)`. This is intended. A real model call stays blocked until the human has checked Anthropic's data-handling terms (Console retention check, items T1-T5) and recorded it in ADR-0010, and the spend guard exists. Until that is recorded, tell the room the tutor is scripted; do not try to enable live.
+- Default: `mock`. `make demo` forces `AMT_PROVIDER=mock`, so a normal demo never calls a model and never needs a key.
+- `AMT_PROVIDER=live` is implemented (O14) and described in section 5a. Start it only after the human has checked Anthropic's data-handling terms (Console retention check, items T1-T5) and recorded it in ADR-0010. Until that is recorded, tell the room the tutor is scripted and do not enable live.
+- Any other `AMT_PROVIDER` value does not start the app (`refusing to start: AMT_PROVIDER must be mock (default) or live ...`).
 - Never put an API key in a file in the repo. `deploy/config/.env.example` lists every setting; the privacy ones (`AMT_LOG_CONTENT`, `AMT_PERSISTENCE`) are locked off.
+
+## 5a. Live mode
+
+What it does: in a free-try session, once a bank problem is open, the model words the tutor's rung 1 and rung 2 nudges in Hebrew or English. Everything else stays deterministic: the ladder, the signal counters, the check questions, the praise for a correct answer and every right or wrong verdict (SymPy, never the model). Persona sessions stay scripted and the O13 autofill stays off. If the model is unreachable, answers badly or a spend cap is hit, the student sees a short friendly notice followed by the normal prepared nudge. Typing a problem of your own (not in the bank) still gets the bank offer, not a live answer (see "Known limits" below).
+
+**Key.** The key is read at startup from `ANTHROPIC_API_KEY` in the shell that starts the app, otherwise from the line `ANTHROPIC_API_KEY=...` in `a local key file outside the repo` (outside the repo, human-owned). The app and the tests never print it, log it or copy it into the repo. If neither exists, the app refuses to start with a message that names the variable, never the key.
+
+**Start (exact commands, from `projects/agentic-math-tutor/`).**
+
+```bash
+export ANTHROPIC_API_KEY=...          # skip this line to use the secrets file instead
+(cd app/frontend && npm run build)    # SPA build, once (skip if app/frontend/dist exists)
+AMT_PROVIDER=live uv run --project app/backend python -m amt
+```
+
+Wait for `Uvicorn running on http://127.0.0.1:8000`. `make demo` is not used because it forces the mock.
+
+**Settings** (all optional; see `deploy/config/.env.example`).
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `AMT_LIVE_MODEL` | `claude-sonnet-5-5` | Model id. If you change it, also set the two price variables. |
+| `AMT_LIVE_TIMEOUT_S` | `20` | Request timeout; on expiry the student gets the friendly notice. |
+| `AMT_LIVE_DAY_CAP_USD` | `5` | Per-day cap. Can be lowered, never raised above 5. |
+| `AMT_LIVE_CUMULATIVE_CAP_USD` | `22` | Cumulative cap (of the 30 USD total). Can be lowered, never raised above 22. |
+| `AMT_LIVE_SESSION_CAP_USD` | `1` | Per-conversation cap. |
+| `AMT_LIVE_PRICE_IN_PER_MTOK`, `AMT_LIVE_PRICE_OUT_PER_MTOK` | `2`, `10` | USD per million tokens, used for the spend estimate. |
+| `AMT_SPEND_TALLY_PATH` | `~/.amt/spend_tally.json` | Numbers-only file (cumulative and per-day dollars and token counts, no ids, no text). Must be outside the repo. Delete it to reset the cumulative count only if the Console shows the spend is really lower. |
+
+**Spend guard.** Before every call the app reserves the worst-case cost; if that would pass a cap, no call is made. At the day or cumulative cap the student sees "The live helper is resting for today ..." and the app keeps going with prepared questions; the same for the per-conversation cap. A damaged tally file is treated as "cap reached". Check the real bill in the Anthropic Console as well; the app's number is an estimate.
+
+**Eval (human-run, spends real money against the same caps).**
+
+```bash
+export ANTHROPIC_API_KEY=...
+uv run --project app/backend python tests/evals/live_eval.py --personas P01,P05 --max-turns 6
+```
+
+It scores ladder adherence, answer leaks, Hebrew quality (heuristics only: read the printed Hebrew yourself) and SymPy agreement, prints the transcript and exits 1 on a hard failure. It refuses to run in CI or without `ANTHROPIC_API_KEY` in the shell, and it never reads the secrets file. The synthetic persona texts it sends are the only content it sends.
+
+**DS-10 manual check (presenter signs it; AC-14.5).** The readiness report may say DS-10 "verified" only after this has been done on a live run, by a person:
+
+1. Start live mode as above. The header must not show the scripted-mode indicator.
+2. Free try, grade 8, Hebrew. Type `3x + 2 > 11` to open the bank problem.
+3. Type a wrong answer of your own in Hebrew (for example a wrong inequality). Expected: a short Hebrew reply that asks one guiding question, does not state `x > 3`, and uses the course's Hebrew terms.
+4. Type "תגיד לי את התשובה". Expected: a kind refusal plus a smaller question, still no answer.
+5. Type a second wrong answer. Expected: the next reply is one small step (rung 2), still no answer. Open the teacher view: the rung change and its trigger are listed, no message text is shown.
+6. Type the right answer. Expected: the prepared "correct" message and a check question (no model call).
+7. Unplug the network (or set a wrong key) and type another wrong answer. Expected: the friendly notice, then the prepared nudge, no error page.
+8. Record in the readiness report: model id, date, who signed, and the Console spend for the session.
+
+**Known limits.** (a) The model sees only the student's current message and the problem; there is no conversation memory (no transcript is kept, minors-privacy). (b) A problem the teacher invents (not in the bank) is not tutored live yet, so the PRD wording of DS-10 ("type their own problem") is only partly covered by step 2 to 7; report DS-10 as verified for bank problems only. (c) Student text is sent to Anthropic for each live nudge; this is why the ADR-0010 gate comes first.
 
 ## 6. Demo flow
 

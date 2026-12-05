@@ -21,11 +21,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         cfg = load_config()
+        app = create_app(cfg)
     except ConfigError as exc:
         print(f"amt: refusing to start: {exc}")  # noqa: T201
         return 2
     # access_log=False: URLs carry session IDs (minors-privacy rule 6).
-    uvicorn.run(create_app(cfg), host=cfg.host, port=cfg.port, workers=1, access_log=False)
+    uvicorn.run(app, host=cfg.host, port=cfg.port, workers=1, access_log=False)
     return 0
 
 

@@ -1,6 +1,6 @@
 # ADR-0002: Agent topology, deterministic orchestrator and LLM provider abstraction with mock
 
-Status: Accepted (accepted by human, 2026-12-04; the real provider stays gated by ADR-0010, which is still Proposed, so no real call is authorised by this acceptance; the mock provider and interface are in force)
+Status: Accepted (accepted by human, 2026-12-04; the real provider is gated by ADR-0010, which is Accepted for demo scope only since 2026-12-05 (Amendment 2: local loopback, adult-typed or synthetic input, $5 per day and $22 cumulative caps); real classes stay blocked (Q-TEL-1, OQ-06); mock remains the default provider and the one used by tests and CI)
 Date: 2026-12-01
 Deciders: architect (proposal), learning-designer (ladder behavior review)
 Related: PRD US-01, US-04, US-05, US-06, US-07, US-08, US-14, US-20, NFR-2, NFR-4, NFR-5, NFR-6, R-3, R-7, R-8, R-9, OQ-01, OQ-02; D-2, D-3, D-11; `curriculum/ladder-config.yaml`; ADR-0001, ADR-0003, ADR-0004

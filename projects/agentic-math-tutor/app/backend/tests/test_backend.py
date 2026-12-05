@@ -164,7 +164,7 @@ def test_config_locks() -> None:
     assert load_config({}).provider == "mock"
     for env in (
         {"AMT_HOST": "0.0.0.0"},
-        {"AMT_PROVIDER": "live"},
+        {"AMT_PROVIDER": "anthropic"},
         {"AMT_LOG_CONTENT": "true"},
         {"AMT_PERSISTENCE": "sqlite"},
     ):  # noqa: S104

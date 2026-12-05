@@ -34,10 +34,10 @@ from amt.freetry.matcher import (
     Matcher,
     OpenProblem,
     RouteResult,
-    answers_equal,
 )
 from amt.privacy.logging_filter import log_event
 from amt.tutor.agent import TutorAgent
+from amt.tutor.checker import check_answer
 from amt.tutor.events import make_event, record
 from amt.tutor.signals import HELP_REQUEST as SIG_HELP
 from amt.tutor.signals import NEGATIVE_REPLY as SIG_NEG
@@ -129,6 +129,21 @@ class FreeTry:
             log_event("planner_error")
             free.pending_offer = []
             return self._fallback(tutor, free, ctx, RouteResult(OTHER, FALLBACK, "matcher_error"))
+
+    # ---- read-only helpers for the live tutor (no state change) ------------------------------------------------------
+    def open_item(self, free: FreeTryState) -> Item | None:
+        return None if free.open is None else self._d.by_ref[free.open.ref]
+
+    def verdict(self, free: FreeTryState, text: str) -> str:
+        """`correct`, `incorrect` or `none` (not an answer) for the open problem, decided by the checker (SymPy), never a model."""
+        item = self.open_item(free)
+        if item is None:
+            return "none"
+        atype = str(item.answer.get("type", ""))
+        given = self.matcher.parse_answer(self._d.normalize(text)[0], atype)
+        if not given:
+            return "none"
+        return "correct" if check_answer(atype, str(item.answer.get("canonical", "")), given) else "incorrect"
 
     # ---- planning ---------------------------------------------------------------------------------------------------
     def _ctx(self, tutor: TutorState, free: FreeTryState, lang: str) -> Ctx:
@@ -312,7 +327,7 @@ class FreeTry:
         norm, _ = self._d.normalize(text)
         atype = str(item.answer.get("type", ""))
         given = self.matcher.parse_answer(norm, atype) or ""
-        correct = answers_equal(atype, str(item.answer.get("canonical", "")), given)
+        correct = check_answer(atype, str(item.answer.get("canonical", "")), given)
         eng = self._agent.engine(tutor.track)
         aided_before = tutor.signals.aided_on_step or op.aided
         eng.on_artifact_answer(
