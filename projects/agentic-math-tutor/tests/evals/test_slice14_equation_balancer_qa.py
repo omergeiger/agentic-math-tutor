@@ -609,7 +609,12 @@ def test_logs_carry_no_equations_operands_values_ids_or_hebrew(caplog: pytest.Lo
     msgs = "\n".join(r.getMessage() for r in recs)
     text = msgs + "\n".join(str(r.__dict__) for r in recs)
     assert recs
-    for bad in (SENT, "0521234567", sid, a, MC_PAIR, "MC-", "3x + 2y", "5x - 2y", "8x", "9876", "5432", "7/2", "add_equations", "multiply", "operand"):
+    # Root cause of F-QA-47-03: random hex session and artifact ids can contain short numeric probes ("9876", "5432").
+    # Check the full ids first, then strip every hex-id-shaped token so only real content leaks can match the short probes.
+    for ident in (sid, a, SENT, "0521234567", MC_PAIR, "MC-"):
+        assert ident not in text, ident
+    text = re.sub(r"[0-9a-fA-F][0-9a-fA-F-]{7,}", "<id>", text)
+    for bad in ("3x + 2y", "5x - 2y", "8x", "9876", "5432", "7/2", "add_equations", "multiply", "operand"):
         assert bad not in text, bad
     assert not re.search("[֐-׿]", msgs)
 

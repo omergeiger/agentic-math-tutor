@@ -85,7 +85,7 @@
   "artifactFallbackGrapher": "עבדו עם {term:graph} של {term:linear-function} על רשת.",
   "artifactFallbackBalancer": "פתרו {term:system-of-equations} צעד אחר צעד, במשתנים {vars}.",
   "artifactFallbackGeometryRoles": "באיור, ציינו את ה{term:hypotenuse} ואת ה{term:leg} בכל {term:right-triangle}.",
-  "artifactFallbackGeometryPairs": "באיור, התאימו את ה{term:corresponding-sides}.",
+  "artifactFallbackGeometryPairs": "באיור, התאימו בין {term:corresponding-sides}.",
   "numberLineCaption": "{term:number-line}",
   "numberLineHint": "לחצו או השתמשו בחיצים כדי למקם את הנקודה. Enter לאישור",
   "functionGrapherCaption": "{term:graph} של {term:linear-function}",

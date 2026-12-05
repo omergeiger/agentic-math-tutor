@@ -270,8 +270,9 @@ E2E launch recipe (from `projects/agentic-math-tutor/`, mock provider): `AMT_PRO
 | AC-14.4 | P | `test_freetry.py` (33 spec rows + helpers), `tests/evals/test_free_try_qa.py`, `freeTry.test.tsx`, `tests/e2e/free_try_browser.mjs` (rows 2, 3, 10, 22, 29, 30; no echo, no computed value; mock-only lock `test_live_provider_is_refused...`). Hebrew strings unverified (O-7) |
 | AC-14.5 | GAP | no readiness report or DS-10 status statement exists (D-G44-05) |
 | AC-15.1 | M | ADR-0003 reviewed in Architecture (document check) |
-| AC-15.2 | GAP | no `privacy.cohort_learning` key, no aggregator interface, no startup check, no test (D-G44-03) |
-| AC-15.3 | GAP | no `privacy.cohort_learning` key, no aggregator interface, no startup check, no test (D-G44-03) |
+| AC-15.2 | P | `app/backend/tests/test_aggregate.py::test_off_by_default_and_stores_nothing` (config default False, accumulator disabled, nothing stored) |
+| AC-15.3 | P | `test_aggregate.py`: `test_cell_below_minimum_is_neither_written_nor_exposed` (9 sessions hidden, 10 shown), `test_demo_build_refuses_cohort_learning` (startup check), aggregation correctness, no content or identifiers, free text rejected. No sink or UI in the MVP (design only) |
+| AC-16.8 | P | string table `aiDisclosure` and `aiDisclosureScripted` (human-confirmed, both languages) checked by `tests/scripts/ui_strings_check.py` and `tests/evals/test_slice2_pedagogy_eval.py` (wording); rendered in `TutorChat.tsx` (strip J, scripted line when `session.scripted`). GAP: no DOM-level test for the 1280x720 visibility, both languages, free-try session yet |
 | AC-16.1 | P | `slice1_chat_e2e.mjs` (34/34), `TutorChat.test.tsx`, `typedInput` tests |
 | AC-16.2 | P | artifact e2e scripts (inline, chat column, scroll kept) |
 | AC-16.3 | P | `slice1_chat_e2e.mjs` (34/34), `TutorChat.test.tsx`, `typedInput` tests |

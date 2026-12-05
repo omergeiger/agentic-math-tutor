@@ -29,6 +29,8 @@ class Config:
     frontend_dist: Path = PROJECT_ROOT / "app" / "frontend" / "dist"
     mock_delay_ms: int = 20
     session_ttl_s: int = 30 * 60
+    cohort_learning: bool = False  # privacy.cohort_learning (AC-15.2); locked off in the demo build
+    aggregate_min_group_size: int = 10  # privacy.aggregate_min_group_size (AC-15.3, ADR-0003)
 
 
 def _flag(value: str | None) -> bool:
@@ -58,6 +60,8 @@ def load_config(env: dict[str, str] | None = None) -> Config:
         curriculum_version=e.get("AMT_CURRICULUM_VERSION") or PINNED_CURRICULUM_VERSION,
         workers=_workers(e.get("WEB_CONCURRENCY")),
         mock_delay_ms=int(e.get("AMT_MOCK_DELAY_MS", "20")),
+        cohort_learning=_flag(e.get("AMT_COHORT_LEARNING")),
+        aggregate_min_group_size=int(e.get("AMT_AGGREGATE_MIN_GROUP_SIZE", "10")),
     )
     check_locks(cfg)
     return cfg
@@ -77,3 +81,7 @@ def check_locks(cfg: Config) -> None:
         raise ConfigError("AMT_LOG_CONTENT cannot be enabled in the demo build")
     if cfg.persistence != "off":
         raise ConfigError("AMT_PERSISTENCE must be off in the demo build")
+    if cfg.cohort_learning:
+        raise ConfigError("privacy.cohort_learning (AMT_COHORT_LEARNING) cannot be enabled in the demo build")
+    if cfg.aggregate_min_group_size < 2:
+        raise ConfigError("privacy.aggregate_min_group_size must be at least 2")
