@@ -8,7 +8,13 @@ For: people curious about AI tutoring for minors with privacy by construction, a
 
 **Status: Prototype: not used with real students; Hebrew content unverified.**
 
-<!-- VISUAL: the persona picker and a tutoring session in Hebrew (RTL) and in English, with the teacher view open -->
+| Persona picker (Hebrew, RTL) | Hebrew session (scripted demo) |
+|---|---|
+| ![Persona picker in Hebrew with synthetic example students](docs/images/persona-picker-he.png) | ![Hebrew tutoring session: a wrong answer gets a guiding question](docs/images/session-he.png) |
+| **English session with the teacher view open** | **Live mode: Claude words the nudges** |
+| ![English session with a number line and the teacher view](docs/images/session-en-teacher-view.png) | ![Live free-try session in Hebrew: the tutor declines to give the answer and asks a smaller question](docs/images/live-mode-he.png) |
+
+All screenshots use synthetic personas or demo problems. The first three are from the keyless `make demo`; the last is from live mode.
 
 ## What it does
 
