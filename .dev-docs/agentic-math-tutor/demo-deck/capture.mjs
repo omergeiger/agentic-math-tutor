@@ -28,9 +28,16 @@ const shot = async (page, name) => {
   await page.screenshot({ path: `${OUT}/${name}.png` });
   log("shot", name);
 };
+// Persona sessions autofill the next scripted reply (read-only input, O13): submit it as shown.
+// Free-try sessions take the given text.
 const send = async (page, text) => {
-  await page.locator(".composer input[type=text]").fill(text);
-  await page.locator(".composer button[type=submit]").click();
+  const scripted = page.locator('[data-testid="scripted-input"]');
+  if (await scripted.count()) {
+    await page.waitForFunction(() => document.querySelector('[data-testid="scripted-input"]')?.value?.trim(), null, { timeout: 15000 }).catch(() => {});
+  } else {
+    await page.locator(".composer input[type=text]").fill(text);
+  }
+  await page.locator(".composer button[type=submit]").click({ timeout: 15000 });
   await settle(page);
 };
 const pick = async (page, pid, lang) => {
