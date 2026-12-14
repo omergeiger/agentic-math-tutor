@@ -1,6 +1,6 @@
 # Agentic Math Tutor
 
-A privacy-first chat tutor for middle-school math (Israeli curriculum; the demo covers grade 8 topics), in Hebrew and English, with a right-to-left interface for Hebrew. It guides a student Socratically instead of handing over answers, checks every answer with SymPy rather than a language model, and shows a teacher view of what happened in the session. Nothing about a session is saved.
+A privacy-first chat tutor for middle-school math (Israeli curriculum; the demo covers grade 8 topics), in Hebrew and English, with a right-to-left interface for Hebrew. It guides a student Socratically instead of handing over answers, checks answers deterministically (SymPy for typed answers, an answer key for multiple choice) rather than with a language model, and shows a teacher view of what happened in the session. Nothing about a session is saved. The optional live mode (off by default) sends the open problem and the student's message to the Anthropic API and keeps only a local numbers-only spend tally.
 
 The product was built by a team of AI agents (product manager, learning designer, architect, developer, QA engineer, DevOps engineer) working in cycles from a PRD, architecture decision records (ADRs) and QA gates, with a human steering between cycles. The repo keeps that paper trail next to the code.
 
@@ -19,7 +19,7 @@ All screenshots use synthetic personas or demo problems. The first three are fro
 ## What it does
 
 - **Socratic tutoring on a fixed ladder.** Every problem starts with guiding questions; support escalates rung by rung (guided steps, a worked example on a different problem) only when the student's signals call for it.
-- **Correctness from SymPy.** Every right or wrong verdict comes from a SymPy checker, never from a language model.
+- **Deterministic correctness.** Every right or wrong verdict comes from a SymPy checker for typed answers or the answer key for multiple-choice quizzes, never from a language model.
 - **Hebrew and English, RTL.** Hebrew math terminology from a glossary, mixed right-to-left text and formulas rendered with KaTeX, an `EN` / `עב` switch.
 - **Persona picker.** Synthetic example students (grade, level track, language), each running a scripted path.
 - **Teacher view.** A side panel with the session summary, per-skill table, detected misconceptions and tool activity.
