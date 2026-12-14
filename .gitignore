@@ -17,3 +17,12 @@ INSTINCT-PATTERNS.md
 
 # /adapt scratch - the proposal preview is deleted on approval; ignore as a backstop
 *.tmp.md
+
+# Local env files with real values (.env.example stays tracked)
+.env
+.env.*
+!.env.example
+
+# Demo-deck screenshot output (.dev-docs/*/demo-deck/capture*.mjs)
+shots/
+shots_he/
