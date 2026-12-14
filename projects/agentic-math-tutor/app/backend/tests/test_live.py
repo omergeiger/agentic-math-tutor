@@ -1,6 +1,6 @@
 """O14 live provider: key resolution, spend guard, structured-reply validation, SymPy checker, and the end-to-end turn with a FAKE
-HTTP client. No test reads the real secrets file or reaches the network: the autouse fixture points the key file at an empty tmp
-path and swaps the real HTTP client for a fake."""
+HTTP client. No test reads a real key file or reaches the network: the autouse fixture clears ANTHROPIC_API_KEY and AMT_KEY_FILE
+and swaps the real HTTP client for a fake."""
 
 from __future__ import annotations
 
@@ -29,9 +29,9 @@ STUDENT_MARKER = "ZZ-STUDENT-MARKER-9921"
 
 
 @pytest.fixture(autouse=True)
-def _never_touch_real_secrets(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr(keys, "DEFAULT_SECRETS_FILE", tmp_path / "absent.env")
+def _never_touch_real_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv(keys.KEY_FILE_VAR, raising=False)
 
 
 # ---- fakes -----------------------------------------------------------------------------------------------------------
@@ -129,9 +129,18 @@ def test_missing_key_is_a_clear_error_without_secrets(tmp_path: Path) -> None:
     assert str(tmp_path) not in str(exc.value)
 
 
-def test_default_secrets_path_is_outside_the_repo() -> None:
-    real = Path.home() / ".agentic-math-tutor.env"
-    assert PROJECT_ROOT.parents[1] not in real.parents  # tests only compare paths; they never open it
+def test_key_file_comes_from_amt_key_file(tmp_path: Path) -> None:
+    f = tmp_path / "k.env"
+    f.write_text("ANTHROPIC_API_KEY=from-named-file\n", encoding="utf-8")
+    assert resolve_api_key({"AMT_KEY_FILE": str(f)}) == "from-named-file"
+    assert resolve_api_key({"AMT_KEY_FILE": str(f), "ANTHROPIC_API_KEY": "from-env"}) == "from-env"
+
+
+def test_no_default_key_file(tmp_path: Path) -> None:
+    with pytest.raises(ApiKeyError, match="AMT_KEY_FILE"):
+        resolve_api_key({})  # without AMT_KEY_FILE no file is opened at all
+    with pytest.raises(ApiKeyError):
+        resolve_api_key({"AMT_KEY_FILE": str(tmp_path / "absent.env")})
 
 
 def test_live_startup_without_a_key_refuses(tmp_path: Path) -> None:

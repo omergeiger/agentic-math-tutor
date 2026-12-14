@@ -54,12 +54,12 @@ If port 8000 is busy: `AMT_PORT=8001 make demo`, then open port 8001 (the `make 
 
 What it does: in a free-try session, once a bank problem is open, the model words the tutor's rung 1 and rung 2 nudges in Hebrew or English. Everything else stays deterministic: the ladder, the signal counters, the check questions, the praise for a correct answer and every right or wrong verdict (SymPy, never the model). Persona sessions stay scripted and the O13 autofill stays off. If the model is unreachable, answers badly or a spend cap is hit, the student sees a short friendly notice followed by the normal prepared nudge. Typing a problem of your own (not in the bank) still gets the bank offer, not a live answer (see "Known limits" below).
 
-**Key.** The key is read at startup from `ANTHROPIC_API_KEY` in the shell that starts the app, otherwise from the line `ANTHROPIC_API_KEY=...` in `a local key file outside the repo` (outside the repo, human-owned). The app and the tests never print it, log it or copy it into the repo. If neither exists, the app refuses to start with a message that names the variable, never the key.
+**Key.** The key is read at startup from `ANTHROPIC_API_KEY` in the shell that starts the app, otherwise from the line `ANTHROPIC_API_KEY=...` in the file named by the optional `AMT_KEY_FILE` variable (keep that file outside the repo; there is no default path). The app and the tests never print it, log it or copy it into the repo. If neither exists, the app refuses to start with a message that names the variable, never the key.
 
 **Start (exact commands, from `projects/agentic-math-tutor/`).**
 
 ```bash
-export ANTHROPIC_API_KEY=...          # skip this line to use the secrets file instead
+export ANTHROPIC_API_KEY=...          # or: export AMT_KEY_FILE=/path/outside/the/repo/amt.env
 (cd app/frontend && npm run build)    # SPA build, once (skip if app/frontend/dist exists)
 AMT_PROVIDER=live uv run --project app/backend python -m amt
 ```

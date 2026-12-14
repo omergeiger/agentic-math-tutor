@@ -105,7 +105,7 @@ Recorded at the human's direction (O14(a)). Decision item 1 (gate) is read as fo
 **API key sourcing (supersedes the "shell env only" note)**
 The earlier wording (Decision item 1.3, and ADR-0008 section 2: key "in the process environment only") is superseded by this order:
 1. `ANTHROPIC_API_KEY` in the process environment, if set;
-2. otherwise the file `a local key file outside the repo`, which lives outside the repository.
+2. otherwise the file named by the optional `AMT_KEY_FILE` variable, which lives outside the repository (no default path).
 Rules: the key is never committed, never copied into the repository, config files, fixtures, test reports or logs, and never printed or echoed (not even masked beyond a boolean "key present"). Agents and tests never read the secrets file; only the app process loads it at live-provider startup, and CI and the mock path never need it. A startup check reports only "key found: yes/no" and the source kind (env or file), not the value or path contents. `llm.allow_remote_content=true` remains a separate explicit setting.
 
 Consequence for ADR-0002 and ADR-0008: both stay Accepted; their statement that the real provider is gated by ADR-0010 now means "gated by the demo-scope conditions above". ADR-0008's "process environment only" key wording is superseded by this amendment (the Decision text of an Accepted ADR is not rewritten).
