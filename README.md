@@ -1,6 +1,6 @@
 # Agentic Math Tutor
 
-A privacy-first chat tutor for grade 8 math, in Hebrew and English, with a right-to-left interface for Hebrew. It guides a student Socratically instead of handing over answers, checks every answer with SymPy rather than a language model, and shows a teacher view of what happened in the session. Nothing about a session is saved.
+A privacy-first chat tutor for middle-school math (Israeli curriculum; the demo covers grade 8 topics), in Hebrew and English, with a right-to-left interface for Hebrew. It guides a student Socratically instead of handing over answers, checks every answer with SymPy rather than a language model, and shows a teacher view of what happened in the session. Nothing about a session is saved.
 
 The product was built by a team of AI agents (product manager, learning designer, architect, developer, QA engineer, DevOps engineer) working in cycles from a PRD, architecture decision records (ADRs) and QA gates, with a human steering between cycles. The repo keeps that paper trail next to the code.
 
