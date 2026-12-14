@@ -40,4 +40,4 @@ Authoring conventions: each `SKILL.md` starts with YAML frontmatter (`name` matc
 
 ## Project Structure
 
-See `README.md` for the full structure and core concepts.
+See the [Adaptable Agent Team README](https://github.com/omergeiger/adaptable-agent-team) for the framework's full structure and core concepts; `README.md` here describes the product.
