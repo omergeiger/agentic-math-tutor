@@ -31,7 +31,7 @@ All screenshots use synthetic personas or demo problems. The first three are fro
 
 ## Quickstart
 
-Needs macOS, [`uv`](https://docs.astral.sh/uv/) (fetches Python 3.11+), Node 22+ with `npm`, and `make`.
+Needs macOS, [`uv`](https://docs.astral.sh/uv/) (fetches Python 3.11+), Node 22.13+ (or 24+) with `npm`, and `make`. `make check` also needs [`pre-commit`](https://pre-commit.com/) (`brew install pre-commit`).
 
 ```bash
 git clone https://github.com/omergeiger/agentic-math-tutor.git
