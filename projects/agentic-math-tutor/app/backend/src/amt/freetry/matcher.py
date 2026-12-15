@@ -399,27 +399,32 @@ def _with(r: RouteResult, **kw: Any) -> RouteResult:
 
 # ---- answer equivalence for free-try problems (number and canonical-string forms only, no algebra; D-G44-06 owns the real checker) --
 def _num(s: str) -> Fraction | None:
+    """`3`, `-2.5`, `13/3`, `1.5/2` as an exact number; None for a zero denominator or anything else."""
+    top, _, bottom = s.partition("/")
     try:
-        return Fraction(s)
+        return Fraction(top) / Fraction(bottom) if bottom else Fraction(top)
     except (ValueError, ZeroDivisionError):
         return None
 
 
 def _numbers(s: str) -> list[Fraction]:
-    return [Fraction(x) for x in re.findall(_NUMBER, s)]
+    """Every number in a pair or set; empty (never equal to the key) when one of them is not a number, e.g. `1/0`."""
+    out = [_num(x) for x in re.findall(_NUMBER, s)]
+    return [] if None in out else [v for v in out if v is not None]
 
 
 def _flip(rel: str) -> str:
     return {"<": ">", ">": "<", "<=": ">=", ">=": "<="}[rel]
 
 
-def _ineq(c: str) -> tuple[str, Fraction] | None:
-    m = re.fullmatch(rf"[xy](<=|>=|<|>)({_NUMBER})", c)
-    if m and (v := _num(m.group(2))) is not None:
-        return m.group(1), v
-    m = re.fullmatch(rf"({_NUMBER})(<=|>=|<|>)[xy]", c)
+def _ineq(c: str) -> tuple[str, str, Fraction] | None:
+    """(variable, relation, bound) with the variable on the left: `3<x` gives `("x", ">", 3)`; `y<=3` never equals `x<=3`."""
+    m = re.fullmatch(rf"([xy])(<=|>=|<|>)({_NUMBER})", c)
+    if m and (v := _num(m.group(3))) is not None:
+        return m.group(1), m.group(2), v
+    m = re.fullmatch(rf"({_NUMBER})(<=|>=|<|>)([xy])", c)
     if m and (v := _num(m.group(1))) is not None:
-        return _flip(m.group(2)), v
+        return m.group(3), _flip(m.group(2)), v
     return None
 
 

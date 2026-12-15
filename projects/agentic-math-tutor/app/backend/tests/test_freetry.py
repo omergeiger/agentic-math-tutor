@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from amt.config import Config
 from amt.curriculum.loader import Curriculum
 from amt.freetry.data import FreeTryData, FreeTryDataError
-from amt.freetry.matcher import Ctx, Matcher, OpenProblem
+from amt.freetry.matcher import Ctx, Matcher, OpenProblem, answers_equal
 from amt.freetry.text import canonical, parse, shapes_hit
 from amt.main import create_app
 
@@ -801,6 +801,23 @@ def test_the_matcher_answer_type_check(data: FreeTryData) -> None:
 )
 def test_the_matcher_reads_the_clients_tex(data: FreeTryData, sent: str, atype: str, want: str) -> None:
     assert Matcher(data, {}).parse_answer(data.normalize(sent)[0], atype) == want
+
+
+@pytest.mark.parametrize(
+    "atype,expected,given,want",
+    [
+        ("number_set", "2, 3", "1/0, 3", False),  # a zero denominator is a wrong answer, never a crash
+        ("ordered_pair", "(3, 7/2)", "(3, 1/0)", False),
+        ("number", "7/2", "1/0", False),
+        ("number", "3/4", "1.5/2", True),  # a decimal numerator from `\frac{1.5}{2}`
+        ("ordered_pair", "(3, 7/2)", "(3, 3.5)", True),
+        ("inequality", "x > 13/3", "13/3 < x", True),
+        ("inequality", "x <= 3", "y <= 3", False),  # the variable counts
+        ("inequality", "x <= 3", "3 >= x", True),
+    ],
+)
+def test_answers_equal_on_fractions_and_variables(atype: str, expected: str, given: str, want: bool) -> None:
+    assert answers_equal(atype, expected, given) is want
 
 
 def test_a_tex_fraction_answer_is_an_answer_attempt_not_a_new_request(app: Any) -> None:
