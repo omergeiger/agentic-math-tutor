@@ -15,8 +15,8 @@ from unittest import mock
 
 import loop
 
-# The CLI's JSON result when a plan limit was hit (real shape, 2026-11-28 run;
-# the timezone is replaced). Its text matched none of the original patterns.
+# The CLI's JSON result when a plan limit was hit (the shape of a real result;
+# the text is synthetic). Its text matched none of the original patterns.
 LIMIT_RESULT = {
     "type": "result",
     "subtype": "success",
