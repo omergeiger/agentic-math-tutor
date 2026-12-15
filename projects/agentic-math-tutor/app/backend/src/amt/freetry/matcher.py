@@ -14,7 +14,7 @@ from fractions import Fraction
 from typing import Any
 
 from amt.freetry.data import MAIN, Cue, FreeTryData, Item, Topic
-from amt.freetry.text import canonical, parse, shapes_hit
+from amt.freetry.text import _DOLLAR, canonical, parse, shapes_hit
 from amt.tutor.signals import SignalRules
 from amt.tutor.signals import normalize as ladder_normalize
 
@@ -34,6 +34,7 @@ SCOPE_LIMIT, OUT_OF_SUBSET, NOT_FOR_GRADE = "scope_limit", "out_of_subset", "not
 
 _NUMBER = r"-?\d+(?:\.\d+)?(?:/\d+)?"
 _MAX_HEDGE_WORDS = 3
+_BARE_NUMBER_PARENS = re.compile(r"\((-?\d+(?:\.\d+)?)\)")  # `(13)/(3)` from `\frac{13}{3}` reads as `13/3`
 _VAR_NUM = rf"(?:[xy]=)?{_NUMBER}"
 _ANSWER_SHAPES = {  # canonical forms of an answer of each type the matcher can parse
     "number": rf"{_VAR_NUM}",
@@ -191,6 +192,9 @@ class Matcher:
     def parse_answer(self, norm: str, answer_type: str) -> str | None:
         """The canonical candidate answer of the type the open problem expects, or None (section 3, class 2). A span with the
         unknown still inside an expression (`7x - 4 = 24`) is not a candidate; up to three hedge words around it are allowed."""
+        # The client sends typed math as TeX inside `$...$` (`x > 13/3` arrives as `$x > \frac{13}{3}$`, `x <= 3` as
+        # `$x \le 3$`): canonicalize each run first, so the shapes below see `x>(13)/(3)` and `x<=3`, not TeX words.
+        norm = _DOLLAR.sub(lambda m: f" {canonical((m.group(1) or m.group(2)).strip())} ", norm)
         words = [w for w in norm.replace("$", " ").split() if w]
         math = [w for w in words if _answer_token(w)]
         rest = [w for w in words if not _answer_token(w)]
@@ -201,7 +205,7 @@ class Matcher:
         if pattern is None:
             return None  # multi_part, enum and the rest: no parser yet (D-G44-06), so the turn is not an answer attempt
         for sep in (",", "") if answer_type == "number_set" else ("",):
-            c = canonical(sep.join(m.rstrip(".;:!?") for m in math))
+            c = _BARE_NUMBER_PARENS.sub(r"\1", canonical(sep.join(m.rstrip(".;:!?") for m in math)))
             if re.fullmatch(pattern, c):
                 return c
         return None

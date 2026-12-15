@@ -784,3 +784,30 @@ def test_the_matcher_answer_type_check(data: FreeTryData) -> None:
     assert m.parse_answer("(2, 3)", "ordered_pair") == "(2,3)"
     assert m.parse_answer("30 cm", "number") == "30"
     assert OpenProblem("r", "main", frozenset(), "number").answer_type == "number"
+
+
+@pytest.mark.parametrize(
+    "sent,atype,want",
+    [  # what the client sends for typed math (typedToMessage: TeX inside `$...$`)
+        ("$x > \\frac{13}{3}$", "inequality", "x>13/3"),
+        ("$x > \\frac{13}{3}$ אולי", "inequality", "x>13/3"),
+        ("$x \\le 3$", "inequality", "x<=3"),
+        ("$x \\ge -2$", "inequality", "x>=-2"),
+        ("$\\frac{7}{2}$", "number", "7/2"),
+        ("$\\frac{-7}{2}$", "number", "-7/2"),
+        ("$2,\\ 3$", "number_set", "2,3"),
+        ("$x > 3$", "inequality", "x>3"),
+    ],
+)
+def test_the_matcher_reads_the_clients_tex(data: FreeTryData, sent: str, atype: str, want: str) -> None:
+    assert Matcher(data, {}).parse_answer(data.normalize(sent)[0], atype) == want
+
+
+def test_a_tex_fraction_answer_is_an_answer_attempt_not_a_new_request(app: Any) -> None:
+    chat = Chat(app)
+    chat.say("3x + 2 > 11")
+    assert chat.open_ref() == "prob-ie-01"
+    # wrong: a ladder nudge, not "finish this problem first"
+    assert keys(chat.say("$x > \\frac{13}{3}$")) == ["freeTryNudgeRung1"]
+    # equal to x > 3: the checker marks it correct
+    assert chat.say("$x > \\frac{9}{3}$")[0]["key"] == "freeTryCorrect"
